@@ -149,6 +149,7 @@ export type Dashboard = Catalog & { regionLocked?: boolean } & Pick<
     events: { at: string; actor: string; action: string; detail: string; code: string }[]
     reportDay?: string
     unresolvedPayments?: number
+    cursor?: string
     paused?: boolean
     absent?: string[]
     notices?: Awaited<ReturnType<typeof import('./day').notices>>

@@ -23,7 +23,7 @@ export function useDevice(mode: string) {
 export function Screen() {
   const token = useDevice('screen')
   const shop = useBusiness()
-  const l = useLoad<Awaited<ReturnType<typeof screen>>>('screen', { token }, 10000, !!token)
+  const l = useLoad<Awaited<ReturnType<typeof screen>>>('screen', { token }, 5000, !!token)
   const data = l.data
   return (
     <main id="main" className="lobby">

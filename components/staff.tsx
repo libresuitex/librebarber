@@ -22,6 +22,7 @@ import { Move } from './booking'
 import { ShiftTools } from './shift-tools'
 import { Briefing } from './briefing'
 import { Devices } from './devices'
+import { useScheduleSync } from './sync'
 import { Disruptions } from './disruptions'
 import { ClosingChecklist, DayCenter } from './day-center'
 import { Handover } from './handover'
@@ -101,6 +102,7 @@ export function Staff({ section }: { section: Section }) {
     )
   const d = l.data,
     a = useAction()
+  useScheduleSync(d?.cursor, l.refresh)
   const nav = (Object.keys(navigation) as Section[]).filter(
     (key) =>
       key === 'calendar' ||

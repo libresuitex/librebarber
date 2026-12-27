@@ -1,3 +1,4 @@
+import { changes } from './changes'
 import { ticketNumber } from './lobby'
 import { closing, morning, notices, pendingNotes } from './day'
 import { saveBusiness } from './business-settings'
@@ -146,6 +147,7 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
       ...publicInfo(p),
       uid,
       role: r,
+      cursor: action === 'calendar' || action === 'requests' ? await changes(uid, t) : undefined,
       chairs,
       visits: visits.map((v) => present(v, lead ? 'lead' : 'barber')),
       floor: floor?.map((v) => ({ ...v, ticket: ticketNumber(v.id) })),
