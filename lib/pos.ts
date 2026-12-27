@@ -1,6 +1,6 @@
 import { award, rewards } from './rewards'
 import { consumeSupplies, inventoryReady, sellStock, reverseStock } from './stock'
-import { records } from './finance'
+import { manualPayments } from './finance'
 import { audit, digest } from './db'
 import { ticket, type Sale, type Line } from './ticket'
 import { check, catalogSnapshot, plan, transaction, type Tx, type Input } from './db'
@@ -106,13 +106,7 @@ where (cashier=${uid} or ${owner}) and (closed is null or (closed>=${from} and c
   >`select b.customer,b.id,b.code,b.title,b.price,coalesce(p.amount,0) credit,b.barber,s.name assigned from bookings b join staff s on s.id=b.barber left join payments p on p.booking=b.id
 where b.state='confirmed' and b.attendance='completed' and b.starts_at>=${from} and b.starts_at<${to}
 and not exists(select from settlements where booking=b.id) order by b.starts_at`
-  const manual = new Set(
-    (await records(t, day, addDay(day, 1), shop.currency)).flatMap((e) =>
-      e.value.kind === 'tender' && !['Unrecorded', 'Unpaid'].includes(e.value.method)
-        ? [e.value.booking]
-        : [],
-    ),
-  )
+  const manual = await manualPayments(t, day, shop.currency)
   const queue = completed.filter((v) => !manual.has(v.id))
   const benefits = await rewards(t, queue, dayOf(p.now, shop.zone))
   const visits = queue.map((v) => ({

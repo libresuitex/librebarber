@@ -1,3 +1,4 @@
+import { ShiftPanel } from './shift-tools'
 import { useState } from 'react'
 import Link from 'next/link'
 const steps = [
@@ -51,11 +52,15 @@ export function FirstDay({ uid }: { uid: string }) {
     }
   }
   return (
-    <details className="floor-group">
-      <summary>
-        First day guide · {index} of {steps.length}
-      </summary>
-      <div className="stack mt-4" aria-live="polite">
+    <ShiftPanel
+      title="First day guide"
+      status={
+        <>
+          {index} of {steps.length}
+        </>
+      }
+    >
+      <div className="stack" aria-live="polite">
         {step ? (
           <>
             <strong>{step[0]}</strong>
@@ -79,6 +84,6 @@ export function FirstDay({ uid }: { uid: string }) {
           </>
         )}
       </div>
-    </details>
+    </ShiftPanel>
   )
 }

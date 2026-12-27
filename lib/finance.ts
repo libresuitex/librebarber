@@ -282,3 +282,13 @@ and b.starts_at<${from} and b.state='confirmed' and b.attendance='completed'))::
     }
   })
 }
+
+export async function manualPayments(t: Tx, day: string, currency: string) {
+  return new Set(
+    (await records(t, day, addDay(day, 1), currency)).flatMap((e) =>
+      e.value.kind === 'tender' && !['Unrecorded', 'Unpaid'].includes(e.value.method)
+        ? [e.value.booking]
+        : [],
+    ),
+  )
+}

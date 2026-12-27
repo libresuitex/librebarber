@@ -1,3 +1,4 @@
+import { ShiftPanel } from './shift-tools'
 import Link from 'next/link'
 import type { Dashboard } from '@/lib/model'
 import { lateMinutes } from '@/lib/staff-ops'
@@ -18,11 +19,19 @@ export function DayCenter({ d }: { d: Dashboard }) {
   ]
   const active = items.filter(([, count]) => count > 0)
   return (
-    <details className="floor-group">
-      <summary>
-        Notifications · {active.length ? active.length + ' areas to check' : 'All clear'}
-      </summary>
-      <div className="stack mt-4">
+    <ShiftPanel
+      title="Notifications"
+      status={
+        <>
+          {active.length
+            ? active.length === 1
+              ? '1 area to check'
+              : active.length + ' areas to check'
+            : 'All clear'}
+        </>
+      }
+    >
+      <div className="stack">
         {active.map(([label, count, href]) => (
           <Link key={label} className="link" href={href}>
             {label} · {count}
@@ -30,6 +39,48 @@ export function DayCenter({ d }: { d: Dashboard }) {
         ))}
         {!active.length && <p>No new issues in the queues you manage.</p>}
       </div>
-    </details>
+    </ShiftPanel>
+  )
+}
+
+export function ClosingChecklist({ d }: { d: Dashboard }) {
+  if (!d.closing || !d.notices) return null
+  const { checkout, drawers } = d.closing
+  const checks: [string, number | null, string][] = [
+    [
+      'Unfinished visits today',
+      d.floor?.filter((v) => v.attendance !== 'completed').length ?? 0,
+      '#shop-floor',
+    ],
+    ['Completed visits awaiting checkout', checkout, drawers === null ? '/staff/reports' : '/staff/pos'],
+    ['Deposits to review', d.notices.reviews, '/staff/requests'],
+    ['Open payment cases', d.notices.cases, '/staff/requests'],
+    [d.role === 'owner' ? 'Open drawers' : 'Your open drawers', drawers, '/staff/pos'],
+  ]
+  const open = checks.filter(([, n]) => n !== 0).length
+  return (
+    <ShiftPanel title="Closing checklist" status={<>{open ? open + ' remaining' : 'Clear'}</>}>
+      <div className="stack">
+        {checks.map(([label, n, url]) => (
+          <div className="row flex-wrap" key={label}>
+            {n === 0 ? (
+              <span>✓ {label}</span>
+            ) : n === null || (url === '/staff/reports' && d.role !== 'owner') ? (
+              <span>{label} · Check with owner</span>
+            ) : (
+              <Link className="link" href={url}>
+                {label} · {n}
+              </Link>
+            )}
+          </div>
+        ))}
+        <small>Visit checks cover today. Payment reviews and drawers include previous days.</small>
+        {d.role === 'owner' && (
+          <Link href="/staff/reports" className="link">
+            Review daily totals
+          </Link>
+        )}
+      </div>
+    </ShiftPanel>
   )
 }

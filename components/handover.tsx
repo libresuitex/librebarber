@@ -1,3 +1,4 @@
+import { ShiftPanel } from './shift-tools'
 import { dateLabel, clock, type Dashboard } from '@/lib/model'
 import { api, useAction } from './ui'
 export function Handover({ d, refresh }: { d: Dashboard; refresh: () => Promise<void> }) {
@@ -10,9 +11,8 @@ export function Handover({ d, refresh }: { d: Dashboard; refresh: () => Promise<
       await refresh()
     })
   return (
-    <details className="floor-group">
-      <summary>Shift handover · {d.notes.length > 20 ? '20+' : d.notes.length} open</summary>
-      <div className="stack mt-4">
+    <ShiftPanel title="Shift handover" status={<>{d.notes.length > 20 ? '20+' : d.notes.length} open</>}>
+      <div className="stack">
         {d.notes.slice(0, 20).map((n) => (
           <div key={n.id} className="stack smallgap">
             <small>
@@ -57,6 +57,6 @@ export function Handover({ d, refresh }: { d: Dashboard; refresh: () => Promise<
         </form>
         {action.feedback}
       </div>
-    </details>
+    </ShiftPanel>
   )
 }

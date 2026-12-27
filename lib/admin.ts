@@ -1,4 +1,4 @@
-import { morning, notices, pendingNotes } from './day'
+import { closing, morning, notices, pendingNotes } from './day'
 import { saveBusiness } from './business-settings'
 import { z } from 'zod'
 import {
@@ -152,7 +152,11 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
         ? {
             workload,
             ...(lead && day === today
-              ? { notices: await notices(t), notes: await pendingNotes(t) }
+              ? {
+                  closing: await closing(t, day, from, to, p.shop.profile.currency, uid, owner),
+                  notices: await notices(t),
+                  notes: await pendingNotes(t),
+                }
               : {}),
             ...(owner && day === today ? { briefing: await morning(t, p, today, from, to) } : {}),
             weeklyWorkload: Array.from({ length: 7 }, (_, offset) => {

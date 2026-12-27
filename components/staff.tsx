@@ -19,8 +19,9 @@ import {
 } from '@/lib/model'
 import { Loading, api, Arrow, Copy, Dialog, Feedback, Logo, LoadState, useAction, useLoad } from './ui'
 import { Move } from './booking'
+import { ShiftTools } from './shift-tools'
 import { Briefing } from './briefing'
-import { DayCenter } from './day-center'
+import { ClosingChecklist, DayCenter } from './day-center'
 import { Handover } from './handover'
 import { FirstDay } from './first-day'
 import dynamic from 'next/dynamic'
@@ -298,10 +299,15 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
     <div className={'workspace ' + (focus ? '' : 'wide')}>
       <section className="stack">
         {heading}
-        {d.role === 'owner' && <FirstDay key={d.uid} uid={d.uid} />}
-        {day === d.today && <Briefing d={d} />}
-        {day === d.today && <DayCenter d={d} />}
-        {day === d.today && <Handover d={d} refresh={refresh} />}
+        {day === d.today && d.notices && (
+          <ShiftTools>
+            {d.role === 'owner' && <FirstDay key={d.uid} uid={d.uid} />}
+            <Briefing d={d} />
+            <DayCenter d={d} />
+            <Handover d={d} refresh={refresh} />
+            <ClosingChecklist d={d} />
+          </ShiftTools>
+        )}
         <hr />
         <ShopFloor
           d={d}

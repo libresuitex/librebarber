@@ -1,3 +1,5 @@
+import { installed } from './register-report'
+import { manualPayments } from './finance'
 import { audit, check, plan, transaction, type Input } from './db'
 import { role } from './schedule'
 import { z } from 'zod'
@@ -68,4 +70,29 @@ export async function handover(uid: string | null, b: Input) {
     }
     return {}
   })
+}
+
+export async function closing(
+  t: Tx,
+  day: string,
+  from: string,
+  to: string,
+  currency: string,
+  uid: string,
+  owner: boolean,
+) {
+  const enabled = await installed(t)
+  const completed = await t<{ id: string }[]>`select b.id from bookings b
+ where b.state='confirmed' and b.attendance='completed' and b.starts_at>=${from} and b.starts_at<${to}
+ ${enabled ? t`and not exists(select from settlements where booking=b.id)` : t``}`
+  const manual = completed.length ? await manualPayments(t, day, currency) : new Set<string>()
+  const checkout = completed.filter((b) => !manual.has(b.id)).length
+  const drawers = enabled
+    ? (
+        await t<
+          { n: number }[]
+        >`select count(*)::int n from register_shifts where closed is null and (cashier=${uid} or ${owner})`
+      )[0].n
+    : null
+  return { checkout, drawers }
 }

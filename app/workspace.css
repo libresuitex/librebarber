@@ -712,3 +712,44 @@ textarea {
   outline: 3px solid var(--uc-blue);
   outline-offset: 2px;
 }
+
+.shift-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.4rem;
+}
+.shift-tools > button,
+.shift-tools > div {
+  border: 1px solid var(--uc-line);
+  border-radius: 8px;
+  padding: 0.75rem;
+  text-align: left;
+  min-width: 0;
+}
+.shift-tools > button {
+  font-weight: 750;
+  font-size: 0.875rem;
+}
+.shift-tools > button span {
+  display: block;
+  font-size: 0.8rem;
+  margin-top: 0.25rem;
+  font-weight: 550;
+  color: var(--uc-blue);
+}
+.shift-tools > button[aria-expanded='true'] {
+  background: var(--uc-blue);
+  color: white;
+  border-color: var(--uc-blue);
+}
+.shift-tools > button[aria-expanded='true'] span {
+  color: inherit;
+}
+.shift-tools > div {
+  grid-column: 1/-1;
+  order: 1;
+  overflow-wrap: anywhere;
+}
+.shift-tools > div[hidden] {
+  display: none;
+}
