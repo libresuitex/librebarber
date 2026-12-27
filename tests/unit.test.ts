@@ -271,3 +271,40 @@ test('hosted setup builds a restricted pooler connection without editing a passw
     undefined,
   )
 })
+
+test('the installation check gives only a public result to the docs origin', async () => {
+  const { GET } = await import('../app/health/[probe]/route')
+  const guide = 'https://libresuitex.github.io'
+  const probe = (origin = guide, site = 'https://shop.example') =>
+    GET(
+      new Request('https://shop.example/health/setup?site=' + encodeURIComponent(site), {
+        headers: { origin },
+      }),
+      { params: Promise.resolve({ probe: 'setup' }) },
+    )
+  const env = process.env
+  try {
+    process.env = {
+      ...env,
+      APP_MODE: 'production',
+      CONTEXT: 'production',
+      APP_ORIGIN: 'https://shop.example',
+      SESSION_SECRET: '',
+    }
+    const foreign = await probe('https://example.org')
+    assert.equal(foreign.status, 404)
+    assert.equal(foreign.headers.has('Access-Control-Allow-Origin'), false)
+    const response = await probe()
+    assert.equal(response.headers.get('Access-Control-Allow-Origin'), guide)
+    assert.equal(response.headers.get('Cache-Control'), 'no-store')
+    assert.deepEqual(await response.json(), { librebarber: 1, result: 'settings' })
+    assert.deepEqual(await (await probe(guide, 'https://shop.example/')).json(), {
+      librebarber: 1,
+      result: 'origin',
+    })
+    process.env.APP_MODE = 'preview'
+    assert.deepEqual(await (await probe()).json(), { librebarber: 1, result: 'mode' })
+  } finally {
+    process.env = env
+  }
+})
