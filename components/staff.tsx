@@ -22,7 +22,7 @@ import { Move } from './booking'
 import { Briefing } from './briefing'
 import { FirstDay } from './first-day'
 import dynamic from 'next/dynamic'
-import { ShopFloor } from './shop-floor'
+import { CheckoutLink, ShopFloor } from './shop-floor'
 import { ServiceTimer } from './service-timer'
 import { DailyOperations } from './daily-operations'
 import { lateMinutes } from '@/lib/staff-ops'
@@ -771,6 +771,9 @@ function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
       )}
       {v.state === 'confirmed' && (
         <>
+          {v.attendance === 'completed' && d.role !== 'barber' && (
+            <CheckoutLink id={v.id} day={dayOf(v.starts_at, d.shop.profile.zone)} />
+          )}
           {v.linked && <ServiceHistory id={v.id} />}
           {v.linked &&
             v.state === 'confirmed' &&

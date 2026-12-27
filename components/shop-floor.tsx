@@ -4,6 +4,14 @@ import { api, useAction } from './ui'
 import { ServiceTimer } from './service-timer'
 import { delayRisks, lateMinutes } from '@/lib/staff-ops'
 
+export function CheckoutLink({ id, day }: { id: string; day: string }) {
+  return (
+    <a className="btn small" href={'/staff/pos?visit=' + encodeURIComponent(id) + '&day=' + day}>
+      Review bill
+    </a>
+  )
+}
+
 export function ShopFloor({
   d,
   open,
@@ -14,10 +22,12 @@ export function ShopFloor({
   refresh: () => Promise<void>
 }) {
   const action = useAction()
+  const [finished, finish] = useState('')
   const [confirm, setConfirm] = useState('')
   function advance(id: string, status: 'checked-in' | 'in-service' | 'completed') {
     void action.run(async () => {
       await api('attendance', { id, status })
+      if (status === 'completed') finish(id)
       setConfirm('')
       await refresh()
     })
@@ -158,6 +168,12 @@ export function ShopFloor({
         })}
       </div>
       {action.feedback}
+      {finished && d.role !== 'barber' && (
+        <div className="info row flex-wrap">
+          Visit complete · {visits.find((v) => v.id === finished)?.name}{' '}
+          <CheckoutLink id={finished} day={d.today} />
+        </div>
+      )}
       {delayRisks(visits, d.now, estimatedDuration).map(({ visit, minutes }) => (
         <div key={visit.id} className="alert" role="status">
           <button className="link" onClick={() => open(visit.id)}>

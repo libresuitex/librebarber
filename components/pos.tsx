@@ -8,7 +8,12 @@ import { receiptText } from '@/lib/ticket'
 import { money } from '@/lib/model'
 import { useLoad, LoadState } from './ui'
 export default function Pos({ today }: { today: string }) {
-  const [day, setDay] = useState(today)
+  const [params] = useState(
+    () => new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search),
+  )
+  const requested = params.get('day') || ''
+  const initial = params.get('visit') || ''
+  const [day, setDay] = useState(/^\d{4}-\d{2}-\d{2}$/.test(requested) ? requested : today)
   const [history, browse] = useState(false)
   const [search, query] = useState('')
   const [page, turn] = useState(0)
@@ -54,7 +59,12 @@ export default function Pos({ today }: { today: string }) {
         history ? (
           <History key={search + page} d={l.data} page={page} turn={turn} refresh={l.refresh} />
         ) : l.data.drawer ? (
-          <Counter key={day + l.data.drawer} d={l.data} refresh={l.refresh} />
+          <Counter
+            initial={day === requested ? initial : ''}
+            key={day + l.data.drawer}
+            d={l.data}
+            refresh={l.refresh}
+          />
         ) : (
           <p>Open your shift to take payments. You can still look up receipts.</p>
         )
@@ -94,12 +104,20 @@ function Amount({
     </label>
   )
 }
-function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) {
-  const [id, pick] = useState('')
+function Counter({
+  initial,
+  d,
+  refresh,
+}: {
+  initial: string
+  d: Register
+  refresh: () => Promise<void>
+}) {
+  const [id, pick] = useState(initial)
   const visit = d.visits.find((v) => v.id === id)
   const [sale, show] = useState<Sale>()
   const action = useAction()
-  const [key, rotate] = useState('')
+  const [key, rotate] = useState<string>(() => crypto.randomUUID())
   const [extras, setExtras] = useState<Line[]>([])
   const items: Line[] = visit
     ? [{ kind: 'service', id: visit.id, name: visit.title, price: visit.price }]
@@ -165,6 +183,12 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
     <div className="pos-grid">
       <section className="panel stack">
         <h2>Start a sale</h2>
+        {id && id !== 'retail' && !visit && (
+          <p role="status">
+            This visit is no longer waiting for checkout. Check transaction history before taking
+            payment.
+          </p>
+        )}
         <label>
           Booking
           <select
