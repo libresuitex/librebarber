@@ -6,6 +6,12 @@
 
 These changes are on `main`. The project has no published release yet. Use a commit SHA to identify the code you tested.
 
+### Checkout · Phase 7
+
+- Owners and active shift leads can open a drawer, collect the remaining balance after a verified deposit, add services or products, split payments and record barber tips.
+- Owners manage products, apply discounts, review all receipts and record full counter refunds or voids. Shift leads can reprint their own receipts.
+- Reports and downloads include register activity. [Read the upgrade and closing instructions](docs/checkout.md) before using the new register.
+
 ### Owner reports · Phase 6
 
 - Compare completed service sales, barber performance, popular cuts, peak hours, cancellations and no-shows. Weeks start Monday in shop time. Returning customers have a linked account and an earlier completed visit.

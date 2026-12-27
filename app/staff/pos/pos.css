@@ -104,3 +104,44 @@
     font: 9pt/1.4 monospace;
   }
 }
+
+.register summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 12px 0;
+}
+.register button.ticket-line {
+  text-align: left;
+  width: 100%;
+  border-radius: 8px;
+  padding: 12px;
+}
+.register button.ticket-line:is(:hover, [aria-pressed='true']) {
+  background: #e9edff;
+  color: #142349;
+}
+.register .ticket-line b {
+  white-space: nowrap;
+}
+.register .panel label input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+.register .btn {
+  white-space: normal;
+  height: auto;
+  min-height: 44px;
+}
+.register :is(input, select) {
+  width: 100%;
+}
+.register .panel :is(input, select) {
+  box-sizing: border-box;
+}
+.register button:disabled {
+  cursor: not-allowed;
+}
+.register details > div {
+  margin-top: 12px;
+}

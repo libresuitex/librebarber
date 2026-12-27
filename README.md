@@ -59,6 +59,7 @@ Staff [verify the deposit](docs/media/review.webp) before Alex gets a receipt. A
 
 ### What’s new
 
+- **[Checkout](docs/checkout.md)** · Open a shift, select a completed cut or sell a product, then record cash or verified GCash. Print an itemized receipt and compare your drawer with the day’s sales.
 - **Close the day** · Sign in as owner and open **Reports**. Pick the appointment date, record how each balance was paid, then compare cash and GCash totals with your counts. Switch to week or month for trends and download a PDF or Excel workbook.
 - **[Install the web app](docs/mobile.md)** · Put your shop on the home screen, resume an interrupted booking and opt in to visit reminders on supported devices. Live availability always comes from the shop.
 - **Run your own shop** · [Set up Docker Compose](docs/self-hosting.md), verify the database connection and create your first owner account. The two-command demo stays the same.

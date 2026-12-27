@@ -148,7 +148,7 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
   return (
     <div className="pos-grid">
       <section className="panel stack">
-        <h2>Completed visits</h2>
+        <h2>Start a sale</h2>
         <label>
           Booking
           <select
@@ -165,10 +165,19 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
             ))}
           </select>
         </label>
-        {!d.visits.length && <p>No visits waiting. Mark a cut completed on the calendar first.</p>}
+        {!id && !d.visits.length && (
+          <p>No visits waiting. Mark a cut completed on the calendar first.</p>
+        )}
         {(visit || id === 'retail') && (
           <>
             <h2>Add items</h2>
+            {id === 'retail' && !d.catalog.some((x) => x.kind === 'product') && (
+              <p>
+                {d.owner
+                  ? 'Open Manage products to add your first item.'
+                  : 'Ask the owner to add products.'}
+              </p>
+            )}
             {d.catalog
               .filter((x) => visit || x.kind === 'product')
               .map((item) => (
@@ -187,6 +196,9 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
       </section>
       <section className="panel stack">
         <h2>Current ticket</h2>
+        {!items.length && !sale && (
+          <p>Choose a completed visit or select Product sale only and add an item.</p>
+        )}
         {action.feedback}
         {sale && <Receipt sale={sale} />}{' '}
         {items.map((item, i) => (
@@ -235,31 +247,35 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
             <div className="pos-row total">
               Due <span>{cash(bill.due)}</span>
             </div>
-            <Amount
-              label="GCash received"
-              value={wallet}
-              set={(s) => {
-                setWallet(s)
-                verify(false)
-              }}
-            />
-            {bill.gcash > 0 && (
+            {d.currency === 'PHP' && (
               <>
-                <label>
-                  <span>
-                    <input
-                      type="checkbox"
-                      checked={verified}
-                      onChange={(e) => verify(e.target.checked)}
-                    />{' '}
-                    I verified this payment in the wallet
-                  </span>
-                </label>
-                <p>
-                  {bill.cash < 0
-                    ? 'GCash exceeds the amount due.'
-                    : 'Cash remaining · ' + cash(bill.cash)}
-                </p>
+                <Amount
+                  label="GCash received"
+                  value={wallet}
+                  set={(s) => {
+                    setWallet(s)
+                    verify(false)
+                  }}
+                />
+                {bill.gcash > 0 && (
+                  <>
+                    <label>
+                      <span>
+                        <input
+                          type="checkbox"
+                          checked={verified}
+                          onChange={(e) => verify(e.target.checked)}
+                        />{' '}
+                        I verified this payment in the wallet
+                      </span>
+                    </label>
+                    <p>
+                      {bill.cash < 0
+                        ? 'GCash exceeds the amount due.'
+                        : 'Cash remaining · ' + cash(bill.cash)}
+                    </p>
+                  </>
+                )}
               </>
             )}
             <Amount

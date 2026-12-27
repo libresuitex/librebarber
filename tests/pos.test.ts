@@ -195,3 +195,96 @@ test('closing counts cash net of change and corrections once', async () => {
   await assert.rejects(run({ command: 'close', amount: 50000 }))
   await assert.rejects(sell(await retail()))
 })
+
+test('one winner for concurrent settlement and correction with separate retry keys', async () => {
+  const current = (await run({ command: 'open', amount: 0 })).drawer
+  const [old] = await db`select id,booking from uc.sales where booking is not null`
+  await run({
+    command: 'correct',
+    kind: 'void',
+    id: old.id,
+    reason: 'Wrong payment',
+    confirm: true,
+    drawer: current,
+  })
+  const payAgain = () =>
+    run({
+      day: addDay(today, -1),
+      drawer: current,
+      command: 'pay',
+      input: { booking: old.booking, id: randomUUID(), due: 7000, currency: 'PHP' },
+    })
+  const settled = await Promise.allSettled([payAgain(), payAgain()])
+  assert.equal(settled.filter((r) => r.status === 'fulfilled').length, 1)
+  const [row] = await db`select sale from uc.settlements where booking=${old.booking}`
+  const undo = () =>
+    run({
+      command: 'correct',
+      id: row.sale,
+      kind: 'refund',
+      reason: 'Returned cash',
+      drawer: current,
+      confirm: true,
+    })
+  assert.equal(
+    (await Promise.allSettled([undo(), undo()])).filter((r) => r.status === 'fulfilled').length,
+    1,
+  )
+  await assert.rejects(payAgain())
+  const input = await retail()
+  const charge = () => run({ drawer: current, command: 'pay', input })
+  const [a, b] = await Promise.all([charge(), charge()])
+  assert.deepEqual(a.sale, b.sale)
+  assert.equal((await run({ history: true, search: input.id })).history.length, 1)
+  await assert.rejects(run({ drawer: current, command: 'pay', input: { ...input, received: 20000 } }))
+})
+test('lead permissions expire and do not include owner history or corrections', async () => {
+  await db`insert into uc.periods(staff,kind,starts_at,ends_at) values(${luis.uid},'lead',now()-interval '1 minute',now()+interval '1 hour')`
+  const lead = (b: Record<string, unknown>) => pos(luis.uid, b)
+  const open = await lead({ command: 'open', amount: 0 })
+  assert.ok(open.drawer)
+  assert.equal((await lead({ history: true })).history.length, 0)
+  const input = await retail()
+  await assert.rejects(
+    lead({ drawer: open.drawer, command: 'pay', input: { ...input, discount: 500, due: 9500 } }),
+  )
+  await lead({ drawer: open.drawer, command: 'pay', input })
+  await assert.rejects(
+    lead({
+      drawer: open.drawer,
+      command: 'correct',
+      kind: 'refund',
+      reason: 'Test',
+      id: input.id,
+      confirm: true,
+    }),
+  )
+  await assert.rejects(lead({ command: 'retire', id: input.extras[0].id }))
+  await db`delete from uc.periods where staff=${luis.uid} and kind='lead'`
+  await assert.rejects(lead({ history: true }))
+  await run({ command: 'close', drawer: open.drawer, amount: 10000 })
+})
+
+test('runtime can read but cannot rewrite receipts or delete corrections', async () => {
+  await db.begin(async (t) => {
+    await t`set local role urban_runtime`
+    assert.ok((await t`select id from uc.sales limit 1`).length)
+    const [tables] =
+      await t`select count(*)::int as protected from pg_class where relnamespace='uc'::regnamespace and relname in ('sales','sale_corrections','products','settlements','register_shifts') and relrowsecurity`
+    assert.equal(tables.protected, 5)
+  })
+  await assert.rejects(
+    db.begin(async (t) => {
+      await t`set local role urban_runtime`
+      await t`update uc.sales set receipt='{}' where false`
+    }),
+    { code: '42501' },
+  )
+  await assert.rejects(
+    db.begin(async (t) => {
+      await t`set local role urban_runtime`
+      await t`delete from uc.sale_corrections where false`
+    }),
+    { code: '42501' },
+  )
+})
