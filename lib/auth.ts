@@ -1,3 +1,4 @@
+import { currentSession, newSession } from './sessions'
 import { registerFirstOwner } from './first-owner'
 import { createClient, type Session } from '@supabase/supabase-js'
 import { scryptSync, timingSafeEqual } from 'node:crypto'
@@ -59,6 +60,9 @@ export async function identity() {
       uid = s?.user_id ?? null
     }
   } else if (access && refresh) {
+    const [session] =
+      await db`select user_id from uc.sessions where digest=${await currentSession()} and expires>now()`
+    if (!session) return { uid: null, guest }
     const supa = client(),
       { data, error } = await supa.auth.getUser(access)
     if (!error) uid = data.user.id
@@ -69,6 +73,7 @@ export async function identity() {
         uid = data.user!.id
       }
     }
+    if (uid !== session.user_id) uid = null
   }
   return { uid, guest }
 }
@@ -77,8 +82,7 @@ function hashed(password: string, salt = randomToken()) {
   return salt + ':' + scryptSync(password, salt, 32).toString('hex')
 }
 async function signDemo(uid: string) {
-  const token = randomToken()
-  await db`insert into uc.sessions values(${digest(token)},${uid},now()+interval '30 days')`
+  const token = await newSession(uid)
   await setCookie('access', token)
 }
 export async function auth(action: string, b: Input, uid: string | null) {
@@ -91,9 +95,9 @@ export async function auth(action: string, b: Input, uid: string | null) {
     )
   if (action === 'logout') {
     const access = jar.get('uc_access')?.value
-    if (access && demo()) await db`delete from uc.sessions where digest=${digest(access)}`
-    else if (access) await client(true).auth.admin.signOut(access, 'local')
-    for (const c of ['access', 'refresh', 'guest']) await setCookie(c, '', 0)
+    await db`delete from uc.sessions where digest=${await currentSession()}`
+    if (access && !demo()) await client(true).auth.admin.signOut(access, 'local')
+    for (const c of ['access', 'refresh', 'guest', 'browser']) await setCookie(c, '', 0)
     return {}
   }
   if (action === 'profile') {
@@ -119,6 +123,7 @@ export async function auth(action: string, b: Input, uid: string | null) {
     const { data } = await client().auth.verifyOtp({ type, token_hash })
     check(data.session, 'This email link expired. Request a new one.')
     await save(data.session)
+    await setCookie('browser', await newSession(data.session.user.id))
     return {}
   }
   if (action === 'password') {
@@ -135,6 +140,7 @@ export async function auth(action: string, b: Input, uid: string | null) {
       const result = await s.auth.updateUser({ password })
       invalid(!result.error, 'Could not update the password. Try a new recovery link.')
     }
+    await db`delete from uc.sessions where user_id=${uid} and digest<>${await currentSession()}`
     return {}
   }
   const email = z.email().max(254).parse(b.email).toLowerCase()
@@ -232,6 +238,7 @@ export async function auth(action: string, b: Input, uid: string | null) {
         return member.owner && !p.shop.demo && !p.shop.reservations && p.shop.revision === 0
       }))
     await save(data.session)
+    await setCookie('browser', await newSession(data.session.user.id))
     if (setup) return { setup: true }
   }
   return {}

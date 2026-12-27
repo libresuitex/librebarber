@@ -1,5 +1,6 @@
 'use client'
 
+import { Access } from './access'
 import { useDeskLock } from './desk-lock'
 import Link, { useLinkStatus } from 'next/link'
 import { shopInstant, zoneLabel } from '@/lib/business'
@@ -338,6 +339,7 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
         )}
         <hr />
         {d.role === 'owner' && <Devices />}
+        <Access />
         <ShopFloor
           d={d}
           refresh={refresh}

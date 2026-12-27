@@ -1,4 +1,5 @@
 'use client'
+import { Access } from './access'
 import { startDesk } from './desk-lock'
 import dynamic from 'next/dynamic'
 
@@ -685,6 +686,7 @@ export function Account({
               Sign out
             </button>
           </div>
+          <Access />
           {!staff && <PassportPanel />}
           {!staff && <PushSettings />}
           {!staff && <WaitlistEntries />}
