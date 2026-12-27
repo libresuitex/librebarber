@@ -201,7 +201,7 @@ export function Feedback({
 export function Loading() {
   const words = useWords()
   return (
-    <div className="skeleton stack" aria-busy="true" role="status" aria-label={words('Loading')}>
+    <div className="skeleton stack" role="status" aria-label={words('Loading')}>
       <i />
       <i />
       <i />
@@ -355,8 +355,17 @@ export function Dialog({
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current!
+    const trigger = document.activeElement
     d.showModal()
-    return () => d.close()
+    return () => {
+      d.close()
+      if (
+        trigger instanceof HTMLElement &&
+        trigger.isConnected &&
+        document.activeElement === document.body
+      )
+        trigger.focus({ preventScroll: true })
+    }
   }, [])
   return (
     <dialog
@@ -369,7 +378,7 @@ export function Dialog({
     >
       <div className="row">
         <h2>{title}</h2>
-        <button className="icon" onClick={close} aria-label={words('Close')}>
+        <button type="button" className="icon" onClick={close} aria-label={words('Close')}>
           <X size={22} />
         </button>
       </div>

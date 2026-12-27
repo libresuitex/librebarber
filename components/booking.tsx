@@ -48,6 +48,27 @@ type TimeProps = {
   visit?: Visit
   onCoverage?: (b: boolean) => void
 }
+// Keep native Tab and activation behavior. Arrows only move focus within the current group.
+function focusChoice(event: React.KeyboardEvent<HTMLDivElement>) {
+  if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return
+  const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button:enabled'))
+  const index = buttons.findIndex((button) => button === event.target)
+  if (index < 0) return
+  const next =
+    event.key === 'Home'
+      ? 0
+      : event.key === 'End'
+        ? buttons.length - 1
+        : event.key === 'ArrowRight'
+          ? index + 1
+          : event.key === 'ArrowLeft'
+            ? index - 1
+            : null
+  if (next === null) return
+  event.preventDefault()
+  buttons[next]?.focus()
+}
+
 export function Times({
   c,
   service,
@@ -171,7 +192,12 @@ export function Times({
           </button>
         </div>
       </div>
-      <div className="grid grid-cols-5 gap-2">
+      <div
+        className="grid grid-cols-5 gap-2"
+        role="group"
+        aria-label={words('Available dates')}
+        onKeyDown={focusChoice}
+      >
         {Array.from({ length: Math.min(5, c.shop.days) }, (_, i) => addDay(first, i)).map((d) => (
           <button
             className="day"
@@ -291,7 +317,12 @@ export function Times({
                   ? words('Closest alternatives')
                   : words('Closest to your previous time · ') + clock(target)}
               </b>
-              <div className="times">
+              <div
+                className="times"
+                role="group"
+                aria-label={words('Closest alternatives')}
+                onKeyDown={focusChoice}
+              >
                 {alternatives.map((t) => (
                   <button key={t} className="time" aria-pressed={value === t} onClick={() => pick(t)}>
                     {clock(t)}
@@ -313,7 +344,12 @@ export function Times({
                       {zoneLabel() === 'Manila' ? 'Philippine' : zoneLabel()} {words('time')}
                     </span>
                   </div>
-                  <div className="times">
+                  <div
+                    className="times"
+                    role="group"
+                    aria-label={labels(c.shop.profile.language)(i ? 'Afternoon' : 'Morning')}
+                    onKeyDown={focusChoice}
+                  >
                     {group
                       .filter((t, n) => expanded.includes(i) || n < 6 || t === value)
                       .map((t) => (

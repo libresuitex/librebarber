@@ -713,3 +713,20 @@ body dialog {
     font-size: 0.875rem;
   }
 }
+
+/* Two contrasting rings remain visible on both light and dark shop colors. */
+body :is(a, button, input, summary, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid #122044;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px white;
+  scroll-margin-block: 6rem;
+}
+@media (forced-colors: active) {
+  body :is(a, button, input, summary, select, textarea, [tabindex]):focus-visible {
+    outline-color: Highlight;
+  }
+  :is(.day, .time)[aria-pressed='true'] {
+    border: 3px solid Highlight;
+    text-decoration: underline;
+  }
+}
