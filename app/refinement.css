@@ -111,3 +111,138 @@ body dialog {
     padding: 16px;
   }
 }
+.public-content .wizard aside.panel {
+  background: #132044;
+  color: #fff;
+  border: 0;
+  border-radius: var(--radius);
+}
+.staff-shell .workspace.wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+.staff-shell .workspace > section {
+  min-width: 0;
+  padding: clamp(16px, 3vw, 40px);
+  gap: 20px;
+}
+.calendar-heading {
+  gap: 16px;
+}
+.calendar-heading .caption-3 {
+  color: var(--action);
+}
+.calendar-heading h1 {
+  margin-block: 4px;
+}
+.day-overview,
+.calendar-tools {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.day-overview > div {
+  border: 1px solid var(--stroke);
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--lift);
+}
+.day-overview dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--quiet);
+}
+.day-overview dt svg {
+  color: var(--action);
+}
+.day-overview dd {
+  margin-top: 8px;
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.day-overview > div:last-child {
+  background: var(--uc-blue);
+  border-color: transparent;
+  color: white;
+}
+.day-overview > div:last-child dt {
+  color: white;
+}
+.day-overview > div:last-child svg {
+  color: var(--uc-lime);
+}
+.staffbody .calendar-tools > details {
+  padding: 12px 16px;
+  display: block;
+  border-radius: 12px;
+}
+.calendar-tools > details > summary {
+  font: 600 0.875rem/1.25rem var(--font-sans);
+  cursor: pointer;
+}
+.calendar-tools > details[open],
+.calendar-tools > p {
+  grid-column: 1/-1;
+}
+.staffbody .agenda-card {
+  gap: 16px;
+}
+.staffbody .agenda-card .visit-row {
+  border-color: var(--stroke);
+  padding-block: 16px;
+}
+.staffbody .agenda-card .visit-time {
+  font-weight: 700;
+  color: var(--action);
+}
+.staffbody .shift-tools > button,
+.staffbody .shift-tools > div {
+  border-radius: 12px;
+  background: var(--surface);
+  border-color: var(--stroke);
+}
+.staffbody .shift-tools > button[aria-expanded='true'] {
+  background: var(--uc-blue);
+  color: #fff;
+}
+.staffbody .shop-floor .floor-group {
+  box-shadow: none;
+  padding: 16px;
+}
+.staffbody .chairs > div {
+  border-radius: 12px;
+}
+.staffbody .workspace > aside {
+  background: var(--surface);
+}
+.staffbody .workspace:not(.wide) :is(.day-overview, .calendar-tools) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 950px) {
+  .day-overview,
+  .calendar-tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+@media (max-width: 640px) {
+  .staffbody .calendar-tools > details,
+  .day-overview > div {
+    padding: 12px;
+  }
+  .calendar-heading > div:last-child {
+    width: 100%;
+  }
+  .staffbody .calendar-heading input.fit {
+    flex: 1;
+    min-width: 120px;
+  }
+  .staffbody .agenda-card > .row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
