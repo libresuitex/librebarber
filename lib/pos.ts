@@ -14,6 +14,8 @@ const checkout = z
     booking: z.uuid().optional(),
     currency: z.string(),
     due: cents,
+    discount: cents.default(0),
+    percent: z.boolean().default(false),
     gcash: cents.default(0),
     verified: z.boolean().default(false),
     received: cents.optional(),
@@ -117,6 +119,8 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
           check(line, 'An item has changed. Remove it and refresh the list.', 409)
           items.push(line)
         }
+        check(!input.discount || owner)
+        check(!input.percent || input.discount <= 10000, 'Discount cannot exceed 100%.', 422)
         const bill = ticket(items, visit?.credit ?? 0, input)
         check(
           input.currency === shop.currency && bill.due === input.due && bill.change >= 0,

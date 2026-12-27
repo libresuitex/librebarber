@@ -107,3 +107,16 @@ test('split cash with a confirmed wallet payment', async () => {
   assert.equal(result.sale?.receipt.cash, 5500)
   assert.equal(result.sale?.receipt.change, 500)
 })
+
+test('discounts use full subtotal and integer rounding', async () => {
+  const input = await retail()
+  await assert.rejects(sell({ ...input, discount: 10100, percent: true, due: 0 }))
+  assert.equal(
+    (await sell({ ...input, discount: 1250, percent: true, due: 8750 })).sale?.receipt.discount,
+    1250,
+  )
+  assert.equal(
+    (await sell({ ...input, id: randomUUID(), discount: 345, due: 9655 })).sale?.receipt.due,
+    9655,
+  )
+})

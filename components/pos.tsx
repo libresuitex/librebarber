@@ -75,7 +75,11 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
   const [received, setReceived] = useState('')
   const [wallet, setWallet] = useState('')
   const [verified, verify] = useState(false)
+  const [discount, reprice] = useState('')
+  const [percent, toggle] = useState(false)
   const options = {
+    discount: minor(discount),
+    percent,
     gcash: minor(wallet),
     verified,
     received: received === '' ? undefined : minor(received),
@@ -83,6 +87,8 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
   const bill = ticket(items, visit?.credit ?? 0, options)
   function reset(value = '') {
     pick(value)
+    reprice('')
+    toggle(false)
     setWallet('')
     verify(false)
     setReceived('')
@@ -171,6 +177,28 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
             <div className="ticket-line">
               Verified deposit<b>−{cash(bill.credit)}</b>
             </div>
+            {d.owner && (
+              <details>
+                <summary>Discount · {cash(bill.discount)}</summary>
+                <label>
+                  Discount type
+                  <select
+                    value={percent ? 'percent' : 'fixed'}
+                    onChange={(e) => {
+                      reprice('')
+                      toggle(e.target.value === 'percent')
+                    }}
+                  >
+                    <option value="fixed">Fixed amount</option>
+                    <option value="percent">Percentage</option>
+                  </select>
+                </label>
+                <Amount label={percent ? 'Percent off' : 'Amount off'} value={discount} set={reprice} />
+              </details>
+            )}
+            {bill.due < 0 && (
+              <p role="alert">Reduce the discount to keep the verified deposit covered.</p>
+            )}
             <div className="pos-row total">
               Due <span>{cash(bill.due)}</span>
             </div>
