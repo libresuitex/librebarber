@@ -136,3 +136,10 @@ test('reward points earn on paid visits and redeem at checkout', async () => {
   await correct(result.sale!.id)
   assert.equal((await details(client, {})).wallet?.points, 10)
 })
+
+test('stamp covers service once', async () => {
+  await rules({ stampsNeeded: 1 })
+  await pay(await cut(client, 5))
+  await pay(await cut(client, 6), { perk: 'stamp', due: 0 })
+  assert.equal((await details(client, {})).wallet?.stamps, 0)
+})

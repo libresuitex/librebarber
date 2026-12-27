@@ -485,6 +485,7 @@ function Settings({ d, refresh }: { d: Directory; refresh: Refresh }) {
           const f = new FormData(e.currentTarget)
           const rules = {
             enabled: f.has('enabled'),
+            stampsNeeded: Number(f.get('stampsNeeded')),
             earn: Number(f.get('earn')),
             threshold: Number(f.get('threshold')),
             value: Number(f.get('value')),
@@ -509,6 +510,10 @@ function Settings({ d, refresh }: { d: Directory; refresh: Refresh }) {
         <label>
           Discount in whole currency units
           <input name="value" type="number" min="0" required defaultValue={r.value} />
+        </label>
+        <label>
+          Paid visits for a free service balance (10 suggested, 0 off)
+          <input name="stampsNeeded" type="number" min="0" required defaultValue={r.stampsNeeded} />
         </label>
         {a.feedback}
         <button className="btn small" disabled={a.busy}>
@@ -535,6 +540,12 @@ function Wallet({ d, refresh }: { d: Details; refresh: Refresh }) {
         </p>
       )}
       {w && <b>{w.points} points</b>}
+      {!!r.stampsNeeded && (
+        <p>
+          {w?.stamps ?? 0} / {r.stampsNeeded} stamps. A full card covers the next service balance after
+          deposit.
+        </p>
+      )}
       {d.viewer === 'self' && (
         <button
           className="btn secondary small"

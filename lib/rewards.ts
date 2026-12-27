@@ -3,6 +3,7 @@ import { check, type Tx } from './db'
 const count = z.number().int().min(0).max(100000)
 export const program = z.object({
   enabled: z.boolean().default(false),
+  stampsNeeded: count.default(0),
   earn: count.default(10),
   threshold: count.min(1).default(100),
   value: count.default(50),
@@ -25,6 +26,8 @@ type Offer = { key: string; label: string; amount: number }
 function offers(w: Wallet, r: Rules, due: number) {
   const list: Offer[] = []
   if (due <= 0) return list
+  if (r.stampsNeeded && w.stamps >= r.stampsNeeded)
+    list.push({ key: 'stamp', label: 'Stamp card · remaining service balance', amount: due })
   if (w.points >= r.threshold && r.value)
     list.push({ key: 'points', label: r.threshold + ' points', amount: Math.min(due, r.value * 100) })
   return list
@@ -60,7 +63,7 @@ export async function award(
   const { customer, rules } = member
   const earned = paid > 0 && !perk
   const points = earned ? rules.earn : perk === 'points' ? -rules.threshold : 0
-  const stamps = 0
+  const stamps = earned && rules.stampsNeeded ? 1 : perk === 'stamp' ? -rules.stampsNeeded : 0
   check(Number.isSafeInteger(points))
   await t`insert into reward_events(sale,customer,points,stamps,perk) values(${sale},${customer},${points},${stamps},${perk})`
 }
