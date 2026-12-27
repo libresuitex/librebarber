@@ -95,5 +95,10 @@ test('opening through close', async () => {
   assert.ok(report.hours.some((h) => h.id === '10'))
   assert.equal(report.services[0].count, 2)
   assert.equal(report.services[0].sales, 24000)
+  assert.deepEqual(
+    report.losses.map((v) => v.count),
+    [1, 1],
+  )
+  assert.equal(report.losses[1].value, 12000)
   assert.equal(+totals.deposits, 5000)
 })

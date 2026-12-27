@@ -101,8 +101,13 @@ and b.starts_at<${from} and b.state='confirmed' and b.attendance='completed'))::
       (v) => v.service,
       (v) => v.title,
     )
+    const losses = ['cancelled', 'no-show'].map((state) => {
+      const rows = visits.filter((v) => v.state === state)
+      return { state, count: rows.length, value: rows.reduce((sum, v) => sum + v.price, 0) }
+    })
     return {
       start,
+      losses,
       services,
       hours,
       retention,

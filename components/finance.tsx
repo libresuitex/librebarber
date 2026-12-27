@@ -125,6 +125,18 @@ function Summary({ r }: { r: Report }) {
         </section>
         <Ranking title="Busiest hours" rows={r.hours} currency={r.currency} />
         <Ranking title="Popular haircuts" rows={r.services} currency={r.currency} />
+        <section className="panel">
+          <h2>Missed appointments</h2>
+          {r.losses.map((x) => (
+            <div key={x.state} className="metric">
+              <span>
+                {x.state === 'cancelled' ? 'Cancelled' : 'No-show'} · {x.count}
+              </span>
+              <b>{cash(x.value)}</b>
+            </div>
+          ))}
+          <p>Listed service value only. Excluded from sales.</p>
+        </section>
       </div>
     </>
   )
