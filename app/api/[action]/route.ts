@@ -1,4 +1,4 @@
-import { pair, screen } from '@/lib/lobby'
+import { pair, screen, kiosk } from '@/lib/lobby'
 import { handover } from '@/lib/day'
 import { directory, configureClub, cutPhoto, details } from '@/lib/customers'
 import { stockReport, inventory, inventoryPhoto, movements } from '@/lib/inventory'
@@ -56,6 +56,10 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
     await throttle(ip && isIP(ip) ? ip : 'local', action)
     if (action === 'screen') return json(await screen(b))
     const who = await identity()
+    if (action === 'kiosk') {
+      check(!who.uid, 'Use a signed out browser for the kiosk.')
+      return json(await kiosk(b))
+    }
     if (action === 'pair') return json(await pair(who.uid, b))
     if (action === 'client-details') return json(await details(who.uid, b))
     if (action === 'cut-photo') return json(await cutPhoto(who.uid, b))

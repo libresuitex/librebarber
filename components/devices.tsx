@@ -20,7 +20,7 @@ export function Devices() {
           Open each private link on a dedicated device in a signed out browser. Links last 12 hours.
           Creating another link disconnects the previous device of that type.
         </p>
-        {['screen'].map((mode) => (
+        {['screen', 'kiosk'].map((mode) => (
           <div key={mode} className="row flex-wrap">
             <button className="btn small" disabled={a.busy} onClick={() => change(mode)}>
               Create {mode} link
