@@ -353,12 +353,14 @@ export function Barber({
   value,
   pick,
   all = false,
+  review,
 }: {
   c: Catalog
   service: string
   value: string
   pick: (s: string) => void
   all?: boolean
+  review?: (id: string, next: string) => void
 }) {
   const team = c.team.filter(
     (m) => m.skills.includes(service) && m.active !== false && m.barber !== false,
@@ -415,6 +417,15 @@ export function Barber({
                       <button type="button" className="link self-start" onClick={() => pick(m.id)}>
                         {value === m.id ? 'Selected' : 'Choose ' + m.name}
                       </button>
+                      {review && next && (
+                        <button
+                          type="button"
+                          className="btn secondary small"
+                          onClick={() => review(m.id, next)}
+                        >
+                          Review {m.name}’s next slot
+                        </button>
+                      )}
                     </div>
                   )
                 })}
@@ -809,6 +820,23 @@ function Wizard({ c }: { c: Catalog }) {
               c={c}
               service={service}
               value={barber}
+              review={(id, next) =>
+                void a.run(async () => {
+                  const date = dayOf(next)
+                  const result = await api<Times>('slots', { service: s.id, barber: id, day: date })
+                  setChoice(id)
+                  onDay(date)
+                  setCoverage(result.gcash)
+                  if (result.times.includes(next)) {
+                    pick(next)
+                    go(3)
+                  } else {
+                    pick('')
+                    go(2)
+                    a.fail('That opening was taken. Choose another time.')
+                  }
+                })
+              }
               pick={(s) => {
                 setChoice(s)
                 pick('')
