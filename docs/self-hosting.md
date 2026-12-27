@@ -45,13 +45,13 @@ Check the email carefully before typing `YES`. Only the first owner can be creat
 
 ### 4. Keep the installation working
 
-| Check | What to expect |
-| --- | --- |
-| `docker compose ps` | Both services healthy. Check `docker compose logs --tail 30 app` privately if startup fails. |
-| `/health/live` | HTTP 204 while the server responds. |
-| `/health/ready` | HTTP 204 when the app can read shop settings, 503 when unavailable. This does not sign in or send a payment. |
+| Check                 | What to expect                                                                                                |
+| --------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `docker compose ps`   | Both services healthy. Check `docker compose logs --tail 30 app` privately if startup fails.                  |
+| `/health/live`        | HTTP 204 while the server responds.                                                                           |
+| `/health/ready`       | HTTP 204 when the app can read shop settings, 503 when unavailable. This does not sign in or send a payment.  |
 | `npm run maintenance` | Run every 15 minutes with Task Scheduler or cron from the project folder. Skip a second scheduler on Netlify. |
-| `npm run backup` | Creates a [private recovery snapshot](#backup-and-recovery). Test restoration before accepting real bookings. |
+| `npm run backup`      | Creates a [private recovery snapshot](#backup-and-recovery). Test restoration before accepting real bookings. |
 
 Keep the server private until you configure HTTPS, a reverse proxy and the [launch checks](setup-and-launch.md). Change `APP_ORIGIN` and Auth redirects together. Run `npm run doctor -- --public --database`. Only set `TRUST_PROXY_IP=true` when the proxy replaces `X-Real-IP` with the actual client IP and clients cannot bypass the proxy. Otherwise rate limits can be shared. After changing settings, recreate the app with `docker compose up -d --wait app`.
 
@@ -78,3 +78,10 @@ The first command checks the connected database name and rejects an existing app
 Start a fresh checkout with `npm ci` and `npm run setup -- --external`. Supply a direct administrator `MIGRATION_DATABASE_URL` in `.env.install`. Run `npm run migrate` and [enable the restricted application login](setup-and-launch.md#auth-storage-and-database-setup). In `.env.host` set `DATABASE_URL` to that login with TLS, fill the provider settings and run the checks above. Skip Compose. Supply only app settings to your Node host or Netlify. For local Node testing run `npm run build` followed by `node --env-file=.env.host node_modules/next/dist/bin/next start --hostname 127.0.0.1`.
 
 [Deployment details](setup-and-launch.md) · [Shop settings](shop-setup.md) · [Troubleshooting](../SUPPORT.md)
+
+## Upgrade a tracked shop
+
+1. Pause bookings and finish open transactions. Record the current commit. Run `npm run backup` on the installed version and keep the printed backup ID. Back up Supabase Auth separately.
+2. In the new checkout, keep the same private settings and backup folder. Run `npm ci` and `npm run upgrade:check -- BACKUP_ID`. Replace BACKUP_ID with the saved ID. This reads the migration history and checks the database version and snapshot files, including private QR images. Use a backup less than 24 hours old. Confirm the source shop yourself.
+3. Review pending changes. If the check stops, keep the old build and investigate. For an untracked database, use your original migration tool.
+4. After verifying a restore in isolation, run `npm run migrate`, rebuild, restart and run `npm run doctor -- --database`. Verify sign-in and a test booking before reopening. For rollback, restore the previous snapshot into a separate database with the matching old code.

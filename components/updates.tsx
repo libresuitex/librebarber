@@ -30,6 +30,14 @@ export function Updates() {
       >
         Read release notes
       </a>
+      <a
+        className="link"
+        target="_blank"
+        rel="noreferrer"
+        href="https://github.com/libresuitex/librebarber/blob/main/docs/self-hosting.md#upgrade-a-tracked-shop"
+      >
+        Plan a safe upgrade
+      </a>
     </div>
   )
 }

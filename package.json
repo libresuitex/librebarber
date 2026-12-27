@@ -28,6 +28,7 @@
     "doctor": "node scripts/doctor.mjs",
     "owner:setup": "node scripts/owner.mjs --guided",
     "migrate": "node scripts/migrate.mjs",
+    "upgrade:check": "node scripts/upgrade-check.mjs",
     "backup": "node scripts/backup.mjs",
     "restore": "node scripts/restore.mjs",
     "restore:files": "node scripts/restore-files.mjs",
