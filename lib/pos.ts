@@ -34,7 +34,7 @@ const checkout = z
 export type Register = Awaited<ReturnType<typeof pos>>
 export async function pos(uid: string | null, b: Input) {
   if (b.command === undefined) return catalogSnapshot((t, p) => register(t, p, uid, b))
-  z.enum(['pay', 'open', 'close', 'correct', 'product', 'retire']).parse(b.command)
+  z.enum(['pay', 'lookup', 'open', 'close', 'correct', 'product', 'retire']).parse(b.command)
   return transaction(async (t) => register(t, await plan(t), uid, b))
 }
 async function register(t: Tx, p: Plan, uid: string | null, b: Input) {
@@ -159,6 +159,13 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
     : await t<Line[]>`select 'product' kind,id,name,price from products where active order by name`
   catalog.push(...products)
   let sale: Sale | undefined
+  if (b.command === 'lookup') {
+    ;[sale] = await t<
+      Sale[]
+    >`select s.id,s.created,s.receipt,c.kind correction,c.reason,c.created corrected
+    from sales s left join sale_corrections c on c.sale=s.id
+    where s.id=${z.uuid().parse(b.id)} and s.cashier=${uid}`
+  }
   if (b.command === 'pay') {
     const input = checkout.parse(b.input)
     const fingerprint = digest(JSON.stringify(input))

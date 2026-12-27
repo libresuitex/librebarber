@@ -2,12 +2,59 @@
 import { Barcode } from './barcode'
 import { useState } from 'react'
 import type { Register } from '@/lib/pos'
-import { api, useAction } from './ui'
+import { api, ApiError, useAction } from './ui'
 import { ticket, type Line, type Sale } from '@/lib/ticket'
 import { receiptText } from '@/lib/ticket'
 import { money } from '@/lib/model'
 import { useLoad, LoadState } from './ui'
-export default function Pos({ today }: { today: string }) {
+type Pending = {
+  command: 'pay'
+  day: string
+  drawer?: string
+  input: {
+    id: string
+    due: number
+    currency: string
+    booking?: string
+    extras: Pick<Line, 'kind' | 'price' | 'id'>[]
+  } & Record<string, unknown>
+}
+function readPending(key: string): Pending | undefined {
+  try {
+    const value = JSON.parse(sessionStorage.getItem(key) || 'null')
+    if (value?.command === 'pay' && typeof value.input?.id === 'string') return value
+  } catch {
+    /* storage unavailable */
+  }
+}
+export default function Pos({ today, uid }: { today: string; uid: string }) {
+  const storage = 'register:pending:' + uid
+  const [pending, hold] = useState(() => readPending(storage))
+  const [checked, check] = useState(false)
+  const [receipt, showReceipt] = useState<Sale>()
+  const recovery = useAction()
+  function store(value?: Pending) {
+    try {
+      if (value) sessionStorage.setItem(storage, JSON.stringify(value))
+      else sessionStorage.removeItem(storage)
+    } catch {
+      /* in-memory recovery still works */
+    }
+  }
+  async function submit(payment: Pending) {
+    store(payment)
+    try {
+      const { sale } = await api<Register>('pos', payment)
+      if (!sale) throw new Error('No receipt returned.')
+      store()
+      return sale
+    } catch (error) {
+      if (error instanceof ApiError && [400, 403, 409, 422].includes(error.status)) {
+        store()
+      } else hold(payment)
+      throw error
+    }
+  }
   const [params] = useState(
     () => new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search),
   )
@@ -18,6 +65,69 @@ export default function Pos({ today }: { today: string }) {
   const [search, query] = useState('')
   const [page, turn] = useState(0)
   const l = useLoad<Register>('pos', { day, history, search, page })
+  function resume(sale?: Sale) {
+    store()
+    hold(undefined)
+    check(false)
+    showReceipt(sale)
+    void l.refresh()
+  }
+  if (pending)
+    return (
+      <section className="panel stack">
+        <h2>Payment interrupted</h2>
+        <p>
+          {money(pending.input.due, pending.input.currency)} · Do not collect payment again. Check for a
+          receipt first.
+        </p>
+        <button
+          className="btn"
+          disabled={recovery.busy}
+          onClick={() =>
+            void recovery.run(async () => {
+              check(false)
+              const { sale } = await api<Register>('pos', { command: 'lookup', id: pending.input.id })
+              if (sale) resume(sale)
+              else check(true)
+            })
+          }
+        >
+          Check payment
+        </button>
+        {checked && (
+          <>
+            <p role="status">
+              No receipt found. If you already collected the money, retry saving the same payment.
+            </p>
+            <button
+              className="btn secondary"
+              disabled={recovery.busy}
+              onClick={() =>
+                void recovery.run(async () => {
+                  check(false)
+                  resume(await submit(pending))
+                })
+              }
+            >
+              Retry saving payment
+            </button>
+            <button className="link" disabled={recovery.busy} onClick={() => resume()}>
+              Discard unsaved payment
+            </button>
+          </>
+        )}
+        {recovery.feedback}
+      </section>
+    )
+  if (receipt)
+    return (
+      <section className="panel stack">
+        <Receipt sale={receipt} />
+        <button className="btn" onClick={() => showReceipt(undefined)}>
+          Return to checkout
+        </button>
+      </section>
+    )
   return (
     <div className="register">
       <header className="pos-row">
@@ -60,6 +170,7 @@ export default function Pos({ today }: { today: string }) {
           <History key={search + page} d={l.data} page={page} turn={turn} refresh={l.refresh} />
         ) : l.data.drawer ? (
           <Counter
+            submit={submit}
             initial={day === requested ? initial : ''}
             key={day + l.data.drawer}
             d={l.data}
@@ -105,10 +216,12 @@ function Amount({
   )
 }
 function Counter({
+  submit,
   initial,
   d,
   refresh,
 }: {
+  submit: (payment: Pending) => Promise<Sale>
   initial: string
   d: Register
   refresh: () => Promise<void>
@@ -159,14 +272,14 @@ function Counter({
   }
   function pay() {
     void action.run(async () => {
-      const result = await api<Register>('pos', {
+      const result = await submit({
         day: d.day,
         command: 'pay',
         drawer: d.drawer,
         input: {
           perk,
           ...options,
-          extras,
+          extras: extras.map(({ kind, id, price }) => ({ kind, id, price })),
           id: key,
           booking: visit?.id,
           due: bill.due,
@@ -174,7 +287,7 @@ function Counter({
         },
       })
       reset()
-      show(result.sale)
+      show(result)
       await refresh()
     })
   }

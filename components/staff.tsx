@@ -192,7 +192,7 @@ export function Staff({ section }: { section: Section }) {
             ) : section === 'inventory' ? (
               <Inventory />
             ) : section === 'pos' ? (
-              <Pos today={d.today} />
+              <Pos key={d.uid} uid={d.uid} today={d.today} />
             ) : section === 'reports' ? (
               <Finance today={d.today} />
             ) : section === 'calendar' ? (
