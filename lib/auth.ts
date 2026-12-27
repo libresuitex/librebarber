@@ -56,12 +56,12 @@ export async function identity() {
   if (demo()) {
     if (access) {
       const [s] =
-        await db`select user_id from uc.sessions where digest=${digest(access)} and expires>now()`
+        await db`select user_id from uc.sessions where digest=${digest(access)} and not pending and expires>now()`
       uid = s?.user_id ?? null
     }
   } else if (access && refresh) {
     const [session] =
-      await db`select user_id from uc.sessions where digest=${await currentSession()} and expires>now()`
+      await db`select user_id from uc.sessions where digest=${await currentSession()} and not pending and expires>now()`
     if (!session) return { uid: null, guest }
     const supa = client(),
       { data, error } = await supa.auth.getUser(access)
@@ -81,9 +81,33 @@ const pass = z.string().min(10).max(128)
 function hashed(password: string, salt = randomToken()) {
   return salt + ':' + scryptSync(password, salt, 32).toString('hex')
 }
-async function signDemo(uid: string) {
-  const token = await newSession(uid)
-  await setCookie('access', token)
+export async function reauthenticate(uid: string | null, value: unknown) {
+  check(uid)
+  await rate(db, 'reauth:' + uid, 6, 300)
+  const password = pass.parse(value)
+  if (demo()) {
+    const [u] = await db`select password_hash from uc.demo_users where id=${uid}`
+    check(
+      u &&
+        timingSafeEqual(
+          Buffer.from(u.password_hash),
+          Buffer.from(hashed(password, u.password_hash.split(':')[0])),
+        ),
+      'Check your password.',
+    )
+  } else {
+    const s = client()
+    const { data } = await s.auth.getUser((await cookies()).get('uc_access')!.value)
+    check(data.user?.id === uid && data.user.email)
+    const result = await s.auth.signInWithPassword({ email: data.user.email, password })
+    check(result.data.user?.id === uid, 'Check your password.')
+    await s.auth.signOut({ scope: 'local' })
+  }
+}
+async function begin(uid: string) {
+  const { token, pending } = await newSession(uid)
+  await setCookie(demo() ? 'access' : 'browser', token)
+  return { challenge: pending }
 }
 export async function auth(action: string, b: Input, uid: string | null) {
   const jar = await cookies()
@@ -115,16 +139,14 @@ export async function auth(action: string, b: Input, uid: string | null) {
         await db`delete from uc.demo_recovery where digest=${digest(string.parse(b.hash))} and expires>clock_timestamp() returning user_id`
       check(ticket, 'This recovery link has expired. Request another.')
       await db`delete from uc.sessions where user_id=${ticket.user_id}`
-      await signDemo(ticket.user_id)
-      return {}
+      return begin(ticket.user_id)
     }
     const token_hash = string.parse(b.hash),
       type = z.enum(['invite', 'recovery', 'signup', 'email']).parse(b.type)
     const { data } = await client().auth.verifyOtp({ type, token_hash })
     check(data.session, 'This email link expired. Request a new one.')
     await save(data.session)
-    await setCookie('browser', await newSession(data.session.user.id))
-    return {}
+    return begin(data.session.user.id)
   }
   if (action === 'password') {
     check(uid)
@@ -215,7 +237,7 @@ export async function auth(action: string, b: Input, uid: string | null) {
           'Staff invitation required.',
         ),
       )
-    await signDemo(user.id)
+    return begin(user.id)
   } else {
     const s = client()
     const { data, error } =
@@ -238,8 +260,7 @@ export async function auth(action: string, b: Input, uid: string | null) {
         return member.owner && !p.shop.demo && !p.shop.reservations && p.shop.revision === 0
       }))
     await save(data.session)
-    await setCookie('browser', await newSession(data.session.user.id))
-    if (setup) return { setup: true }
+    return { ...(await begin(data.session.user.id)), setup: !!setup }
   }
   return {}
 }

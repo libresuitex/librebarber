@@ -583,24 +583,34 @@ export function Account({
   const [opening, transition] = useTransition()
   const l = useLoad<Catalog>('catalog'),
     a = useAction(),
+    [challenge, ask] = useState(''),
     [mode, modeSet] = useState('login'),
     [email, mail] = useState(''),
     [password, pwd] = useState(''),
-    handled = useRef(false)
+    handled = useRef('')
   useEffect(() => {
-    if (handled.current) return
-    handled.current = true
-    const params = new URLSearchParams(location.hash.slice(1)),
-      hash = params.get('hash'),
-      type = params.get('type')
-    if (hash)
-      void a.run(async () => {
-        await api('recover', { hash, type })
-        history.replaceState(null, '', location.pathname)
-        modeSet(type === 'signup' ? 'login' : 'password')
-        await l.refresh()
-      })
-    // The email token is consumed only once on entry.
+    function recover() {
+      if (!location.hash || handled.current === location.hash) return
+      handled.current = location.hash
+      const params = new URLSearchParams(location.hash.slice(1)),
+        hash = params.get('hash'),
+        type = params.get('type')
+      if (hash)
+        void a.run(async () => {
+          const result = await api<{ challenge?: boolean }>('recover', { hash, type })
+          history.replaceState(null, '', location.pathname)
+          if (result.challenge) {
+            ask(type === 'signup' ? 'login' : 'password')
+            return
+          }
+          modeSet(type === 'signup' ? 'login' : 'password')
+          await l.refresh()
+        })
+    }
+    recover()
+    window.addEventListener('hashchange', recover)
+    return () => window.removeEventListener('hashchange', recover)
+    // Each email token is consumed once, including links opened in this same tab.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const c = l.data
@@ -610,6 +620,50 @@ export function Account({
         <LoadState {...l} />
       </Shell>
     )
+  if (challenge)
+    return (
+      <Shell narrow>
+        <h1>Verify sign-in</h1>
+        <form
+          className="stack"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const code = new FormData(e.currentTarget).get('code')
+            void a.run(async () => {
+              await api('factor', { mode: 'verify', code })
+              if (staff && challenge !== 'password') {
+                startDesk()
+                location.replace(challenge === 'setup' ? '/staff/setup' : '/staff/calendar')
+                return
+              }
+              modeSet(challenge)
+              ask('')
+              await l.refresh()
+            })
+          }}
+        >
+          <label>
+            Authenticator code
+            <input name="code" autoComplete="one-time-code" required />
+          </label>
+          <small>
+            Use a new six-digit code. If you lost your phone, enter your recovery key to turn off
+            two-step sign-in.
+          </small>
+          {a.feedback}
+          <button className="btn" disabled={a.busy}>
+            Verify code
+          </button>
+          <button className="link" type="button" onClick={logoutPending}>
+            Cancel sign-in
+          </button>
+        </form>
+      </Shell>
+    )
+  async function logoutPending() {
+    await api('logout')
+    location.reload()
+  }
   const title = firstOwner
     ? 'Set up my shop'
     : mode === 'signup'
@@ -708,12 +762,20 @@ export function Account({
               e.preventDefault()
               const ownerCode = firstOwner ? new FormData(e.currentTarget).get('ownerCode') : undefined
               void a.run(async () => {
-                const result = await api<{ message?: string; setup?: boolean }>(mode, {
-                  email,
-                  password,
-                  staff,
-                  ownerCode,
-                })
+                const result = await api<{ message?: string; setup?: boolean; challenge?: boolean }>(
+                  mode,
+                  {
+                    email,
+                    password,
+                    staff,
+                    ownerCode,
+                  },
+                )
+                if (result.challenge) {
+                  pwd('')
+                  ask(result.setup ? 'setup' : 'login')
+                  return
+                }
                 if (result.message) {
                   a.say(result.message)
                   return
