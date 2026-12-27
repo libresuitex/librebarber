@@ -6,6 +6,13 @@
 
 These changes are on `main`. The project has no published release yet. Use a commit SHA to identify the code you tested.
 
+### Daily operations · Phase 10
+
+- Added editable setup presets, launch checks, availability guidance, a practice shift and a first-day guide.
+- Added morning briefings, walk-in suggestions, delay warnings, front desk notifications and shift handovers.
+- Added prepared bills, interrupted payment recovery, closing checks and a daily report summary. See [your first working day](docs/working-day.md).
+- Added an automated business-day simulation and browser tests for lost payment responses. No new database migration is required for a current Phase 9 installation.
+
 ### Customers and rewards · Phase 9
 
 - Added an owner directory, visit history, contact editing, inactive filters and customer insights.

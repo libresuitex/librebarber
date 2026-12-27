@@ -156,6 +156,7 @@ test.describe('simulated floor', () => {
     await expect(waiting.locator('.floor-visit').first()).toContainText('Dani')
     await expect(waiting.getByText(/In line · #2/)).toContainText('35 min')
     await button(page, 'Start service for Dani').click()
+    await expect(page.getByText(/may start 35 min late/)).toContainText('Sam')
     await button(page, 'Complete visit for Dani').click()
     await button(page, 'Keep open').click()
     expect(attendance).toBe('in-service')
@@ -163,6 +164,27 @@ test.describe('simulated floor', () => {
     await button(page, 'Finish Dani’s visit').click()
     await expect(page.locator('.floor-groups')).not.toContainText('Dani')
     expect(attendance).toBe('completed')
+    await page.route('**/api/pos', async (route) => {
+      const response = await route.fetch()
+      const data = await response.json()
+      data.drawer = 'demo-drawer'
+      data.visits = [
+        {
+          id: 'first',
+          title: 'Regular haircut',
+          code: 'FIRST',
+          assigned: 'Marco',
+          price: 12000,
+          credit: 5000,
+          offers: [],
+        },
+      ]
+      await route.fulfill({ response, json: data })
+    })
+    await page.getByRole('link', { name: 'Review bill' }).click()
+    await expect(page.getByRole('combobox', { name: 'Booking' })).toHaveValue('first')
+    await expect(page.getByText('Verified deposit', { exact: false })).toContainText('₱50')
+    await expect(page.getByText(/^Due /)).toContainText('₱70')
   })
 })
 test('booking time selection can be cleared', async ({ page: p }) => {
