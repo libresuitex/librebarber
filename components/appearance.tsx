@@ -19,33 +19,35 @@ export function Appearance() {
     return () => media.removeEventListener('change', read)
   }, [])
   const Icon = mode === 'auto' ? Monitor : mode === 'dark' ? Moon : Sun
+  const next = mode === 'auto' ? 'light' : mode === 'light' ? 'dark' : 'auto'
+  const label =
+    'Appearance · ' +
+    (mode === 'auto' ? 'System' : mode) +
+    '. Switch to ' +
+    (next === 'auto' ? 'system' : next)
   return (
-    <label title="Appearance" className="appearance">
-      <Icon aria-hidden size={20} />
-      <select
-        aria-label="Appearance"
-        value={mode}
-        onChange={(e) => {
-          const value = e.target.value
-          set(value)
-          document.documentElement.dataset.appearance = value
-          document.documentElement.dataset.theme =
-            value === 'auto'
-              ? matchMedia('(prefers-color-scheme: dark)').matches
-                ? 'dark'
-                : 'light'
-              : value
-          try {
-            localStorage.setItem('librebarber:appearance', value)
-          } catch {
-            /* Applies for this tab. */
-          }
-        }}
-      >
-        <option value="auto">System</option>
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
-      </select>
-    </label>
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      className="appearance"
+      onClick={() => {
+        set(next)
+        document.documentElement.dataset.appearance = next
+        document.documentElement.dataset.theme =
+          next === 'auto'
+            ? matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light'
+            : next
+        try {
+          localStorage.setItem('librebarber:appearance', next)
+        } catch {
+          /* Keep the in-memory setting. */
+        }
+      }}
+    >
+      <Icon key={mode} aria-hidden size={20} />
+    </button>
   )
 }

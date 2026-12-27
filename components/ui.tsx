@@ -149,7 +149,7 @@ export function useAction() {
     fail,
     say,
     feedback: busy ? (
-      <p className="caption" role="status">
+      <p className="caption action-progress" role="status">
         Working…
       </p>
     ) : (
@@ -185,7 +185,7 @@ export function Feedback({
 }
 export function Loading() {
   return (
-    <div className="skeleton stack" role="status" aria-label="Loading">
+    <div className="skeleton stack" aria-busy="true" role="status" aria-label="Loading">
       <i />
       <i />
       <i />
