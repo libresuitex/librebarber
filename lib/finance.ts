@@ -1,3 +1,4 @@
+import { inventoryReady } from './stock'
 import { registerReport, installed } from './register-report'
 import { z } from 'zod'
 import { addDay, dayOf, midnight, weekday } from './model'
@@ -254,7 +255,17 @@ and b.starts_at<${from} and b.state='confirmed' and b.attendance='completed'))::
       revision: entries.find((e) => e.value.kind === 'target')?.revision,
     }
 
+    const movements =
+      period === 'day' && (await inventoryReady(t))
+        ? (
+            await t<
+              { items: number; events: number }[]
+            >`select count(distinct product)::int items,count(*)::int events
+      from uc.stock_moves where created>=${from} and created<${to}`
+          )[0]
+        : null
     return {
+      movements,
       start,
       register,
       net,

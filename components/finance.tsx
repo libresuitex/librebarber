@@ -82,6 +82,8 @@ function Ranking({
 function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
   const action = useAction()
   const daily = r.start === r.end
+  const missing = r.commissions.reduce((n, b) => n + b.missing, 0)
+  const due = r.commissions.reduce((n, b) => n + b.due, 0)
   function save(value: object, revision?: string) {
     return action.run(async () => {
       await api('finance-record', {
@@ -130,6 +132,7 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
         {r.start !== r.end ? ' to ' + r.end : ''} · {r.zone} · Completed cuts by appointment date. Sales
         include deposits.
       </p>
+      {daily && <h2>Day in review</h2>}
       <section className="figures">
         <div>
           <small>Net sales</small>
@@ -147,6 +150,31 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
           <small>Deposits applied</small>
           <strong>{cash(r.deposits)}</strong>
         </div>
+        {daily && (
+          <>
+            <div>
+              <small>Recorded expenses</small>
+              <strong>{cash(r.spend)}</strong>
+            </div>
+            <div>
+              <small>Estimated commissions</small>
+              <strong>{cash(due)}</strong>
+              {missing > 0 && <small>{missing} cuts without a rate</small>}
+            </div>
+            <div>
+              <small>Stock movements</small>
+              <strong>{r.movements?.events ?? '—'}</strong>
+              <small>
+                {r.movements ? r.movements.items + ' items affected' : 'Inventory unavailable'}
+              </small>
+            </div>
+            <div>
+              <small>Most booked completed service</small>
+              <strong>{r.services[0]?.label ?? '—'}</strong>
+              {r.services[0] && <small>{r.services[0].count} completed</small>}
+            </div>
+          </>
+        )}
       </section>
       <div className="tools">
         {(['pdf', 'xlsx'] as const).map((format) => (
