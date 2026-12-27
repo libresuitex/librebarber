@@ -25,6 +25,13 @@ export function Screen() {
   const shop = useBusiness()
   const l = useLoad<Awaited<ReturnType<typeof screen>>>('screen', { token }, 5000, !!token)
   const data = l.data
+  const count = data?.tickets.length ?? 0
+  const [page, turn] = useState(0)
+  useEffect(() => {
+    if (count <= 4) return
+    const timer = setInterval(() => turn((n) => n + 1), 10000)
+    return () => clearInterval(timer)
+  }, [count])
   return (
     <main id="main" className="lobby">
       <header className="row flex-wrap">
@@ -37,26 +44,35 @@ export function Screen() {
         <LoadState {...l} />
       ) : (
         <>
-          <div className="lobby-grid" aria-live="polite">
-            {[true, false].map((active) => {
-              const list = data.tickets.filter((t) => !!t.chair === active)
-              return (
-                <section key={String(active)}>
-                  <h1>
-                    {active ? 'In service' : 'Waiting'} · {list.length}
-                  </h1>
-                  {!list.length && <p>{active ? 'All chairs clear' : 'No one waiting'}</p>}
-                  {list.map((t) => (
-                    <div className="lobby-line" key={t.number}>
-                      <strong>{t.number}</strong>
-                      {t.chair && <span>Chair {t.chair}</span>}
-                    </div>
-                  ))}
-                </section>
-              )
-            })}
+          <div className="display-board">
+            <div className="lobby-grid" aria-live="polite">
+              {[true, false].map((active) => {
+                const list = data.tickets.filter((t) => !!t.chair === active)
+                const pages = Math.ceil(list.length / 4)
+                const offset = pages > 1 ? page % pages : 0
+                return (
+                  <section key={String(active)}>
+                    <h1>
+                      {active ? 'In service' : 'Waiting'} · {list.length}
+                    </h1>
+                    {!list.length && <p>{active ? 'All chairs clear' : 'No one waiting'}</p>}
+                    {pages > 1 && (
+                      <p>
+                        Page {offset + 1} of {pages} · Changes every 10 seconds
+                      </p>
+                    )}
+                    {list.slice(offset * 4, offset * 4 + 4).map((t) => (
+                      <div className="lobby-line" key={t.number}>
+                        <strong>{t.number}</strong>
+                        {t.chair && <span>Chair {t.chair}</span>}
+                      </div>
+                    ))}
+                  </section>
+                )
+              })}
+            </div>
+            <ArrivalCode code={data.arrival} />
           </div>
-          <ArrivalCode code={data.arrival} />
           <p>Look for the number on your ticket. Order depends on your barber and appointment time.</p>
         </>
       )}
@@ -98,7 +114,7 @@ function ArrivalCode({ code }: { code: string }) {
     }
   }, [code])
   return path ? (
-    <div className="row flex-wrap">
+    <div className="arrival-card">
       <svg
         width="240"
         height="240"

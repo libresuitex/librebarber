@@ -54,3 +54,66 @@
 .lobby .link {
   color: #ddff64;
 }
+.lobby .btn {
+  background: #ddff64;
+  color: #101e3e;
+  white-space: normal;
+  text-align: center;
+  min-height: 3rem;
+}
+.lobby :is(button, a):focus-visible {
+  outline: 4px solid #fff;
+  outline-offset: 4px;
+}
+.lobby :is(button, a):hover {
+  text-decoration: underline;
+}
+.lobby :is(button, a):active {
+  transform: translateY(1px);
+}
+.lobby .lobby-line {
+  text-align: left;
+}
+.lobby svg {
+  max-width: 100%;
+  height: auto;
+}
+.lobby .alert {
+  color: #742815;
+  background: #fff2eb;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lobby * {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+.arrival-card {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 1rem;
+  text-align: center;
+  max-width: 18rem;
+}
+.display-board {
+  display: grid;
+  gap: 2rem;
+  align-items: start;
+}
+@media (min-width: 64rem) {
+  .display-board {
+    grid-template-columns: minmax(0, 1fr) 15rem;
+  }
+  .display-board .lobby-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .display-board .lobby-line {
+    padding: 0.75rem;
+    gap: 0.5rem;
+  }
+  .display-board .lobby-line strong {
+    font-size: 1.875rem;
+    line-height: 2.25rem;
+  }
+}

@@ -753,3 +753,19 @@ textarea {
 .shift-tools > div[hidden] {
   display: none;
 }
+.staff-shell :is(button, a, input, select, summary):focus-visible {
+  outline: 3px solid #1547ce;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px white;
+}
+.staff-shell .staffhead :is(button, a):focus-visible {
+  outline-color: #ddff64;
+  box-shadow: none;
+}
+.staff-shell .floor-group summary {
+  cursor: pointer;
+}
+.staff-shell .shift-tools button {
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}

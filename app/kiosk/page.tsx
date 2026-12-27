@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { api, useLoad, useAction, LoadState } from '@/components/ui'
 import { useBusiness } from '@/components/business-context'
 import { useDevice } from '@/components/lobby'
@@ -20,37 +20,51 @@ export default function Kiosk() {
     !!token && !choice && !receipt,
   )
   const data = l.data
+  const loaded = !!data
+  const main = useRef<HTMLElement>(null)
+  const [extended, extend] = useState(false)
+  useEffect(() => {
+    main.current?.querySelector('h1')?.focus()
+  }, [choice, receipt, loaded])
+
   useEffect(() => {
     if ((!receipt && !choice) || a.busy) return
     const timer = setTimeout(
       () => {
+        extend(false)
         show(undefined)
         pick(undefined)
       },
-      receipt ? 20000 : 60000,
+      extended ? 120000 : receipt ? 20000 : 60000,
     )
     return () => clearTimeout(timer)
-  }, [receipt, choice, a.busy])
+  }, [receipt, choice, a.busy, extended])
   return (
-    <main className="lobby" id="main">
+    <main ref={main} className="lobby" id="main">
       <header>{shop.name} · Walk in</header>
       {!token ? (
         <p>Open the private kiosk link from Lobby devices.</p>
       ) : receipt ? (
         <section className="stack" role="status">
-          <h1>Your ticket</h1>
+          <h1 tabIndex={-1}>Your ticket</h1>
           <strong className="lobby-number">{receipt.number}</strong>
           <p>
             Remember this number. Estimated start at {clock(receipt.time, receipt.zone)}. This screen
-            resets in 20 seconds.
+            resets in {extended ? 'two minutes' : '20 seconds'}.
           </p>
-          <button className="btn" onClick={() => show(undefined)}>
+          <button
+            className="btn"
+            onClick={() => {
+              extend(false)
+              show(undefined)
+            }}
+          >
             Done
           </button>
         </section>
       ) : choice ? (
         <section className="stack">
-          <h1>{choice.offer.name}</h1>
+          <h1 tabIndex={-1}>{choice.offer.name}</h1>
           <p>
             {clock(choice.offer.time!, shop.zone)} · {choice.offer.duration} min ·{' '}
             {money(choice.offer.price, shop.currency)}
@@ -85,7 +99,7 @@ export default function Kiosk() {
         <LoadState {...l} />
       ) : (
         <section>
-          <h1>Choose a service</h1>
+          <h1 tabIndex={-1}>Choose a service</h1>
           {!data.offers.some((o) => o.time) && <p>No openings left today. Please ask at the desk.</p>}
           {data.offers
             .filter((o) => o.time)
@@ -105,6 +119,11 @@ export default function Kiosk() {
             Refresh times
           </button>
         </section>
+      )}
+      {(receipt || choice) && !extended && (
+        <button className="link" onClick={() => extend(true)}>
+          Give me two minutes
+        </button>
       )}
     </main>
   )
