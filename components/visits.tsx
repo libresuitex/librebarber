@@ -272,8 +272,11 @@ function Receipt({
         </div>
       </div>
       <PaymentProgress v={v} />
-      <div className="panel stack smallgap">
-        <strong>{dateLabel(v.starts_at)}</strong>
+      <section aria-label="Appointment ticket" className="ticket-details panel stack smallgap">
+        <header className="row flex-wrap">
+          <strong>{dateLabel(v.starts_at)}</strong>
+          <span className="caption-3">{c.shop.profile.name}</span>
+        </header>
         <h2>
           {clock(v.starts_at)} – {clock(v.ends_at)}
         </h2>
@@ -288,7 +291,7 @@ function Receipt({
             <p>{v.policy}</p>
           </details>
         )}
-        <hr className="my-2" />
+        <hr className="ticket-tear" />
         <div className="row">
           <span>Full price</span>
           <b>{money(v.price)}</b>
@@ -315,7 +318,26 @@ function Receipt({
           </strong>
           <b>{money(v.price - v.credit)}</b>
         </div>
-      </div>
+        {upcoming && (
+          <section className="info stack smallgap" aria-label="Arrival details">
+            <b>Arrival · {zoneLabel()} time</b>
+            <p>{c.shop.address}</p>
+            <p>
+              Show <strong>{v.code}</strong> when you arrive.
+            </p>
+            {editable ? (
+              <p>
+                Change or cancel online by {dateLabel(deadline, true)} at {clock(deadline)}.
+              </p>
+            ) : (
+              <p>Online changes have closed. Contact the shop if your plans change.</p>
+            )}
+            <a href={c.shop.facebook} className="link self-start">
+              Contact the shop
+            </a>
+          </section>
+        )}
+      </section>
       {v.credit > 0 && (
         <button
           className="btn secondary"
@@ -374,27 +396,6 @@ function Receipt({
         </p>
       )}
       {v.reason && <p>{v.reason}</p>}
-      {upcoming && (
-        <section className="info stack smallgap" aria-label="Arrival details">
-          <b>
-            {c.shop.profile.name} · {zoneLabel()} time
-          </b>
-          <p>{c.shop.address}</p>
-          <p>
-            Show <strong>{v.code}</strong> when you arrive.
-          </p>
-          {editable ? (
-            <p>
-              Change or cancel online by {dateLabel(deadline, true)} at {clock(deadline)}.
-            </p>
-          ) : (
-            <p>Online changes have closed. Contact the shop if your plans change.</p>
-          )}
-          <a href={c.shop.facebook} className="link self-start">
-            Contact the shop
-          </a>
-        </section>
-      )}
       {token && <Copy value={location.origin + '/bookings#' + token} />}
       {hold && <PaymentGuide demo={c.shop.demo} expanded />}
       {hold && (
