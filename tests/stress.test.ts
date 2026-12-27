@@ -1,0 +1,57 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { provision } from './fixture'
+import { addDay, dayOf, midnight, minute } from '../lib/model'
+
+test('large shop, simultaneous requests for a single resource', async (t) => {
+  const fixture = await provision(true)
+  Object.assign(process.env, fixture.env)
+  const { db, transaction, plan } = await import('../lib/db')
+  t.after(async () => {
+    await db.end()
+    await fixture.drop()
+  })
+  const { reserve } = await import('../lib/reservations')
+  const { dashboard } = await import('../lib/admin')
+  const p = await transaction(plan),
+    owner = p.team.find((s) => s.owner)!,
+    barber = p.team.find((s) => s.name === 'Marco')!
+  const day = addDay(dayOf(p.now), 2)
+  const when = new Date(midnight(day) + 600 * minute).toISOString()
+  await db`insert into uc.bookings(request_key,code,name,phone,source,service,title,price,deposit,duration,cleanup,kind,barber,chair,starts_at,ends_at,blocked_until,state,attendance)
+ select 'archive'||i,'LOAD'||i,'Sample','','walk-in','regular','Regular',12000,5000,30,0,'adult',${barber.id},1,d,d+interval '30 minutes',d+interval '30 minutes','confirmed','completed'
+ from (select i,now()-interval '10 days'-i*interval '1 hour' d from generate_series(1,10000) i) history`
+  const start = performance.now()
+  const attempts = await Promise.allSettled(
+    Array.from({ length: 32 }, (_, i) =>
+      reserve(
+        'book',
+        {
+          mode: 'hold',
+          key: randomUUID(),
+          name: 'Sample',
+          phone: '090' + String(i).padStart(8, '0'),
+          time: when,
+          service: 'regular',
+          price: 12000,
+          deposit: 5000,
+          duration: 30,
+          cleanup: 0,
+          barber: barber.id,
+        },
+        { uid: null },
+      ),
+    ),
+  )
+  assert.equal(attempts.filter((r) => r.status === 'fulfilled').length, 1)
+  for (const r of attempts) if (r.status === 'rejected') assert.equal(r.reason.status, 409)
+  const calendar = await dashboard('calendar', { day }, owner.id)
+  assert.equal(calendar.visits.length, 1)
+  assert.equal(calendar.visits[0].state, 'hold')
+  t.diagnostic(
+    '10,000 historical visits, 32 concurrent holds + calendar in ' +
+      Math.round(performance.now() - start) +
+      ' ms',
+  )
+})
