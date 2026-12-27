@@ -8,6 +8,9 @@ export function Operations() {
   return (
     <details className="panel">
       <summary>System health{d?.warning ? ' · Check backups' : ''}</summary>
+      <a href="/device-check" target="_blank" rel="noreferrer" className="link">
+        Run a device check
+      </a>
       {!d || l.error ? (
         <LoadState {...l} />
       ) : (
