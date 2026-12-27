@@ -153,6 +153,7 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
         ? {
             workload,
             paused: p.pauses?.includes(day + ' shop'),
+            absent: p.team.filter((m) => p.pauses?.includes(day + ' ' + m.id)).map((m) => m.id),
             ...(lead && day === today
               ? {
                   closing: await closing(t, day, from, to, p.shop.profile.currency, uid, owner),

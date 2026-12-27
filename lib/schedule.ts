@@ -140,6 +140,7 @@ export function choose(
     (b) =>
       b.active &&
       b.barber &&
+      !p.pauses?.includes(day + ' ' + b.id) &&
       (!preferred || b.id === preferred) &&
       b.skills.includes(s.id) &&
       p.shifts.some(

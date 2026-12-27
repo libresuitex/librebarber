@@ -150,6 +150,7 @@ export type Dashboard = Catalog & { regionLocked?: boolean } & Pick<
     reportDay?: string
     unresolvedPayments?: number
     paused?: boolean
+    absent?: string[]
     notices?: Awaited<ReturnType<typeof import('./day').notices>>
     closing?: Awaited<ReturnType<typeof import('./day').closing>>
     notes?: Awaited<ReturnType<typeof import('./day').pendingNotes>>

@@ -13,6 +13,8 @@ export function barberWorkload(p: Plan, day: string, only?: string) {
   return p.team
     .filter((m) => m.active && m.barber && (!only || m.id === only))
     .map((m) => {
+      if (p.pauses?.includes(day + ' ' + m.id))
+        return { id: m.id, name: m.name, capacity: 0, reserved: 0 }
       const shift = p.shifts.find((s) => s.staff === m.id && s.dow === weekday(day))
       const start = Math.max(shift?.starts ?? 0, hours?.opens ?? 0)
       const end = Math.min(shift?.ends ?? 0, hours?.closes ?? 0)
