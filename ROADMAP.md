@@ -64,6 +64,6 @@ The [installable web app](docs/mobile.md) now supports shop branding, safe draft
 
 ### Pilot
 
-Run a simulated shift with shop owners before prioritizing native apps. Record missed steps, accessibility barriers and confusing labels. Review data handling, permissions and backup recovery before any live trial.
+Use the [shop pilot and device check](docs/shop-pilot.md) to run a simulated shift with shop owners before prioritizing native apps. Record missed steps, accessibility barriers and confusing labels. Review data handling, permissions and backup recovery before any live trial.
 
 [Share your shop workflow](https://github.com/libresuitex/librebarber/issues/new?template=feature.yml) using fictional examples or [contribute a change](CONTRIBUTING.md).

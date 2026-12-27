@@ -1,0 +1,31 @@
+# Try a shift with a shop owner
+
+Use a test shop with fictional details. The lobby and closure controls change the connected shop. The practice shift uses sample data only.
+
+## Before you start
+
+On an existing installation, back up the shop. Apply [the new scheduling indexes](../supabase/migrations/20261231000100_shift_indexes.sql) through your [usual migration method](self-hosting.md). The local demo applies them at startup.
+
+1. Sign in as the owner. Open **Settings → System health**.
+2. Choose **Run a practice shift with an owner**. Ask the owner to work through the seven tasks. Record where they needed help. Select **Save results** before closing the tab.
+3. Choose **Run a device check** on each test device. Use **Skipped** for anything you did not verify. Results download locally. Review them before sharing.
+
+## At the front desk
+
+Open **Calendar → Lobby devices**. Keep the staff account on the staff computer.
+
+- **Create screen link** opens a private address to copy to the TV browser. The display shows ticket numbers and chair numbers. Long queues rotate every ten seconds.
+- **Create kiosk link** gives the tablet a separate address. Open it in a signed out browser. A walk in can choose a service, join the queue and see their ticket. Payment stays at the desk.
+- The links last 12 hours. Keep them private. Use **Stop screen** and **Stop kiosk** after testing. Creating a new link of the same type replaces the old one.
+
+For check in, scan the TV code with the phone used to book. Use the browser with your private booking link or sign in to your booking account. The visit must be confirmed, on the same shop day and within one hour of its start. If the phone cannot reach the shop address, check in with staff. A computer's localhost address only works on that computer.
+
+## If plans change
+
+In **Calendar**, choose the date, then **Emergency closure or barber absence**. Pause the entire date or one barber. Existing bookings and deposits remain in place. Open affected visits and contact the guests. For a scheduled visit with an absent barber, choose **Find replacement** and review the proposal. The guest must accept it.
+
+Visible calendars and request lists check for changes every five seconds. If updates pause, reconnect and verify the visit before repeating an action. Staff screens sign out after ten idle minutes. Wait for sign out to finish before handing over a shared device.
+
+## Check backups
+
+**Settings → System health** warns when a LibreBarber snapshot failed, has never been recorded or is older than 24 hours. Schedule the [backup command](self-hosting.md#backup-and-recovery) separately. An unreachable database may prevent failure reporting. Verify the backup files, provider backups and identity recovery independently.

@@ -6,6 +6,13 @@
 
 These changes are on `main`. The project has no published release yet. Use a commit SHA to identify the code you tested.
 
+### Shop pilot · Phase 11
+
+- Pair a lobby display and tablet kiosk. Guests can scan a rotating code to check in for a confirmed appointment.
+- Pause a date or barber, review affected appointments and propose alternatives. Active desks check for updates every five seconds.
+- Added idle sign out, connection warnings, owner health checks, backup monitoring and scheduling indexes.
+- Added a 10,000 visit stress test, accessible lobby controls and [device and shop owner test sheets](docs/shop-pilot.md). Physical device validation and observed owner sessions are still pending.
+
 ### Daily operations · Phase 10
 
 - Added editable setup presets, launch checks, availability guidance, a practice shift and a first-day guide.

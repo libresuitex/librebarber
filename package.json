@@ -19,7 +19,7 @@
     "seed": "node --env-file=.env.local scripts/seed.mjs",
     "owner": "node --env-file=.env.local scripts/owner.mjs",
     "test": "tsx --test tests/unit.test.ts",
-    "test:db": "tsx --env-file=.env.local --test tests/database.test.ts tests/day.test.ts tests/finance.test.ts tests/pos.test.ts tests/inventory.test.ts tests/customers.test.ts",
+    "test:db": "tsx --env-file=.env.local --test tests/database.test.ts tests/day.test.ts tests/pilot.test.ts tests/finance.test.ts tests/pos.test.ts tests/inventory.test.ts tests/customers.test.ts",
     "test:stress": "tsx --env-file=.env.local --test tests/stress.test.ts",
     "test:browser": "playwright test",
     "demo": "node scripts/start-demo.mjs",
