@@ -109,5 +109,13 @@ test('opening through close', async () => {
   await assert.rejects(record(rate))
   const updated = async () => finance(owner.uid, { day })
   assert.equal((await updated()).commissions.find((row) => row.id === marco.uid)?.due, 3900)
+
+  const supplies = { kind: 'expense', category: 'Supplies', amount: 2500 }
+  await assert.rejects(record({ ...supplies, amount: -1 }))
+  await record(supplies)
+  const expense = (await updated()).expenses[0]
+  await record({ ...supplies, amount: 3200 }, expense.revision)
+  assert.equal((await finance(owner.uid, { day, period: 'week' })).spend, 3200)
+
   assert.equal(+totals.deposits, 5000)
 })

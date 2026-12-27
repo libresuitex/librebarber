@@ -12,7 +12,9 @@ export async function financialOwner(t: Tx, uid: string | null) {
   return profile(row.profile)
 }
 const amount = z.number().int().min(0).max(1_000_000_000)
+const categories = z.enum(['Supplies', 'Rent', 'Utilities', 'Other'])
 const entrySchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('expense'), category: categories, amount }),
   z.object({ kind: z.literal('rate'), barber: z.uuid(), amount: amount.max(10000) }),
 ])
 type Entry = z.infer<typeof entrySchema>
@@ -20,6 +22,7 @@ const prefix = 'Business report · '
 // Append-only records share the shop's protected audit trail and backup lifecycle.
 // Latest revision of a key wins. Stale forms cannot overwrite another device's entry.
 function keyOf(e: Entry) {
+  if (e.kind === 'expense') return e.kind + e.category
   return e.kind === 'rate' ? e.kind + e.barber : e.kind
 }
 async function records(t: Tx, start: string, end: string, currency: string) {
@@ -164,8 +167,19 @@ and b.starts_at<${from} and b.state='confirmed' and b.attendance='completed'))::
       const entry = rates.find((e) => e.value.kind === 'rate' && e.value.barber === row.id)
       return { ...row, due, missing, rate: entry?.value.amount, revision: entry?.revision }
     })
+    const expenses = categories.options.map((category) => {
+      const rows = entries.filter((e) => e.value.kind === 'expense' && e.value.category === category)
+      return {
+        category,
+        total: rows.reduce((sum, e) => sum + e.value.amount, 0),
+        revision: rows[0]?.revision,
+      }
+    })
+    const spend = expenses.reduce((sum, x) => sum + x.total, 0)
     return {
       start,
+      expenses,
+      spend,
       commissions,
       losses,
       services,

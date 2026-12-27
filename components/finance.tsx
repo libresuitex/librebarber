@@ -197,6 +197,23 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
             </div>
           ))}
         </section>
+        <section className="panel stack">
+          <h2>Expenses · {cash(r.spend)}</h2>
+          {daily && <p>Save each category’s total for this day. Saving again replaces the amount.</p>}
+          {r.expenses.map((x) =>
+            daily ? (
+              entry(x.category, 'expense', x.revision ? x.total : undefined, x.revision, {
+                category: x.category,
+              })
+            ) : (
+              <div key={x.category} className="metric">
+                {x.category}
+                <b>{cash(x.total)}</b>
+              </div>
+            ),
+          )}
+          <p>Sales less expenses, before commissions · {cash(r.sales - r.spend)}</p>
+        </section>
       </div>
     </>
   )
