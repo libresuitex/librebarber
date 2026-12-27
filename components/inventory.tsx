@@ -89,6 +89,7 @@ export default function Inventory() {
             {selected === i.id && (
               <section>
                 {!i.supply && <p>Price · {cash(i.price)}</p>}
+                {i.tracked && <Adjust key={i.revision} item={i} refresh={l.refresh} />}
                 <details>
                   <summary>Edit item</summary>
                   <Editor key={i.revision} item={i} refresh={l.refresh} close={() => select('')} />
@@ -221,5 +222,49 @@ function Editor({ item, refresh, close }: { item?: Product; refresh: Refresh; cl
         </button>
       </div>
     </form>
+  )
+}
+
+function Adjust({ item, refresh }: { item: Product; refresh: Refresh }) {
+  const a = useAction()
+  return (
+    <details>
+      <summary>Receive stock</summary>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          const data = new FormData(e.currentTarget)
+          void a.run(async () => {
+            await api('inventory', {
+              command: 'receive',
+              id: item.id,
+              revision: item.revision,
+              qty: Number(data.get('qty')),
+              total: minor(data.get('total')),
+              note: data.get('note'),
+            })
+            await refresh()
+          })
+        }}
+      >
+        <div className="inv-fields">
+          <label>
+            Quantity ({item.unit})<input type="number" min="1" required name="qty" />
+          </label>
+          <label>
+            Total cost for this batch
+            <input type="number" min="0" step="0.01" required name="total" />
+          </label>
+        </div>
+        <label>
+          Note
+          <input name="note" maxLength={180} />
+        </label>
+        {a.feedback}
+        <button disabled={a.busy} className="btn small">
+          Add stock
+        </button>
+      </form>
+    </details>
   )
 }

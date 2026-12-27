@@ -39,3 +39,14 @@ test('categories are editable and bounded', async () => {
   assert.equal(item.category, 'Styling')
   await assert.rejects(create('Oil', { category: 'a'.repeat(51) }))
 })
+
+const receive = (i: { id: string; revision: number }, qty: number, total: number) =>
+  run({ command: 'receive', id: i.id, revision: i.revision, qty, total })
+const stock = async (id: string) => (await run()).items.find((x) => x.id === id)!
+test('replenishment uses batch cost and rejects an old count', async () => {
+  const x = await create('Gel')
+  await receive(x, 3, 21000)
+  await assert.rejects(receive(x, 3, 21000))
+  await receive(await stock(x.id), 2, 24000)
+  assert.equal(+(await stock(x.id)).worth, 45000)
+})

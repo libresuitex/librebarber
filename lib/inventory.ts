@@ -3,7 +3,7 @@ import { audit } from './db'
 import sharp from 'sharp'
 import { check, transaction, catalogSnapshot, type Input, type Tx } from './db'
 import { financialOwner } from './finance'
-import { inventoryReady } from './stock'
+import { inventoryReady, move } from './stock'
 export type Product = {
   id: string
   name: string
@@ -20,6 +20,12 @@ export type Product = {
 }
 const name = z.string().trim().min(1).max(80)
 const cents = z.number().int().min(0).max(1000000000)
+const adjustment = z.object({
+  id: z.uuid(),
+  qty: z.number().int().positive().max(10000000),
+  revision: z.number().int().min(0),
+  note: z.string().trim().max(180).default(''),
+})
 const itemSchema = z.object({
   id: z.uuid().optional(),
   revision: z.number().int().optional(),
@@ -70,7 +76,16 @@ export async function inventory(uid: string | null, b: Input) {
         check(e.code !== '23505', 'Product name already in use.', 409)
         throw e
       })
-    else if (b.command !== undefined) check(false, 'Unknown inventory action.', 422)
+    else if (b.command === 'receive') {
+      const v = adjustment.extend({ total: cents }).parse(b)
+      await move(t, uid, v.id, {
+        kind: 'received',
+        delta: v.qty,
+        cost: v.total,
+        note: v.note,
+        revision: v.revision,
+      })
+    } else if (b.command !== undefined) check(false, 'Unknown inventory action.', 422)
     const items = await t<
       Product[]
     >`select category,id,name,description,photo<>'' hasphoto,price,supply,tracked,quantity,unit,worth,revision from products where active order by lower(name)`
