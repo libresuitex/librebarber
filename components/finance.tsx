@@ -283,6 +283,33 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
               : 'Entered ' + cash(r.gcash.actual!) + ' · Difference ' + cash(r.gcash.difference)}
           </p>
         </section>
+        <section className="panel stack">
+          <h2>Sales target</h2>
+          {r.target.total > 0 ? (
+            <>
+              <strong>
+                {Math.round((100 * r.sales) / r.target.total)}% of {cash(r.target.total)}
+              </strong>
+              <progress
+                aria-label="Sales target"
+                max={r.target.total}
+                value={Math.min(r.sales, r.target.total)}
+              />
+              <p>
+                {r.sales >= r.target.total ? 'Target reached' : cash(r.target.total - r.sales) + ' left'}
+              </p>
+            </>
+          ) : (
+            <p>No target set.</p>
+          )}
+          {daily ? (
+            entry('Daily goal (0 clears)', 'target', r.target.total || undefined, r.target.revision)
+          ) : (
+            <p>
+              All sales compared with goals set for {r.target.count} of {r.days.length} days.
+            </p>
+          )}
+        </section>
       </div>
     </>
   )

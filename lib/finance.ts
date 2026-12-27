@@ -14,6 +14,7 @@ export async function financialOwner(t: Tx, uid: string | null) {
 const amount = z.number().int().min(0).max(1_000_000_000)
 const categories = z.enum(['Supplies', 'Rent', 'Utilities', 'Other'])
 const entrySchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('target'), amount }),
   z.object({ kind: z.literal('gcash'), amount: amount.min(-1_000_000_000) }),
   z.object({ kind: z.literal('cash'), amount }),
   z.object({
@@ -240,8 +241,16 @@ and b.starts_at<${from} and b.state='confirmed' and b.attendance='completed'))::
       counter = collected('GCash')
     const gcash = { verified, refunded, counter, ...reconcile('gcash', verified - refunded + counter) }
 
+    const goals = entries.filter((e) => e.value.kind === 'target' && e.value.amount > 0)
+    const target = {
+      total: goals.reduce((sum, e) => sum + e.value.amount, 0),
+      count: goals.length,
+      revision: entries.find((e) => e.value.kind === 'target')?.revision,
+    }
+
     return {
       start,
+      target,
       gcash,
       drawer,
       balances: period === 'day' ? balances : [],

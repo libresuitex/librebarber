@@ -135,5 +135,12 @@ test('opening through close', async () => {
   assert.equal(settled.gcash.difference, 0)
   assert.equal((await finance(owner.uid, { day: today })).gcash.verified, 5000)
 
+  await record({ kind: 'target', amount: 30000 })
+  const month = await finance(owner.uid, { day, period: 'month' })
+  assert.equal(month.target.total, 30000)
+  assert.equal(month.target.count, 1)
+  await record({ kind: 'target', amount: 0 }, (await updated()).target.revision)
+  assert.equal((await updated()).target.total, 0)
+
   assert.equal(+totals.deposits, 5000)
 })
