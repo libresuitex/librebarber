@@ -22,3 +22,14 @@ test('owner inventory preserves existing untracked checkout products', async () 
   assert.equal(item.tracked, false)
   assert.equal(item.quantity, 0)
 })
+
+const create = async (name: string, fields = {}) =>
+  (await run({ command: 'item', name, price: 15000, ...fields })).items.find((i) => i.name === name)!
+test('edit with version checks and separate supplies from retail', async () => {
+  const clay = await create('Clay')
+  const change = { command: 'item', ...clay, price: 20000, description: 'Matte finish' }
+  await run(change)
+  await assert.rejects(run(change))
+  await create('Wash', { supply: true, unit: 'ml', price: 0 })
+  assert.ok(!(await pos(owner, {})).catalog.some((i) => i.name === 'Wash'))
+})

@@ -1,8 +1,13 @@
 'use client'
+import { useState } from 'react'
+import Image from 'next/image'
+import { api, useAction } from './ui'
+import type { Product } from '@/lib/inventory'
 import type { InventoryData } from '@/lib/inventory'
 import { money } from '@/lib/model'
 import { useLoad, LoadState } from './ui'
 export default function Inventory() {
+  const [selected, select] = useState('')
   const l = useLoad<InventoryData>('inventory')
   if (!l.data || l.error) return <LoadState {...l} />
   const d = l.data
@@ -29,17 +34,154 @@ export default function Inventory() {
           Stock value<strong>{cash(d.items.reduce((n, i) => n + Number(i.worth), 0))}</strong>
         </div>
       </section>
+      <div className="inv-head">
+        <button className="btn small" onClick={() => select('new')}>
+          Add item
+        </button>
+      </div>
+      {selected === 'new' && <Editor refresh={l.refresh} close={() => select('')} />}
       <section className="panel">
         <h2>Stock on hand</h2>
-        {!d.items.length && <p>No products yet. Add your first item in Checkout.</p>}
+        {!d.items.length && <p>Add a retail product or a supply to begin.</p>}
         {d.items.map((i) => (
-          <div key={i.id} className="inv-row">
-            <b>{i.name}</b>
-            <span>{i.tracked ? i.quantity + ' ' + i.unit : 'Untracked'}</span>
-            <span>{cash(Number(i.worth))}</span>
+          <div key={i.id}>
+            <div className="inv-row">
+              <b>{i.name}</b>
+              <span>{i.tracked ? i.quantity + ' ' + i.unit : 'Untracked'}</span>
+              <span>{cash(Number(i.worth))}</span>
+              <button className="link" onClick={() => select(i.id === selected ? '' : i.id)}>
+                {i.id === selected ? 'Close' : 'Manage'}
+              </button>
+            </div>
+            {selected === i.id && (
+              <section>
+                {!i.supply && <p>Price · {cash(i.price)}</p>}
+                <details>
+                  <summary>Edit item</summary>
+                  <Editor item={i} refresh={l.refresh} close={() => select('')} />
+                </details>
+              </section>
+            )}
           </div>
         ))}
       </section>
     </div>
+  )
+}
+
+type Refresh = () => Promise<void>
+const minor = (v: FormDataEntryValue | null) => Math.round(Number(v) * 100)
+async function picture(file: File) {
+  const image = await createImageBitmap(file)
+  const scale = Math.min(1, 360 / Math.max(image.width, image.height))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(image.width * scale))
+  canvas.height = Math.max(1, Math.round(image.height * scale))
+  canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height)
+  image.close()
+  return canvas.toDataURL('image/jpeg', 0.82)
+}
+function Editor({ item, refresh, close }: { item?: Product; refresh: Refresh; close: () => void }) {
+  const a = useAction()
+  const [supply, set] = useState(item?.supply ?? false)
+  const photo = useLoad<{ photo?: string }>('inventory-photo', { id: item?.id }, 0, !!item?.hasphoto)
+  return (
+    <form
+      className="panel"
+      onSubmit={(e) => {
+        e.preventDefault()
+        const data = new FormData(e.currentTarget)
+        void a.run(async () => {
+          const file = data.get('image') as File
+          await api('inventory', {
+            command: 'item',
+            id: item?.id,
+            revision: item?.revision,
+            supply,
+            name: data.get('name'),
+            unit: item?.unit ?? data.get('unit') ?? 'pcs',
+            price: supply ? 0 : minor(data.get('price')),
+            description: data.get('description'),
+            tracked: supply || item?.tracked || data.has('tracked'),
+            photo: file.size ? await picture(file) : data.has('remove') ? '' : undefined,
+          })
+          await refresh()
+          close()
+        })
+      }}
+    >
+      <div className="inv-fields">
+        <label>
+          Item name
+          <input required maxLength={80} name="name" defaultValue={item?.name} />
+        </label>
+        {!item && (
+          <label>
+            Item type
+            <select
+              value={supply ? 'supply' : 'retail'}
+              onChange={(e) => set(e.target.value === 'supply')}
+            >
+              <option value="retail">Retail product</option>
+              <option value="supply">Shop supply</option>
+            </select>
+          </label>
+        )}
+        {supply ? (
+          !item && (
+            <label>
+              Unit
+              <select name="unit">
+                <option>pcs</option>
+                <option>ml</option>
+                <option>g</option>
+              </select>
+            </label>
+          )
+        ) : (
+          <label>
+            Selling price
+            <input
+              type="number"
+              name="price"
+              required
+              min=".01"
+              step=".01"
+              defaultValue={item && item.price / 100}
+            />
+          </label>
+        )}
+      </div>
+      {!supply && !item?.tracked && (
+        <label>
+          <input type="checkbox" name="tracked" defaultChecked={!item} /> Track quantities from now on
+        </label>
+      )}
+      <label>
+        Description
+        <input maxLength={400} name="description" defaultValue={item?.description} />
+      </label>
+      {photo.data?.photo && (
+        <>
+          <Image unoptimized src={photo.data.photo} width={120} height={120} alt={item?.name ?? ''} />
+          <label>
+            <input type="checkbox" name="remove" /> Remove photo
+          </label>
+        </>
+      )}
+      <label>
+        Product photo
+        <input type="file" accept="image/jpeg,image/png,image/webp" name="image" />
+      </label>
+      {a.feedback}
+      <div className="inv-head">
+        <button type="button" className="link" onClick={close}>
+          Cancel
+        </button>
+        <button className="btn small" disabled={a.busy}>
+          Save item
+        </button>
+      </div>
+    </form>
   )
 }

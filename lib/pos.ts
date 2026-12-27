@@ -1,3 +1,4 @@
+import { inventoryReady } from './stock'
 import { records } from './finance'
 import { audit, digest } from './db'
 import { ticket, type Sale, type Line } from './ticket'
@@ -113,6 +114,7 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
   const catalog: Line[] = p.services
     .filter((s) => s.visible)
     .map(({ id, name, price }) => ({ kind: 'service', id, name, price }))
+  const hasStock = await inventoryReady(t)
   if (b.command === 'product') {
     check(owner)
     const { name, price } = z
@@ -125,14 +127,22 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
   }
   if (b.command === 'retire') {
     check(owner)
+    if (hasStock)
+      check(
+        !(await t`select 1 from products where id=${z.uuid().parse(b.id)} and tracked`).length,
+        'Keep tracked items in Inventory.',
+        409,
+      )
     const [retired] =
       await t`update products set active=false where id=${z.uuid().parse(b.id)} and active returning name`
     check(retired, 'Product already retired.', 409)
     await audit(t, uid, 'Product retired', null, retired.name)
   }
-  const products = await t<
-    Line[]
-  >`select 'product' kind,id,name,price from products where active order by name`
+  const products = hasStock
+    ? await t<
+        Line[]
+      >`select 'product' kind,id,name,price from products where active and not supply order by name`
+    : await t<Line[]>`select 'product' kind,id,name,price from products where active order by name`
   catalog.push(...products)
   let sale: Sale | undefined
   if (b.command === 'pay') {

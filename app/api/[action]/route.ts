@@ -1,4 +1,4 @@
-import { inventory } from '@/lib/inventory'
+import { inventory, inventoryPhoto } from '@/lib/inventory'
 import { pos } from '@/lib/pos'
 import { finance, recordFinance } from '@/lib/finance'
 import { launch } from '@/lib/launch'
@@ -29,11 +29,14 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
         (req.headers.get('x-librebarber') ?? req.headers.get('x-urban')) === '1',
       'Invalid request origin.',
     )
-    const limit = ['upload', 'shop-image'].includes(action)
-      ? 2900000
-      : action === 'business-data'
-        ? 65536
-        : 16384
+    const limit =
+      action === 'inventory'
+        ? 220000
+        : ['upload', 'shop-image'].includes(action)
+          ? 2900000
+          : action === 'business-data'
+            ? 65536
+            : 16384
     check(Number(req.headers.get('content-length')) <= limit, 'Request too large.', 413)
     const raw = await req.text()
     check(raw.length <= limit, 'Request too large.', 413)
@@ -47,6 +50,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
         : null
     await throttle(ip && isIP(ip) ? ip : 'local', action)
     const who = await identity()
+    if (action === 'inventory-photo') return json(await inventoryPhoto(who.uid, b))
     if (action === 'inventory') return json(await inventory(who.uid, b))
     if (action === 'pos') return json(await pos(who.uid, b))
     if (action === 'finance-record') return json(await recordFinance(who.uid, b))
