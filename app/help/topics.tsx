@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 const issues = [
   [
     'No times available',
@@ -46,6 +46,10 @@ const issues = [
 ]
 export function Help() {
   const [selected, set] = useState('')
+  useEffect(() => {
+    if (location.hash === '#origin') set('Invalid request origin')
+    if (location.hash === '#connection') set('The shop stopped responding')
+  }, [])
   const issue = issues.find(([label]) => label === selected)
   return (
     <div className="stack">

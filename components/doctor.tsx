@@ -1,3 +1,4 @@
+import { repair } from '@/lib/repair'
 import { useState } from 'react'
 import type { installation } from '@/lib/installation'
 import { useLoad, LoadState } from './ui'
@@ -21,7 +22,7 @@ export function Doctor() {
             </p>
             {l.data.issues.map((issue) => (
               <p className="alert" key={issue}>
-                {issue}
+                <b>{issue}</b> <span className="block">{repair(issue)}</span>
               </p>
             ))}
             <button className="link" disabled={l.loading} onClick={() => void l.refresh()}>

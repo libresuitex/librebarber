@@ -175,6 +175,13 @@ export function Feedback({
       {error ? (
         <div role="alert" className="alert">
           {error}{' '}
+          {/Invalid request origin|connection and retry|Server configuration incomplete/i.test(
+            error,
+          ) && (
+            <a className="link" href={/origin/i.test(error) ? '/help#origin' : '/help#connection'}>
+              Troubleshooting steps
+            </a>
+          )}
           {retry && (
             <button className="link" onClick={retry}>
               Retry
