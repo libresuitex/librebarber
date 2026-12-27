@@ -1,0 +1,51 @@
+.clients {
+  max-width: 1080px;
+  margin: auto;
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.clients .client-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.clients .panel {
+  min-width: 0;
+  padding: clamp(16px, 3vw, 28px);
+  overflow-wrap: anywhere;
+}
+.clients .directory {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: start;
+  gap: 20px;
+}
+.clients .record {
+  display: block;
+  text-align: left;
+  padding: 14px;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+}
+.clients .record:is(:hover, [aria-pressed='true']) {
+  background: #e9edff;
+  color: #142349;
+  border-radius: 10px;
+}
+.clients :is(input, select, button) {
+  max-width: 100%;
+  min-width: 0;
+}
+.clients summary {
+  font-weight: 700;
+  cursor: pointer;
+  padding: 12px 0;
+}
+@media (max-width: 760px) {
+  .clients .directory {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -29,17 +29,27 @@ const VisualCalendar = dynamic(
   () => import('./visual-calendar').then((module) => module.VisualCalendar),
   { loading: Loading },
 )
+const Customers = dynamic(() => import('./customers'), { loading: Loading })
 const Inventory = dynamic(() => import('./inventory'), { loading: Loading })
 const Pos = dynamic(() => import('./pos'), { loading: Loading })
 const Finance = dynamic(() => import('./finance'), { loading: Loading })
 type Section =
-  'inventory' | 'pos' | 'reports' | 'calendar' | 'requests' | 'team' | 'settings' | 'services'
+  | 'customers'
+  | 'inventory'
+  | 'pos'
+  | 'reports'
+  | 'calendar'
+  | 'requests'
+  | 'team'
+  | 'settings'
+  | 'services'
 type Refresh = () => Promise<void>
 type Props = { d: Dashboard; refresh: Refresh }
 const navigation = {
   calendar: 'Calendar',
   pos: 'Checkout',
   inventory: 'Inventory',
+  customers: 'Customers',
   requests: 'Requests & deposits',
   team: 'Team & chairs',
   services: 'Services',
@@ -66,7 +76,8 @@ export function Staff({ section }: { section: Section }) {
     [menuOpen, setMenuOpen] = useState(false),
     l = useLoad<Dashboard>(
       ['calendar', 'requests'].includes(section) ? section : 'admin',
-      section === 'inventory' ||
+      section === 'customers' ||
+        section === 'inventory' ||
         section === 'pos' ||
         section === 'reports' ||
         section === 'team' ||
@@ -172,7 +183,9 @@ export function Staff({ section }: { section: Section }) {
         ) : (
           <>
             <Feedback error={l.error} retry={l.refresh} />
-            {section === 'inventory' ? (
+            {section === 'customers' ? (
+              <Customers />
+            ) : section === 'inventory' ? (
               <Inventory />
             ) : section === 'pos' ? (
               <Pos today={d.today} />
