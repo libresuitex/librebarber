@@ -124,6 +124,7 @@ function Summary({ r }: { r: Report }) {
           </p>
         </section>
         <Ranking title="Busiest hours" rows={r.hours} currency={r.currency} />
+        <Ranking title="Popular haircuts" rows={r.services} currency={r.currency} />
       </div>
     </>
   )

@@ -97,8 +97,13 @@ and b.starts_at<${from} and b.state='confirmed' and b.attendance='completed'))::
           new Date(v.starts_at),
         ),
     )
+    const services = rank(
+      (v) => v.service,
+      (v) => v.title,
+    )
     return {
       start,
+      services,
       hours,
       retention,
       barbers,
