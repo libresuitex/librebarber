@@ -44,7 +44,7 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
       durationEstimates,
       floor: FloorVisit[] | undefined
     const reminderConfigured =
-      process.env.APP_MODE === 'production' &&
+      live() &&
       process.env.REMINDERS_ENABLED === 'true' &&
       Boolean(process.env.RESEND_API_KEY && process.env.REMINDER_FROM)
     if (action === 'requests') {
@@ -216,7 +216,7 @@ export async function retryReminders(uid: string | null, bookingId?: unknown) {
   })
   const id = bookingId == null ? null : uuid.parse(bookingId)
   check(
-    process.env.APP_MODE === 'production' &&
+    live() &&
       process.env.REMINDERS_ENABLED === 'true' &&
       process.env.RESEND_API_KEY &&
       process.env.REMINDER_FROM,

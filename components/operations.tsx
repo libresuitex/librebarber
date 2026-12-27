@@ -8,6 +8,7 @@ export function Operations() {
   const [open, toggle] = useState(false)
   const l = useLoad<Awaited<ReturnType<typeof operations>>>('operations', {}, 60000, open)
   const d = l.data
+  const retry = useAction()
   return (
     <>
       <Privacy owner />
@@ -40,9 +41,48 @@ export function Operations() {
             <small>
               Database outages can prevent logging. Check your host if the site is unreachable.
             </small>
+            <h3>Notification delivery</h3>
             <p>Email reminders · {d.email ? 'Configured' : 'Off or missing settings'}</p>
             <p>Device reminders · {d.push ? 'Configured' : 'Off or missing settings'}</p>
             <p>Upcoming visits with failed email reminders · {d.failed}</p>
+            {d.failed > 0 && (
+              <p>
+                Only confirmed visits due within 24 hours can be retried. Showing up to ten, earliest
+                first.
+              </p>
+            )}
+            {retry.feedback}
+            {d.due.map((r) => (
+              <div key={r.id} className="row flex-wrap">
+                <span>
+                  {r.title} · {dateLabel(r.starts_at)} {clock(r.starts_at)} · {r.attempts} attempts
+                </span>
+                {d.email && (
+                  <button
+                    className="btn secondary small"
+                    disabled={retry.busy}
+                    onClick={() =>
+                      retry.run(async () => {
+                        const result = await api<{ sent: number; failed: number }>('reminder-retry', {
+                          id: r.id,
+                        })
+                        await l.refresh()
+                        retry.say(
+                          result.sent
+                            ? 'Email accepted for delivery.'
+                            : result.failed
+                              ? 'Delivery failed. Check your email settings.'
+                              : 'Already processed or no longer due.',
+                        )
+                      })
+                    }
+                  >
+                    Retry failed email
+                  </button>
+                )}
+              </div>
+            ))}
+            <h3>Backups</h3>
             <p>
               Last recorded snapshot ·{' '}
               {d.saved ? dateLabel(d.saved, true) + ' ' + clock(d.saved) : 'No report yet'}
