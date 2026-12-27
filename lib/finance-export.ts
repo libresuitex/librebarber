@@ -10,6 +10,13 @@ export function reportRows(r: Report) {
       unit,
     ])
   line('Sales', 'Completed services', r.sales)
+  line('Sales', 'Net sales', r.net)
+  line('Register', 'Products', r.register.products)
+  line('Register', 'Extra services', r.register.extras)
+  line('Register', 'Discounts', r.register.discounts)
+  line('Register', 'Refunds excluding tips', r.register.refunds)
+  line('Register', 'Tips', r.register.tips)
+  for (const x of r.register.barbers) line('Tips', x.name, x.amount)
   line('Sales', 'Completed visits', r.count, 'cuts')
   line('Sales', 'Deposits applied', r.deposits)
   line('Balances', 'Unpaid', r.outstanding)

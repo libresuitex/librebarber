@@ -20,6 +20,7 @@ const owner = { uid: id('Owner') },
   luis = { uid: id('Luis') },
   anon = { uid: null }
 const { pos } = await import('../lib/pos')
+const { finance, recordFinance } = await import('../lib/finance')
 const drawer = (await pos(owner.uid, { command: 'open', amount: 1000 })).drawer
 const run = (b: Record<string, unknown> = {}) => pos(owner.uid, { drawer, ...b })
 test('register permissions', async () => {
@@ -72,6 +73,23 @@ test('apply a verified deposit once', async () => {
   await assert.rejects(pay({ extras: [{ ...extras[0], price: 0 }] }))
   const combined = { extras, tip: 2000, due: 19000 }
   const result = await pay(combined)
+  const day = addDay(today, -1)
+  const past = await finance(owner.uid, { day })
+  assert.equal(past.net, 12000)
+  assert.equal(past.balances.length, 0)
+  await assert.rejects(
+    recordFinance(owner.uid, {
+      day,
+      currency: 'PHP',
+      revision: null,
+      value: { kind: 'tender', booking: confirmed.id, amount: 7000, method: 'Cash' },
+    }),
+  )
+  const now = await finance(owner.uid, { day: today })
+  assert.equal(now.net, 10000)
+  assert.equal(now.drawer.expected, 19000)
+  assert.equal(now.gcash.expected, 5000)
+  assert.equal(now.register.tips, 2000)
   const { receiptText } = await import('../lib/ticket')
   const slip = receiptText(result.sale!)
   assert.match(slip, /Paid at counter PHP 190.00/)
@@ -165,6 +183,12 @@ test('a reasoned correction keeps the original receipt and cannot run twice', as
 
 test('closing counts cash net of change and corrections once', async () => {
   await assert.rejects(run({ command: 'open', amount: 0 }))
+  const report = await finance(owner.uid, { day: today })
+  assert.equal(report.register.refunds, 10000)
+  assert.equal(report.register.discounts, 1595)
+  assert.equal(report.gcash.expected, 9500)
+  assert.equal(report.net, 10000 + 60000 - 1595)
+
   const result = await run({ command: 'close', amount: 50000 })
   const shift = result.shifts.find((s) => s.id === drawer)!
   assert.equal(Number(shift.expected), 1000 + 19000 + 10000 + 10000 + 5500 + 8750 + 9655 + 10000)

@@ -132,15 +132,15 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
       </p>
       <section className="figures">
         <div>
-          <small>Service sales</small>
-          <strong>{cash(r.sales)}</strong>
+          <small>Net sales</small>
+          <strong>{cash(r.net)}</strong>
         </div>
         <div>
           <small>Completed</small>
           <strong>{r.count}</strong>
         </div>
         <div>
-          <small>Average sale</small>
+          <small>Average booked cut</small>
           <strong>{cash(r.count ? Math.round(r.sales / r.count) : 0)}</strong>
         </div>
         <div>
@@ -167,6 +167,36 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
       </div>
       <div className="report-feedback">{action.feedback}</div>
       <div className="tiles">
+        <section className="panel stack">
+          <h2>Register · {r.register.transactions} sales</h2>
+          <div className="metric">
+            Booked cuts<b>{cash(r.sales)}</b>
+          </div>
+          <div className="metric">
+            Extra services<b>{cash(r.register.extras)}</b>
+          </div>
+          <div className="metric">
+            Products<b>{cash(r.register.products)}</b>
+          </div>
+          <div className="metric">
+            Discounts<b>−{cash(r.register.discounts)}</b>
+          </div>
+          <div className="metric">
+            Counter refunds excluding tips<b>−{cash(r.register.refunds)}</b>
+          </div>
+          <div className="metric">
+            Tips outside sales<b>{cash(r.register.tips)}</b>
+          </div>
+          {r.register.barbers.map((x, i) => (
+            <div className="pos-row" key={i}>
+              {x.name} · {cash(x.amount)}
+            </div>
+          ))}
+          <p>
+            Register changes use the transaction date. Booked cuts and commission estimates use the
+            original appointment date and price.
+          </p>
+        </section>
         {r.days.length > 1 && (
           <section className="panel">
             <h2>Sales by day</h2>
@@ -243,7 +273,7 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
               </div>
             ),
           )}
-          <p>Sales less expenses, before commissions · {cash(r.sales - r.spend)}</p>
+          <p>Sales less expenses, before commissions · {cash(r.net - r.spend)}</p>
         </section>
 
         <section className="panel stack">
@@ -319,15 +349,15 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
           {r.target.total > 0 ? (
             <>
               <strong>
-                {Math.round((100 * r.sales) / r.target.total)}% of {cash(r.target.total)}
+                {Math.round((100 * r.net) / r.target.total)}% of {cash(r.target.total)}
               </strong>
               <progress
                 aria-label="Sales target"
                 max={r.target.total}
-                value={Math.min(r.sales, r.target.total)}
+                value={Math.max(0, Math.min(r.net, r.target.total))}
               />
               <p>
-                {r.sales >= r.target.total ? 'Target reached' : cash(r.target.total - r.sales) + ' left'}
+                {r.net >= r.target.total ? 'Target reached' : cash(r.target.total - r.net) + ' left'}
               </p>
             </>
           ) : (

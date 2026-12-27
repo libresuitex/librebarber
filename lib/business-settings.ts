@@ -39,6 +39,7 @@ const schema = z.strictObject({
   language: z.enum(['en', 'fil']),
   branches: z.array(z.strictObject({ name: line(50).min(1), url: website })).max(8),
 })
+
 export async function saveBusiness(t: Tx, shop: Shop, b: Input, uid: string) {
   check(b.revision === shop.revision, 'Settings changed in another window. Reload before saving.', 409)
   const { logo, hero, ...current } = profile(shop.profile)
@@ -67,6 +68,14 @@ export async function saveBusiness(t: Tx, shop: Shop, b: Input, uid: string) {
   const facebook = website.parse(b.facebook ?? shop.facebook)
   const directions = z.union([website, z.literal('')]).parse(b.directions ?? shop.directions)
   if (next.currency !== current.currency || offsets[next.zone] !== offsets[current.zone]) {
+    if ((await t`select to_regclass('uc.sales') ready`)[0].ready)
+      check(
+        !(
+          await t`select 1 where exists(select from sales) or exists(select from products where active) or exists(select from register_shifts)`
+        ).length,
+        'Set the currency and time zone before using checkout.',
+        409,
+      )
     const [existing] =
       await t`select exists(select from bookings) or exists(select from waitlist) as locked`
     check(

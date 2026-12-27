@@ -1,3 +1,4 @@
+import { registerReport, installed } from './register-report'
 import { z } from 'zod'
 import { addDay, dayOf, midnight, weekday } from './model'
 import { check, db, transaction, audit, daySchema, type Input, type Tx } from './db'
@@ -59,6 +60,12 @@ export async function recordFinance(uid: string | null, b: Input) {
     const value = entrySchema.parse(b.value)
     if (value.kind === 'rate') check((await t`select id from staff where id=${value.barber}`).length)
     if (value.kind === 'tender') {
+      if (await installed(t))
+        check(
+          !(await t`select 1 from settlements where booking=${value.booking}`).length,
+          'Already recorded at checkout.',
+          409,
+        )
       const [v] =
         await t`select starts_at,price-coalesce(p.amount,0) balance from bookings b left join payments p on p.booking=b.id where b.id=${value.booking} and b.state='confirmed' and b.attendance='completed'`
       check(
@@ -138,6 +145,8 @@ where b.starts_at>=${from} and b.starts_at<${to} and b.state in ('confirmed','ca
       const key = dayOf(v.starts_at, shop.zone)
       daily.set(key, (daily.get(key) ?? 0) + v.price)
     }
+    const { settled, register } = await registerReport(t, from, to, shop.zone, daily)
+    const net = [...daily.values()].reduce((sum, n) => sum + n, 0)
     const days = []
     for (let d = start; d < end; d = addDay(d, 1)) days.push({ day: d, sales: daily.get(d) ?? 0 })
     const barbers = rank(
@@ -201,7 +210,7 @@ and b.starts_at<${from} and b.state='confirmed' and b.attendance='completed'))::
       ),
     )
     const balances = done
-      .filter((v) => v.price > v.credit)
+      .filter((v) => !settled.has(v.id) && v.price > v.credit)
       .map((v) => {
         const amount = v.price - v.credit
         const tender = tenders.get(v.id)
@@ -228,14 +237,14 @@ and b.starts_at<${from} and b.state='confirmed' and b.attendance='completed'))::
         revision: counts[0]?.revision,
       }
     }
-    const drawer = reconcile('cash', collected('Cash'))
+    const drawer = reconcile('cash', collected('Cash') + register.cash)
 
     const [movement] = await t`select
 (select coalesce(sum(amount),0) from uc.payments where verified_at>=${from} and verified_at<${to}) verified,
 (select coalesce(sum(refund_amount),0) from uc.cases where refund_status='refunded' and refund_updated_at>=${from} and refund_updated_at<${to}) refunded`
     const verified = Number(movement.verified),
       refunded = Number(movement.refunded),
-      counter = collected('GCash')
+      counter = collected('GCash') + register.gcash
     const gcash = { verified, refunded, counter, ...reconcile('gcash', verified - refunded + counter) }
 
     const goals = entries.filter((e) => e.value.kind === 'target' && e.value.amount > 0)
@@ -247,6 +256,8 @@ and b.starts_at<${from} and b.state='confirmed' and b.attendance='completed'))::
 
     return {
       start,
+      register,
+      net,
       target,
       gcash,
       drawer,
