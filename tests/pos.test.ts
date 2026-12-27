@@ -71,6 +71,11 @@ test('apply a verified deposit once', async () => {
   await assert.rejects(pay({ extras: [{ ...extras[0], price: 0 }] }))
   const combined = { extras, tip: 2000, due: 19000 }
   const result = await pay(combined)
+  const { receiptText } = await import('../lib/ticket')
+  const slip = receiptText(result.sale!)
+  assert.match(slip, /Paid at counter PHP 190.00/)
+  assert.match(slip, /Deposit applied −PHP 50.00/)
+  assert.ok(!slip.includes('009981'))
   assert.equal(result.sale?.receipt.barber, marco.uid)
   assert.equal(result.sale?.receipt.tip, 2000)
   assert.equal(result.sale?.receipt.items.length, 2)

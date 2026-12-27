@@ -27,3 +27,29 @@ export type Receipt = ReturnType<typeof ticket> & {
   assigned: string
 }
 export type Sale = { id: string; created: string; receipt: Receipt }
+
+export function receiptText(sale: Sale) {
+  const r = sale.receipt
+  const price = (n: number) => r.currency + ' ' + (n / 100).toFixed(2)
+  const at = new Date(sale.created).toLocaleString('en-GB', { timeZone: r.zone })
+  return [
+    r.shop,
+    'Payment receipt',
+    sale.id,
+    at + ' · ' + r.zone,
+    r.code && r.code + ' · ' + r.assigned,
+    '---------------------------',
+    ...r.items.map((x) => x.name + ' · ' + price(x.price)),
+    'Subtotal ' + price(r.subtotal),
+    r.discount && 'Discount −' + price(r.discount),
+    r.credit && 'Deposit applied −' + price(r.credit),
+    r.tip && 'Tip · ' + r.assigned + ' ' + price(r.tip),
+    'Paid at counter ' + price(r.due),
+    'Cash ' + price(r.cash),
+    'GCash ' + price(r.gcash),
+    'Received in cash ' + price(r.received),
+    'Change ' + price(r.change),
+  ]
+    .filter(Boolean)
+    .join('\n')
+}

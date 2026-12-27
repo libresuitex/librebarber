@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { Register } from '@/lib/pos'
 import { api, useAction } from './ui'
 import { ticket, type Line, type Sale } from '@/lib/ticket'
+import { receiptText } from '@/lib/ticket'
 import { money } from '@/lib/model'
 import { useLoad, LoadState } from './ui'
 export default function Pos({ today }: { today: string }) {
@@ -155,11 +156,7 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
       <section className="panel stack">
         <h2>Current ticket</h2>
         {action.feedback}
-        {sale && (
-          <p role="status">
-            Paid · {sale.receipt.code} · {cash(sale.receipt.due)}
-          </p>
-        )}
+        {sale && <Receipt sale={sale} />}{' '}
         {items.map((item, i) => (
           <div key={i} className="ticket-line">
             {item.name}
@@ -318,5 +315,22 @@ function Products({ d, refresh }: { d: Register; refresh: () => Promise<void> })
           </div>
         ))}
     </details>
+  )
+}
+
+function Receipt({ sale }: { sale: Sale }) {
+  const text = receiptText(sale)
+  return (
+    <article className="stack">
+      <h3 role="status">Payment recorded</h3>
+      <pre className="sale-slip">{text}</pre>
+      <a
+        className="link"
+        download={'receipt-' + sale.id + '.txt'}
+        href={'data:text/plain;charset=utf-8,' + encodeURIComponent(text)}
+      >
+        Download receipt
+      </a>
+    </article>
   )
 }
