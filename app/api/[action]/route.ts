@@ -1,4 +1,4 @@
-import { inventory, inventoryPhoto, movements } from '@/lib/inventory'
+import { stockReport, inventory, inventoryPhoto, movements } from '@/lib/inventory'
 import { pos } from '@/lib/pos'
 import { finance, recordFinance } from '@/lib/finance'
 import { launch } from '@/lib/launch'
@@ -50,6 +50,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
         : null
     await throttle(ip && isIP(ip) ? ip : 'local', action)
     const who = await identity()
+    if (action === 'inventory-report') return json(await stockReport(who.uid))
     if (action === 'inventory-history') return json(await movements(who.uid, b))
     if (action === 'inventory-photo') return json(await inventoryPhoto(who.uid, b))
     if (action === 'inventory') return json(await inventory(who.uid, b))

@@ -229,3 +229,36 @@ where (${id}::uuid is null or m.product=${id}) order by m.created desc,m.id desc
     return { rows, zone: shop.zone }
   })
 }
+
+export async function stockReport(uid: string | null) {
+  return catalogSnapshot(async (t) => {
+    const shop = await financialOwner(t, uid)
+    check(await inventoryReady(t))
+    const rows = await t<
+      {
+        name: string
+        category: string
+        barcode: string | null
+        unit: string
+        quantity: number
+        worth: string
+        purchases: string
+        losses: string
+        used: string
+        sold: string
+        revenue: string
+        cogs: string
+      }[]
+    >`
+select p.name,p.category,p.barcode,p.unit,p.quantity,p.worth,
+coalesce(sum(m.cost) filter(where m.kind in ('received','purchase')),0) purchases,
+coalesce(sum(-m.cost) filter(where m.kind in ('expired','damaged','missing')),0) losses,
+coalesce(sum(-m.cost) filter(where m.kind='used' and c.kind is distinct from 'void'),0) used,
+coalesce(sum(-m.delta) filter(where m.kind='sold' and c.kind is null),0) sold,
+coalesce(sum(m.revenue) filter(where m.kind='sold' and c.kind is null),0) revenue,
+coalesce(sum(-m.cost) filter(where m.kind in ('sold','void','refund') and not p.supply),0) cogs
+from products p left join stock_moves m on m.product=p.id left join sale_corrections c on c.sale=m.sale
+where p.tracked group by p.id order by lower(p.name)`
+    return { rows, currency: shop.currency }
+  })
+}

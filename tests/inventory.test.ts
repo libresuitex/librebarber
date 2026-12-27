@@ -198,3 +198,18 @@ test('barcodes preserve leading zeroes and reject duplicate assignments', async 
   await assert.rejects(create('Other stick', { barcode: '00123456' }))
   assert.equal((await pos(owner, {})).catalog.find((x) => x.id === item.id)?.barcode, '00123456')
 })
+
+test('report includes batch costs and excludes voided retail revenue', async () => {
+  const { stockReport } = await import('../lib/inventory')
+  await assert.rejects(stockReport(null))
+  const x = await create('Scissors')
+  await receive(x, 2, 12000)
+  const paymentData = payment(x)
+  await pos(owner, paymentData)
+  const report = async () => (await stockReport(owner)).rows.find((i) => i.name === x.name)!
+  assert.equal(+(await report()).cogs, 6000)
+  assert.equal(+(await report()).purchases, 12000)
+  await correct(paymentData.input.id)
+  assert.equal(+(await report()).revenue, 0)
+  assert.equal(+(await report()).cogs, 0)
+})

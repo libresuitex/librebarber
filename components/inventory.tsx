@@ -48,7 +48,7 @@ export default function Inventory() {
         </div>
       </section>
       <nav className="inv-tabs" aria-label="Inventory tools">
-        {['Stock', 'Suppliers', 'Usage', 'History', 'Orders'].map((x) => (
+        {['Stock', 'Suppliers', 'Reports', 'Usage', 'History', 'Orders'].map((x) => (
           <button aria-pressed={tab === x} key={x} onClick={() => openTab(x)}>
             {x}
           </button>
@@ -57,6 +57,7 @@ export default function Inventory() {
       {tab === 'Orders' && <Orders d={d} refresh={l.refresh} />}
       {tab === 'History' && <History d={d} />}
       {tab === 'Usage' && <Usage d={d} refresh={l.refresh} />}
+      {tab === 'Reports' && <InventoryReport />}
       {tab === 'Suppliers' && (
         <section className="panel">
           <h2>Suppliers</h2>
@@ -688,6 +689,82 @@ function Usage({ d, refresh }: { d: InventoryData; refresh: Refresh }) {
           </div>
         )
       })}
+    </section>
+  )
+}
+
+function InventoryReport() {
+  const l =
+    useLoad<Awaited<ReturnType<typeof import('@/lib/inventory').stockReport>>>('inventory-report')
+  const a = useAction()
+  if (!l.data || l.error) return <LoadState {...l} />
+  const { rows, currency } = l.data
+  function download() {
+    void a.run(async () => {
+      const { default: write } = await import('write-excel-file/browser')
+      const data = rows.map((x) => [
+        x.name,
+        x.category,
+        x.barcode ?? '',
+        x.unit,
+        x.quantity,
+        Number(x.worth) / 100,
+        x.quantity ? Number(x.worth) / x.quantity / 100 : '',
+        Number(x.purchases) / 100,
+        Number(x.losses) / 100,
+        Number(x.used) / 100,
+        Number(x.sold),
+        Number(x.revenue) / 100,
+        Number(x.cogs) / 100,
+        (Number(x.revenue) - Number(x.cogs)) / 100,
+      ])
+      await write(
+        [
+          ['Inventory · ' + currency + ' · All time'],
+          [
+            'Item',
+            'Category',
+            'Barcode',
+            'Unit',
+            'On hand',
+            'Stock value',
+            'Average cost',
+            'Purchase cost',
+            'Loss cost',
+            'Consumed cost',
+            'Units sold (net)',
+            'Net revenue',
+            'Cost of goods',
+            'Gross profit',
+          ],
+          ...data,
+        ],
+        { columns: Array.from({ length: 14 }, (_, i) => ({ width: i === 0 ? 32 : 20 })) },
+      ).toFile('LibreBarber-inventory.xlsx')
+    })
+  }
+  return (
+    <section className="panel stack">
+      <h2>Inventory report</h2>
+      <p>
+        Current stock and all-time performance since tracking began. The workbook includes purchase
+        costs, supplies used, losses and gross profit in {currency}.
+      </p>
+      <button className="btn small" disabled={a.busy || !rows.length} onClick={download}>
+        Download inventory Excel
+      </button>
+      {a.feedback}
+      {!rows.length && <p>Start tracking an item to see its report.</p>}
+      {rows.map((x) => (
+        <div key={x.name} className="inv-row">
+          <b>{x.name}</b>
+          <span>
+            {x.quantity} {x.unit}
+          </span>
+          <span>Purchased · {money(Number(x.purchases), currency)}</span>
+          <span>Gross profit · {money(Number(x.revenue) - Number(x.cogs), currency)}</span>
+        </div>
+      ))}
     </section>
   )
 }
