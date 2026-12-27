@@ -1,3 +1,4 @@
+import { handover } from '@/lib/day'
 import { directory, configureClub, cutPhoto, details } from '@/lib/customers'
 import { stockReport, inventory, inventoryPhoto, movements } from '@/lib/inventory'
 import { pos } from '@/lib/pos'
@@ -61,6 +62,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
     if (action === 'inventory-history') return json(await movements(who.uid, b))
     if (action === 'inventory-photo') return json(await inventoryPhoto(who.uid, b))
     if (action === 'inventory') return json(await inventory(who.uid, b))
+    if (action === 'handover') return json(await handover(who.uid, b))
     if (action === 'pos') return json(await pos(who.uid, b))
     if (action === 'finance-record') return json(await recordFinance(who.uid, b))
     if (action === 'finance') return json(await finance(who.uid, b))

@@ -1,3 +1,6 @@
+import { audit, check, plan, transaction, type Input } from './db'
+import { role } from './schedule'
+import { z } from 'zod'
 import type { Tx } from './db'
 import { inventoryReady } from './stock'
 import type { Plan } from './model'
@@ -28,4 +31,41 @@ export async function notices(t: Tx) {
  (select count(*)::int from cases where resolution is null) cases
  from bookings where state in ('request','review')`
   return row
+}
+
+export async function pendingNotes(t: Tx) {
+  return t<{ id: string; name: string; at: string; action: string; detail: string }[]>`
+ select a.id::text id,coalesce(s.name,'Former staff') as name,a.at,a.action,a.detail
+ from audit a left join staff s on s.id=a.actor
+ where a.action in ('Shift task','Shift note')
+ and not exists(select from audit r where r.action='Shift resolved' and r.detail=a.id::text)
+ order by a.id limit 21`
+}
+export async function handover(uid: string | null, b: Input) {
+  return transaction(async (t) => {
+    const access = role(await plan(t), uid)
+    check(uid && (access === 'owner' || access === 'lead'))
+    const command = z.enum(['note', 'task', 'resolve']).parse(b.command)
+    if (command === 'resolve') {
+      const id = z
+        .string()
+        .regex(/^\d{1,20}$/)
+        .parse(b.id)
+      check(
+        (await pendingNotes(t)).some((a) => a.id === id),
+        'Already closed or unavailable. Refresh the calendar.',
+        409,
+      )
+      await audit(t, uid, 'Shift resolved', null, id)
+    } else {
+      await audit(
+        t,
+        uid,
+        command === 'task' ? 'Shift task' : 'Shift note',
+        null,
+        z.string().trim().min(1).max(240).parse(b.text),
+      )
+    }
+    return {}
+  })
 }
