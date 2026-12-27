@@ -21,10 +21,10 @@ test('large shop, simultaneous requests for a single resource', async (t) => {
   const when = new Date(midnight(day) + 600 * minute).toISOString()
   await db`insert into uc.bookings(request_key,code,name,phone,source,service,title,price,deposit,duration,cleanup,kind,barber,chair,starts_at,ends_at,blocked_until,state,attendance)
  select 'archive'||i,'LOAD'||i,'Sample','','walk-in','regular','Regular',12000,5000,30,0,'adult',${barber.id},1,d,d+interval '30 minutes',d+interval '30 minutes','confirmed','completed'
- from (select i,now()-interval '10 days'-i*interval '1 hour' d from generate_series(1,10000) i) history`
+ from (select i,now()-interval '10 days'-i*interval '1 hour' d from generate_series(1,100000) i) history`
   const start = performance.now()
   const attempts = await Promise.allSettled(
-    Array.from({ length: 32 }, (_, i) =>
+    Array.from({ length: 100 }, (_, i) =>
       reserve(
         'book',
         {
@@ -50,7 +50,7 @@ test('large shop, simultaneous requests for a single resource', async (t) => {
   assert.equal(calendar.visits.length, 1)
   assert.equal(calendar.visits[0].state, 'hold')
   t.diagnostic(
-    '10,000 historical visits, 32 concurrent holds + calendar in ' +
+    '100,000 historical visits, 100 concurrent holds + calendar in ' +
       Math.round(performance.now() - start) +
       ' ms',
   )
