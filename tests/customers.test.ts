@@ -150,3 +150,14 @@ test('tiers follow uncorrected member checkouts', async () => {
   assert.equal((await details(client, {})).tier, 'Gold')
   await assert.rejects(rules({ tiers: tiers.reverse() }))
 })
+
+test('birthday is private and only redeemable once per shop year', async () => {
+  await rules({ birthdayValue: 20 })
+  await assert.rejects(details(client, { command: 'birthday', date: '02-30' }))
+  await details(client, { command: 'birthday', date: dayOf(Date.now()).slice(5, 7) + '-01' })
+  assert.equal((await details(owner, { client })).birthday, undefined)
+  const offer = { perk: 'birthday', due: 10000 }
+  await pay(await cut(client, 7), offer)
+  await assert.rejects(pay(await cut(client, 8), offer))
+  await details(client, { command: 'birthday', date: '' })
+})

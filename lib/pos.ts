@@ -114,7 +114,7 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
     ),
   )
   const queue = completed.filter((v) => !manual.has(v.id))
-  const benefits = await rewards(t, queue)
+  const benefits = await rewards(t, queue, dayOf(p.now, shop.zone))
   const visits = queue.map((v) => ({
     id: v.id,
     title: v.title,

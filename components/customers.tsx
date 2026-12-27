@@ -485,6 +485,7 @@ function Settings({ d, refresh }: { d: Directory; refresh: Refresh }) {
           const f = new FormData(e.currentTarget)
           const rules = {
             enabled: f.has('enabled'),
+            birthdayValue: Number(f.get('birthdayValue')),
             tiersEnabled: f.has('tiersEnabled'),
             tiers: r.tiers.map((_, i) => ({ name: f.get('name' + i), min: Number(f.get('min' + i)) })),
             stampsNeeded: Number(f.get('stampsNeeded')),
@@ -543,6 +544,10 @@ function Settings({ d, refresh }: { d: Directory; refresh: Refresh }) {
             </div>
           ))}
         </details>
+        <label>
+          Birthday month discount in whole units (0 off)
+          <input name="birthdayValue" type="number" min="0" required defaultValue={r.birthdayValue} />
+        </label>
         {a.feedback}
         <button className="btn small" disabled={a.busy}>
           Save rules
@@ -578,6 +583,37 @@ function Wallet({ d, refresh }: { d: Details; refresh: Refresh }) {
           {w?.stamps ?? 0} / {r.stampsNeeded} stamps. A full card covers the next service balance after
           deposit.
         </p>
+      )}
+      {w && d.viewer === 'self' && (!!r.birthdayValue || d.birthday) && (
+        <form
+          className="stack"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const date = new FormData(e.currentTarget).get('date')
+            void a.run(async () => {
+              await api('client-details', { command: 'birthday', date })
+              await refresh()
+            })
+          }}
+        >
+          <label>
+            Birthday (optional, MM-DD)
+            <input
+              key={d.birthday}
+              name="date"
+              placeholder="04-21"
+              maxLength={5}
+              defaultValue={d.birthday || ''}
+            />
+          </label>
+          <p>
+            Save for up to {money(r.birthdayValue * 100)} off once in your birthday month. Clear and save
+            to remove.
+          </p>
+          <button disabled={a.busy} className="btn small">
+            Save birthday
+          </button>
+        </form>
       )}
       {d.viewer === 'self' && (
         <button

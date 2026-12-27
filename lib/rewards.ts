@@ -3,6 +3,7 @@ import { check, type Tx } from './db'
 const count = z.number().int().min(0).max(100000)
 export const program = z.object({
   enabled: z.boolean().default(false),
+  birthdayValue: count.default(0),
   tiersEnabled: z.boolean().default(false),
   tiers: z
     .array(z.object({ name: z.string().trim().min(1).max(36), min: count }))
@@ -20,17 +21,32 @@ export async function settings(t: Tx) {
 }
 export async function wallets(t: Tx, ids: string[]) {
   if (!ids.length) return []
-  return t<{ customer: string; points: number; stamps: number; visits: number }[]>`
-select m.customer,coalesce(sum(e.points),0)::int points,coalesce(sum(e.stamps),0)::int stamps,
+  return t<
+    {
+      customer: string
+      birthday: string | null
+      years: number[]
+      points: number
+      stamps: number
+      visits: number
+    }[]
+  >`
+select m.customer,m.birthday,array_remove(array_agg(e.birthday_year),null) years,coalesce(sum(e.points),0)::int points,coalesce(sum(e.stamps),0)::int stamps,
 count(e.sale) filter(where e.perk<>'referral')::int visits
 from members m left join reward_events e on e.customer=m.customer and not exists(select from sale_corrections c where c.sale=e.sale)
 where m.joined and m.customer in ${t(ids)} group by m.customer`
 }
 type Wallet = Awaited<ReturnType<typeof wallets>>[number]
 type Offer = { key: string; label: string; amount: number }
-function offers(w: Wallet, r: Rules, due: number) {
+function offers(w: Wallet, r: Rules, due: number, today: string) {
   const list: Offer[] = []
   if (due <= 0) return list
+  if (
+    r.birthdayValue &&
+    w.birthday?.slice(0, 2) === today.slice(5, 7) &&
+    !w.years.includes(Number(today.slice(0, 4)))
+  )
+    list.push({ key: 'birthday', label: 'Birthday month', amount: Math.min(due, r.birthdayValue * 100) })
   if (r.stampsNeeded && w.stamps >= r.stampsNeeded)
     list.push({ key: 'stamp', label: 'Stamp card · remaining service balance', amount: due })
   if (w.points >= r.threshold && r.value)
@@ -40,8 +56,9 @@ function offers(w: Wallet, r: Rules, due: number) {
 export async function rewards(
   t: Tx,
   visits: { id: string; customer: string | null; price: number; credit: number }[],
+  today: string,
 ) {
-  const result = new Map<string, { customer: string; options: Offer[]; rules: Rules }>()
+  const result = new Map<string, { customer: string; year: number; options: Offer[]; rules: Rules }>()
   if (!visits.length || !(await t`select to_regclass('uc.club_settings') installed`)[0].installed)
     return result
   const { rules } = await settings(t)
@@ -54,14 +71,19 @@ export async function rewards(
   for (const v of visits) {
     const w = v.customer && index.get(v.customer)
     if (w)
-      result.set(v.id, { customer: w.customer, options: offers(w, rules, v.price - v.credit), rules })
+      result.set(v.id, {
+        customer: w.customer,
+        year: Number(today.slice(0, 4)),
+        options: offers(w, rules, v.price - v.credit, today),
+        rules,
+      })
   }
   return result
 }
 export async function award(
   t: Tx,
   sale: string,
-  member: { customer: string; rules: Rules },
+  member: { year: number; customer: string; rules: Rules },
   perk: string,
   paid: number,
 ) {
@@ -70,5 +92,5 @@ export async function award(
   const points = earned ? rules.earn : perk === 'points' ? -rules.threshold : 0
   const stamps = earned && rules.stampsNeeded ? 1 : perk === 'stamp' ? -rules.stampsNeeded : 0
   check(Number.isSafeInteger(points))
-  await t`insert into reward_events(sale,customer,points,stamps,perk) values(${sale},${customer},${points},${stamps},${perk})`
+  await t`insert into reward_events(sale,customer,points,stamps,perk,birthday_year) values(${sale},${customer},${points},${stamps},${perk},${perk === 'birthday' ? member.year : null})`
 }

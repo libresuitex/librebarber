@@ -149,6 +149,13 @@ export async function details(uid: string | null, b: Input) {
       const joined = z.boolean().parse(b.joined)
       check(!joined || (await settings(t)).rules.enabled)
       await t`insert into members(customer,joined) values(${id},${joined}) on conflict(customer) do update set joined=excluded.joined`
+    } else if (b.command === 'birthday') {
+      check(viewer === 'self')
+      const date = z.string().trim().parse(b.date)
+      if (date) z.iso.date().parse('2000-' + date)
+      const [saved] =
+        await t`update members set birthday=${date || null} where customer=${id} and (joined or ${!date}) returning customer`
+      check(saved)
     } else check(!b.command)
     const visits =
       viewer === 'barber'
@@ -195,7 +202,10 @@ where b.customer=${id} order by b.starts_at desc`
         wallet && rules.tiersEnabled
           ? rules.tiers.filter((x) => x.min <= wallet.visits).at(-1)?.name
           : null,
-      wallet,
+      birthday: viewer === 'self' ? wallet?.birthday : undefined,
+      wallet: wallet
+        ? { points: wallet.points, stamps: wallet.stamps, visits: wallet.visits }
+        : undefined,
       rules,
       feedback,
       note,
