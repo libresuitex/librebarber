@@ -1,4 +1,5 @@
 'use client'
+import Image from 'next/image'
 import { api, useAction } from './ui'
 import { money, dateLabel } from '@/lib/model'
 import type { Client, Details } from '@/lib/customers'
@@ -139,7 +140,10 @@ export function ClientCard({ client, visit }: { client?: string; visit?: string 
     <section className="stack">
       {d.cuts.map((c) => (
         <div key={c.booking} className="panel stack">
-          <b>{c.style}</b>
+          <b>
+            {c.style} · {dateLabel(c.starts_at)}
+          </b>
+          <Photo key={c.revision} cut={c} client={client} visit={visit} refresh={l.refresh} />
           <span>
             {[c.guard && 'Guard ' + c.guard, c.length && 'Top ' + c.length, c.instructions]
               .filter(Boolean)
@@ -227,8 +231,8 @@ function Passport({ booking, cut, refresh }: { booking: string; cut?: Cut; refre
           <textarea name="instructions" defaultValue={cut?.instructions} maxLength={500} />
         </label>
         <label>
-          <input type="checkbox" name="shared" defaultChecked={cut?.shared} /> Share this cut with the
-          owner and my assigned barber during an appointment
+          <input type="checkbox" name="shared" defaultChecked={cut?.shared} /> Share this cut and its
+          photo with the owner and my assigned barber during an appointment
         </label>
         {a.feedback}
         <button className="btn small" disabled={a.busy}>
@@ -259,6 +263,95 @@ export function PassportPanel({ visit }: { visit?: string }) {
     <details className="panel" onToggle={(e) => set(e.currentTarget.open)}>
       <summary>{visit ? 'Customer preferences' : 'Haircut passport'}</summary>
       {open && <ClientCard visit={visit} />}
+    </details>
+  )
+}
+
+async function picture(file: File) {
+  const image = await createImageBitmap(file)
+  const scale = Math.min(1, 720 / Math.max(image.width, image.height))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(image.width * scale))
+  canvas.height = Math.max(1, Math.round(image.height * scale))
+  canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height)
+  image.close()
+  return canvas.toDataURL('image/jpeg', 0.82)
+}
+
+function Photo({
+  cut,
+  client,
+  visit,
+  refresh,
+}: {
+  cut: Cut
+  client?: string
+  visit?: string
+  refresh: Refresh
+}) {
+  const [open, toggle] = useState(false)
+  const l = useLoad<{ photo: string }>(
+    'cut-photo',
+    { client, visit, booking: cut.booking },
+    0,
+    open && cut.hasphoto,
+  )
+  const a = useAction()
+  function save(file?: File) {
+    void a.run(async () => {
+      await api('client-details', {
+        command: 'photo',
+        booking: cut.booking,
+        revision: cut.revision,
+        photo: file ? await picture(file) : null,
+        consent: !!file,
+      })
+      await refresh()
+    })
+  }
+  if (!cut.hasphoto && (client || visit)) return null
+  return (
+    <details onToggle={(e) => toggle(e.currentTarget.open)}>
+      <summary>{cut.hasphoto ? 'View photo' : 'Add photo'}</summary>
+      {open &&
+        cut.hasphoto &&
+        (l.data ? (
+          <Image
+            unoptimized
+            src={l.data.photo}
+            alt={cut.style}
+            width={360}
+            height={360}
+            style={{ height: 'auto', maxWidth: '100%' }}
+          />
+        ) : (
+          <LoadState {...l} />
+        ))}
+      {!client &&
+        !visit &&
+        (cut.hasphoto ? (
+          <button className="link" disabled={a.busy} onClick={() => save()}>
+            Remove photo
+          </button>
+        ) : (
+          <form
+            className="stack"
+            onSubmit={(e) => {
+              e.preventDefault()
+              save(new FormData(e.currentTarget).get('photo') as File)
+            }}
+          >
+            <input aria-label="Haircut photo" name="photo" type="file" required accept="image/*" />
+            <label>
+              <input type="checkbox" required /> I consent to storing this photo. It follows this cut’s
+              sharing setting ({cut.shared ? 'shared with the shop' : 'private'}).
+            </label>
+            <button className="btn small" disabled={a.busy}>
+              Save photo
+            </button>
+          </form>
+        ))}
+      {a.feedback}
     </details>
   )
 }

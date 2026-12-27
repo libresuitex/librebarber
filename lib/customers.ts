@@ -1,3 +1,4 @@
+import sharp from 'sharp'
 import { z } from 'zod'
 import { transaction, audit, type Tx, catalogSnapshot, check, type Input } from './db'
 import { financialOwner } from './finance'
@@ -57,7 +58,7 @@ const haircut = z.object({
   shared: z.boolean(),
   revision: z.number().int().min(0).optional(),
 })
-type Cut = z.infer<typeof haircut>
+type Cut = z.infer<typeof haircut> & { hasphoto: boolean; starts_at: string }
 async function completed(t: Tx, id: string, booking: string) {
   check(
     (
@@ -96,6 +97,32 @@ export async function details(uid: string | null, b: Input) {
     } else if (b.command === 'forget') {
       check(viewer === 'self')
       await t`delete from passports where customer=${id} and booking=${z.uuid().parse(b.booking)} and revision=${z.number().int().parse(b.revision)}`
+    } else if (b.command === 'photo') {
+      check(viewer === 'self')
+      const { booking, revision } = z.object({ booking: z.uuid(), revision: z.number().int() }).parse(b)
+      let image: string | null = null
+      if (b.photo !== null) {
+        check(b.consent === true, 'Confirm photo consent.', 422)
+        const data = z
+          .string()
+          .max(500000)
+          .regex(/^data:image\/jpeg;base64,\/9j\//)
+          .parse(b.photo)
+        const bytes = await sharp(Buffer.from(data.split(',')[1], 'base64'), {
+          limitInputPixels: 3000000,
+        })
+          .rotate()
+          .resize(720, 720, { fit: 'inside', withoutEnlargement: true })
+          .webp()
+          .toBuffer()
+          .catch(() => null)
+        check(bytes, 'Choose a smaller image.', 422)
+        image = 'data:image/webp;base64,' + bytes.toString('base64')
+      }
+      const [updated] =
+        await t`update passports set photo=${image},consented=case when ${!!image} then now() else null end,revision=revision+1 where customer=${id} and booking=${booking} and revision=${revision} returning booking`
+      check(updated, 'Reload this cut before updating its photo.', 409)
+      await audit(t, uid, image ? 'Haircut photo consent recorded' : 'Haircut photo removed', booking)
     } else check(!b.command)
     const visits =
       viewer === 'barber'
@@ -121,8 +148,18 @@ left join settlements l on l.booking=b.id left join sales a on a.id=l.sale left 
 where b.customer=${id} order by b.starts_at desc`
     const cuts = await t<
       Cut[]
-    >`select booking,style,guard,length,instructions,shared,revision from passports where customer=${id} and (shared or ${viewer === 'self'}) order by (select starts_at from bookings where id=booking) desc`
+    >`select photo is not null hasphoto,(select starts_at from bookings where id=booking) starts_at,booking,style,guard,length,instructions,shared,revision from passports where customer=${id} and (shared or ${viewer === 'self'}) order by (select starts_at from bookings where id=booking) desc`
     return { viewer, cuts, visits, spent: visits.reduce((n, v) => n + v.paid, 0) }
   }
   return b.command ? transaction(run) : catalogSnapshot(run)
+}
+
+export async function cutPhoto(uid: string | null, b: Input) {
+  return catalogSnapshot(async (t) => {
+    const { id, viewer } = await subject(t, uid, b)
+    const [row] =
+      await t`select photo from passports where booking=${z.uuid().parse(b.booking)} and customer=${id} and (shared or ${viewer === 'self'})`
+    check(row?.photo)
+    return { photo: row.photo as string }
+  })
 }

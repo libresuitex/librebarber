@@ -71,3 +71,25 @@ test('haircut passport is private by default', async () => {
   assert.equal((await details(owner, { client })).cuts[0].style, 'Low taper')
   await assert.rejects(details(client, passport))
 })
+
+test('photo consent, sharing revocation and deletion', async () => {
+  const { cutPhoto } = await import('../lib/customers')
+  const { default: sharp } = await import('sharp')
+  const bytes = await sharp({ create: { width: 20, height: 20, channels: 3, background: 'red' } })
+    .jpeg()
+    .toBuffer()
+  const b = {
+    command: 'photo',
+    booking: first.id,
+    photo: 'data:image/jpeg;base64,' + bytes.toString('base64'),
+    revision: 1,
+  }
+  await assert.rejects(details(client, b))
+  await details(client, { ...b, consent: true })
+  assert.ok((await cutPhoto(owner, { client, booking: first.id })).photo.startsWith('data:image/webp;'))
+  await assert.rejects(cutPhoto(other, { booking: first.id }))
+  await details(client, { ...passport, revision: 2 })
+  await assert.rejects(cutPhoto(owner, { client, booking: first.id }))
+  await details(client, { ...b, revision: 3, photo: null })
+  await assert.rejects(cutPhoto(client, { booking: first.id }))
+})

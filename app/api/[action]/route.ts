@@ -1,3 +1,4 @@
+import { cutPhoto } from '@/lib/customers'
 import { details } from '@/lib/customers'
 import { directory } from '@/lib/customers'
 import { stockReport, inventory, inventoryPhoto, movements } from '@/lib/inventory'
@@ -32,13 +33,15 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
       'Invalid request origin.',
     )
     const limit =
-      action === 'inventory'
-        ? 220000
-        : ['upload', 'shop-image'].includes(action)
-          ? 2900000
-          : action === 'business-data'
-            ? 65536
-            : 16384
+      action === 'client-details'
+        ? 510000
+        : action === 'inventory'
+          ? 220000
+          : ['upload', 'shop-image'].includes(action)
+            ? 2900000
+            : action === 'business-data'
+              ? 65536
+              : 16384
     check(Number(req.headers.get('content-length')) <= limit, 'Request too large.', 413)
     const raw = await req.text()
     check(raw.length <= limit, 'Request too large.', 413)
@@ -53,6 +56,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
     await throttle(ip && isIP(ip) ? ip : 'local', action)
     const who = await identity()
     if (action === 'client-details') return json(await details(who.uid, b))
+    if (action === 'cut-photo') return json(await cutPhoto(who.uid, b))
     if (action === 'directory') return json(await directory(who.uid, b))
     if (action === 'inventory-report') return json(await stockReport(who.uid))
     if (action === 'inventory-history') return json(await movements(who.uid, b))
