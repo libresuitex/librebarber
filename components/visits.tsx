@@ -1,4 +1,5 @@
 'use client'
+import { PassportPanel } from './customers'
 import { PushSettings } from './push-settings'
 import { zoneLabel } from '@/lib/business'
 import { hasDirections } from '@/lib/model'
@@ -681,6 +682,7 @@ export function Account({
               Sign out
             </button>
           </div>
+          {!staff && <PassportPanel />}
           {!staff && <PushSettings />}
           {!staff && <WaitlistEntries />}
           {!staff && <History compact c={c} />}

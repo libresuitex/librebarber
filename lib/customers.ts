@@ -48,6 +48,23 @@ async function subject(t: Tx, uid: string | null, b: Input) {
   }
   return { id: uid, viewer: 'self' as const }
 }
+const haircut = z.object({
+  booking: z.uuid(),
+  style: z.string().trim().min(1).max(80),
+  guard: z.string().trim().max(40),
+  length: z.string().trim().max(40),
+  instructions: z.string().trim().max(500),
+  shared: z.boolean(),
+  revision: z.number().int().min(0).optional(),
+})
+type Cut = z.infer<typeof haircut>
+async function completed(t: Tx, id: string, booking: string) {
+  check(
+    (
+      await t`select 1 from bookings where id=${booking} and customer=${id} and attendance='completed' and state='confirmed'`
+    ).length,
+  )
+}
 export type Details = Awaited<ReturnType<typeof details>>
 export async function details(uid: string | null, b: Input) {
   const run = async (t: Tx) => {
@@ -67,6 +84,18 @@ export async function details(uid: string | null, b: Input) {
         .parse(b)
       await t`update customers set name=${v.name},phone=${v.phone},preference=${v.preference},updated_at=clock_timestamp() where id=${id}`
       await audit(t, uid, 'Customer contact updated', null, id)
+    } else if (b.command === 'passport') {
+      check(viewer === 'self')
+      const v = haircut.parse(b)
+      await completed(t, id, v.booking)
+      const [saved] =
+        v.revision === undefined
+          ? await t`insert into passports(booking,customer,style,guard,length,instructions,shared) values(${v.booking},${id},${v.style},${v.guard},${v.length},${v.instructions},${v.shared}) on conflict do nothing returning booking`
+          : await t`update passports set style=${v.style},guard=${v.guard},length=${v.length},instructions=${v.instructions},shared=${v.shared},revision=revision+1 where booking=${v.booking} and customer=${id} and revision=${v.revision} returning booking`
+      check(saved, 'Passport changed. Reload your account.', 409)
+    } else if (b.command === 'forget') {
+      check(viewer === 'self')
+      await t`delete from passports where customer=${id} and booking=${z.uuid().parse(b.booking)} and revision=${z.number().int().parse(b.revision)}`
     } else check(!b.command)
     const visits =
       viewer === 'barber'
@@ -90,7 +119,10 @@ case when sc.sale is null then coalesce((a.receipt->>'due')::int-(a.receipt->>'t
 from bookings b left join staff s on s.id=b.barber left join payments p on p.booking=b.id left join cases c on c.booking=b.id
 left join settlements l on l.booking=b.id left join sales a on a.id=l.sale left join sale_corrections sc on sc.sale=a.id
 where b.customer=${id} order by b.starts_at desc`
-    return { viewer, visits, spent: visits.reduce((n, v) => n + v.paid, 0) }
+    const cuts = await t<
+      Cut[]
+    >`select booking,style,guard,length,instructions,shared,revision from passports where customer=${id} and (shared or ${viewer === 'self'}) order by (select starts_at from bookings where id=booking) desc`
+    return { viewer, cuts, visits, spent: visits.reduce((n, v) => n + v.paid, 0) }
   }
   return b.command ? transaction(run) : catalogSnapshot(run)
 }

@@ -1,4 +1,5 @@
 'use client'
+import { PassportPanel } from './customers'
 import Link, { useLinkStatus } from 'next/link'
 import { shopInstant, zoneLabel } from '@/lib/business'
 import { useEffect, useState, useRef } from 'react'
@@ -761,6 +762,9 @@ function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
       {v.state === 'confirmed' && (
         <>
           {v.linked && <ServiceHistory id={v.id} />}
+          {v.linked && v.state === 'confirmed' && v.attendance !== 'completed' && d.role !== 'owner' && (
+            <PassportPanel visit={v.id} />
+          )}
           {lateMinutes(v.starts_at, v.attendance, d.now) > 0 && (
             <p className="alert">
               Arrival is {lateMinutes(v.starts_at, v.attendance, d.now)} minutes late. Check with the

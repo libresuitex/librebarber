@@ -53,3 +53,21 @@ test('account history and contact changes stay scoped', async () => {
     preference: 'Phone',
   })
 })
+
+const passport = {
+  command: 'passport',
+  booking: first.id,
+  style: 'Low taper',
+  guard: '1',
+  length: '2 in',
+  instructions: 'Matte',
+  shared: false,
+}
+test('haircut passport is private by default', async () => {
+  await assert.rejects(details(other, passport))
+  await details(client, passport)
+  assert.equal((await details(owner, { client })).cuts.length, 0)
+  await details(client, { ...passport, revision: 0, shared: true })
+  assert.equal((await details(owner, { client })).cuts[0].style, 'Low taper')
+  await assert.rejects(details(client, passport))
+})

@@ -137,19 +137,128 @@ export function ClientCard({ client, visit }: { client?: string; visit?: string 
   const d = l.data
   return (
     <section className="stack">
-      <h3>Visit history</h3>
-      <p>Verified deposits and checkout payments, less refunds and tips · {money(d.spent)}</p>
-      {!d.visits.length && <p>No linked bookings yet.</p>}
-      {d.visits.map((v) => (
-        <div className="panel stack" key={v.id}>
-          <b>
-            {v.title} · {dateLabel(v.starts_at)}
-          </b>
-          <p>
-            {v.assigned} · {v.state === 'confirmed' ? v.attendance : v.state} · {money(v.paid)}
-          </p>
+      {d.cuts.map((c) => (
+        <div key={c.booking} className="panel stack">
+          <b>{c.style}</b>
+          <span>
+            {[c.guard && 'Guard ' + c.guard, c.length && 'Top ' + c.length, c.instructions]
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
         </div>
       ))}
+      {d.viewer !== 'barber' && (
+        <>
+          <h3>Visit history</h3>
+          <p>Verified deposits and checkout payments, less refunds and tips · {money(d.spent)}</p>
+          {!d.visits.length && <p>No linked bookings yet.</p>}
+          {d.visits.map((v) => (
+            <div className="panel stack" key={v.id}>
+              <b>
+                {v.title} · {dateLabel(v.starts_at)}
+              </b>
+              <p>
+                {v.assigned} · {v.state === 'confirmed' ? v.attendance : v.state} · {money(v.paid)}
+              </p>
+              {d.viewer === 'self' && v.attendance === 'completed' && (
+                <>
+                  <Passport
+                    booking={v.id}
+                    cut={d.cuts.find((x) => x.booking === v.id)}
+                    refresh={l.refresh}
+                  />
+                  <a
+                    className="link"
+                    href={
+                      '/book?' +
+                      new URLSearchParams({ service: v.service, barber: v.barber || '', repeat: '1' })
+                    }
+                  >
+                    Book this service again
+                  </a>
+                </>
+              )}
+            </div>
+          ))}
+        </>
+      )}
     </section>
+  )
+}
+
+type Refresh = () => Promise<void>
+type Cut = Details['cuts'][number]
+function Passport({ booking, cut, refresh }: { booking: string; cut?: Cut; refresh: Refresh }) {
+  const a = useAction()
+  return (
+    <details>
+      <summary>{cut ? 'Edit saved cut' : 'Save haircut details'}</summary>
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault()
+          const data = new FormData(e.currentTarget)
+          void a.run(async () => {
+            await api('client-details', {
+              command: 'passport',
+              booking,
+              revision: cut?.revision,
+              ...Object.fromEntries(data),
+              shared: data.has('shared'),
+            })
+            await refresh()
+          }, 'Cut saved.')
+        }}
+      >
+        <label>
+          Haircut name
+          <input name="style" required defaultValue={cut?.style} maxLength={80} />
+        </label>
+        <label>
+          Clipper guard
+          <input name="guard" defaultValue={cut?.guard} maxLength={40} />
+        </label>
+        <label>
+          Length on top
+          <input name="length" defaultValue={cut?.length} maxLength={40} />
+        </label>
+        <label>
+          Instructions
+          <textarea name="instructions" defaultValue={cut?.instructions} maxLength={500} />
+        </label>
+        <label>
+          <input type="checkbox" name="shared" defaultChecked={cut?.shared} /> Share this cut with the
+          owner and my assigned barber during an appointment
+        </label>
+        {a.feedback}
+        <button className="btn small" disabled={a.busy}>
+          Save cut
+        </button>
+        {cut && (
+          <button
+            type="button"
+            className="link"
+            disabled={a.busy}
+            onClick={() =>
+              void a.run(async () => {
+                await api('client-details', { command: 'forget', booking, revision: cut.revision })
+                await refresh()
+              })
+            }
+          >
+            Delete saved cut
+          </button>
+        )}
+      </form>
+    </details>
+  )
+}
+export function PassportPanel({ visit }: { visit?: string }) {
+  const [open, set] = useState(false)
+  return (
+    <details className="panel" onToggle={(e) => set(e.currentTarget.open)}>
+      <summary>{visit ? 'Customer preferences' : 'Haircut passport'}</summary>
+      {open && <ClientCard visit={visit} />}
+    </details>
   )
 }
