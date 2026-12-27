@@ -3,6 +3,11 @@ import { check, type Tx } from './db'
 const count = z.number().int().min(0).max(100000)
 export const program = z.object({
   enabled: z.boolean().default(false),
+  tiersEnabled: z.boolean().default(false),
+  tiers: z
+    .array(z.object({ name: z.string().trim().min(1).max(36), min: count }))
+    .length(4)
+    .default(['Regular', 'Silver', 'Gold', 'VIP'].map((name, i) => ({ name, min: [0, 5, 10, 20][i] }))),
   stampsNeeded: count.default(0),
   earn: count.default(10),
   threshold: count.min(1).default(100),

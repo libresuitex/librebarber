@@ -143,3 +143,10 @@ test('stamp covers service once', async () => {
   await pay(await cut(client, 6), { perk: 'stamp', due: 0 })
   assert.equal((await details(client, {})).wallet?.stamps, 0)
 })
+
+test('tiers follow uncorrected member checkouts', async () => {
+  const tiers = ['Starter', 'Bronze', 'Silver', 'Gold'].map((name, min) => ({ name, min }))
+  await rules({ tiersEnabled: true, tiers })
+  assert.equal((await details(client, {})).tier, 'Gold')
+  await assert.rejects(rules({ tiers: tiers.reverse() }))
+})

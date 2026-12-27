@@ -191,6 +191,10 @@ where b.customer=${id} order by b.starts_at desc`
     const [wallet] = viewer === 'barber' ? [] : await wallets(t, [id])
     return {
       viewer,
+      tier:
+        wallet && rules.tiersEnabled
+          ? rules.tiers.filter((x) => x.min <= wallet.visits).at(-1)?.name
+          : null,
       wallet,
       rules,
       feedback,
@@ -217,6 +221,12 @@ export async function configureClub(uid: string | null, b: Input) {
   return transaction(async (t) => {
     await financialOwner(t, uid)
     const rules = program.parse(b.rules)
+    check(
+      rules.tiers.every((v, i) => (i ? v.min > rules.tiers[i - 1].min : v.min === 0)) &&
+        new Set(rules.tiers.map((v) => v.name.toLowerCase())).size === 4,
+      'Use four distinct names and increasing visit counts starting at zero.',
+      422,
+    )
     const [row] =
       await t`update club_settings set rules=${t.json(rules)},revision=revision+1 where id=1 and revision=${z.number().int().parse(b.revision)} returning revision`
     check(row, 'Settings changed. Refresh before saving.', 409)

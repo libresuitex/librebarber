@@ -485,6 +485,8 @@ function Settings({ d, refresh }: { d: Directory; refresh: Refresh }) {
           const f = new FormData(e.currentTarget)
           const rules = {
             enabled: f.has('enabled'),
+            tiersEnabled: f.has('tiersEnabled'),
+            tiers: r.tiers.map((_, i) => ({ name: f.get('name' + i), min: Number(f.get('min' + i)) })),
             stampsNeeded: Number(f.get('stampsNeeded')),
             earn: Number(f.get('earn')),
             threshold: Number(f.get('threshold')),
@@ -515,6 +517,32 @@ function Settings({ d, refresh }: { d: Directory; refresh: Refresh }) {
           Paid visits for a free service balance (10 suggested, 0 off)
           <input name="stampsNeeded" type="number" min="0" required defaultValue={r.stampsNeeded} />
         </label>
+        <details>
+          <summary>Membership tiers</summary>
+          <label>
+            <input type="checkbox" name="tiersEnabled" defaultChecked={r.tiersEnabled} /> Show tiers by
+            member checkouts
+          </label>
+          {r.tiers.map((x, i) => (
+            <div className="client-row" key={i}>
+              <label>
+                Tier {i + 1}
+                <input name={'name' + i} required maxLength={36} defaultValue={x.name} />
+              </label>
+              <label>
+                Visits
+                <input
+                  type="number"
+                  name={'min' + i}
+                  min={0}
+                  required
+                  readOnly={!i}
+                  defaultValue={x.min}
+                />
+              </label>
+            </div>
+          ))}
+        </details>
         {a.feedback}
         <button className="btn small" disabled={a.busy}>
           Save rules
@@ -531,6 +559,11 @@ function Wallet({ d, refresh }: { d: Details; refresh: Refresh }) {
   return (
     <section className="panel stack">
       <h3>Rewards</h3>
+      {d.tier && (
+        <strong>
+          {d.tier} · {w?.visits} member visits
+        </strong>
+      )}
       {!r.enabled ? (
         <p>Program paused</p>
       ) : (
