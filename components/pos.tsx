@@ -8,7 +8,10 @@ import { money } from '@/lib/model'
 import { useLoad, LoadState } from './ui'
 export default function Pos({ today }: { today: string }) {
   const [day, setDay] = useState(today)
-  const l = useLoad<Register>('pos', { day })
+  const [history, browse] = useState(false)
+  const [search, query] = useState('')
+  const [page, turn] = useState(0)
+  const l = useLoad<Register>('pos', { day, history, search, page })
   return (
     <div className="register">
       <header className="pos-row">
@@ -16,16 +19,41 @@ export default function Pos({ today }: { today: string }) {
           <div className="eyebrow">Front desk</div>
           <h1>Checkout</h1>
         </div>
-        <label>
-          Visit date
-          <input type="date" value={day} onChange={(e) => setDay(e.target.value || today)} />
-        </label>
+        <button className="btn secondary small" onClick={() => browse(!history)}>
+          {history ? 'New sale' : 'Transaction history'}
+        </button>
+        {!history && (
+          <label>
+            Visit date
+            <input type="date" value={day} onChange={(e) => setDay(e.target.value || today)} />
+          </label>
+        )}
         <button className="btn secondary small" onClick={() => void l.refresh()}>
           Refresh list
         </button>
       </header>
+      {history && (
+        <form
+          className="pos-row"
+          onSubmit={(e) => {
+            e.preventDefault()
+            query(String(new FormData(e.currentTarget).get('q')).trim())
+            turn(0)
+          }}
+        >
+          <label>
+            Receipt ID or booking code
+            <input defaultValue={search} name="q" maxLength={100} />
+          </label>
+          <button className="btn small">Search</button>
+        </form>
+      )}
       {l.data && !l.error && l.data.day === day ? (
-        <Counter key={day} d={l.data} refresh={l.refresh} />
+        history ? (
+          <History key={search + page} d={l.data} page={page} turn={turn} refresh={l.refresh} />
+        ) : (
+          <Counter key={day} d={l.data} refresh={l.refresh} />
+        )
       ) : (
         <LoadState {...l} />
       )}
@@ -346,5 +374,61 @@ function Receipt({ sale }: { sale: Sale }) {
         Print receipt
       </button>
     </article>
+  )
+}
+
+function History({
+  d,
+  page,
+  turn,
+  refresh,
+}: {
+  d: Register
+  page: number
+  turn: (n: number) => void
+  refresh: () => Promise<void>
+}) {
+  const [id, pick] = useState('')
+  const selected = d.history.find((s) => s.id === id)
+  return (
+    <div className="pos-grid">
+      <section className="panel stack">
+        <h2>{d.owner ? 'All transactions' : 'My transactions'}</h2>
+        {!d.history.length && <p>No matching transactions.</p>}
+        {d.history.slice(0, 20).map((s) => (
+          <button
+            className="ticket-line"
+            key={s.id}
+            aria-pressed={id === s.id}
+            onClick={() => pick(s.id)}
+          >
+            <span>
+              {s.receipt.code || s.id.slice(0, 8)} ·{' '}
+              {new Date(s.created).toLocaleString('en-GB', { timeZone: s.receipt.zone })}
+            </span>
+            <b>{money(s.receipt.due, s.receipt.currency)}</b>
+          </button>
+        ))}
+        <div className="pos-row">
+          <button className="link" disabled={!page} onClick={() => turn(page - 1)}>
+            Previous
+          </button>
+          Page {page + 1}
+          <button className="link" disabled={d.history.length <= 20} onClick={() => turn(page + 1)}>
+            Next
+          </button>
+        </div>
+        <button className="link" onClick={() => void refresh()}>
+          Reload transactions
+        </button>
+      </section>
+      <section className="panel stack">
+        {selected ? (
+          <Receipt sale={selected} />
+        ) : (
+          <p>Select a payment to view or reprint its receipt.</p>
+        )}
+      </section>
+    </div>
   )
 }

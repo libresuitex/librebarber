@@ -131,3 +131,14 @@ test('discounts use full subtotal and integer rounding', async () => {
 test('tips require a barber visit', async () => {
   await assert.rejects(sell({ ...(await retail()), tip: 100, due: 10100 }))
 })
+
+test('search historical receipts by partial ID', async () => {
+  const input = await retail()
+  await sell(input)
+  const result = await run({ history: true, search: input.id.slice(0, 16).toUpperCase() })
+  assert.deepEqual(
+    result.history.map((x) => x.id),
+    [input.id],
+  )
+  assert.equal((await run({ history: true, search: input.id, page: 1 })).history.length, 0)
+})

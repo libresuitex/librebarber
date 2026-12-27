@@ -155,6 +155,23 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
         sale = saved
       }
     }
-    return { catalog, sale, visits, owner, day, currency: shop.currency }
+    const search = z
+      .string()
+      .trim()
+      .max(100)
+      .parse(b.search ?? '')
+    const page = z
+      .number()
+      .int()
+      .min(0)
+      .max(100000)
+      .parse(b.page ?? 0)
+    const history =
+      b.history === true
+        ? await t<Sale[]>`select s.id,s.created,s.receipt from sales s
+where (${owner} or s.cashier=${uid}) and (position(lower(${search}) in lower(s.id::text))>0 or position(lower(${search}) in lower(s.receipt->>'code'))>0)
+order by s.created desc,s.id desc limit 21 offset ${page * 20}`
+        : []
+    return { history, catalog, sale, visits, owner, day, currency: shop.currency }
   })
 }
