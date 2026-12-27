@@ -79,8 +79,15 @@ where b.starts_at>=${from} and b.starts_at<${to} and b.state in ('confirmed','ca
       (v) => v.barber,
       (v) => v.name ?? 'Unassigned',
     )
+    const [retention] = await t<{ linked: number; returning: number; guests: number }[]>`
+with clients as (select distinct customer from uc.bookings where starts_at>=${from} and starts_at<${to}
+and customer is not null and state='confirmed' and attendance='completed')
+select count(*)::int linked,count(*) filter(where exists(select from uc.bookings b where b.customer=clients.customer
+and b.starts_at<${from} and b.state='confirmed' and b.attendance='completed'))::int as "returning",
+(select count(*)::int from uc.bookings where customer is null and starts_at>=${from} and starts_at<${to} and state='confirmed' and attendance='completed') guests from clients`
     return {
       start,
+      retention,
       barbers,
       days,
       end: addDay(end, -1),

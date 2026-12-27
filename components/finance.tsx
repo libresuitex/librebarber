@@ -106,6 +106,23 @@ function Summary({ r }: { r: Report }) {
           </section>
         )}
         <Ranking title="Barber performance" rows={r.barbers} currency={r.currency} />
+        <section className="panel">
+          <h2>Returning customers</h2>
+          <div className="metric">
+            <span>
+              {r.retention.returning} of {r.retention.linked} accounts
+            </span>
+            <b>
+              {r.retention.linked
+                ? Math.round((100 * r.retention.returning) / r.retention.linked) + '%'
+                : 'No linked visits'}
+            </b>
+          </div>
+          <p>
+            Customers with a completed visit before this period. Excludes {r.retention.guests} guest
+            visits.
+          </p>
+        </section>
       </div>
     </>
   )
