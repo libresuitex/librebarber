@@ -91,5 +91,7 @@ test('opening through close', async () => {
   assert.equal(report.barbers.find((v) => v.id === marco.uid)?.sales, 12000)
   assert.equal(report.retention.guests, 2)
   assert.equal(report.retention.linked, 0)
+  assert.equal(report.hours.length, 2)
+  assert.ok(report.hours.some((h) => h.id === '10'))
   assert.equal(+totals.deposits, 5000)
 })

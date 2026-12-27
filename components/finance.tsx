@@ -123,6 +123,7 @@ function Summary({ r }: { r: Report }) {
             visits.
           </p>
         </section>
+        <Ranking title="Busiest hours" rows={r.hours} currency={r.currency} />
       </div>
     </>
   )

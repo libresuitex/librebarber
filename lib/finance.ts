@@ -85,8 +85,21 @@ and customer is not null and state='confirmed' and attendance='completed')
 select count(*)::int linked,count(*) filter(where exists(select from uc.bookings b where b.customer=clients.customer
 and b.starts_at<${from} and b.state='confirmed' and b.attendance='completed'))::int as "returning",
 (select count(*)::int from uc.bookings where customer is null and starts_at>=${from} and starts_at<${to} and state='confirmed' and attendance='completed') guests from clients`
+    const hours = rank(
+      (v) =>
+        new Intl.DateTimeFormat('en-GB', {
+          hour: '2-digit',
+          hourCycle: 'h23',
+          timeZone: shop.zone,
+        }).format(new Date(v.starts_at)),
+      (v) =>
+        new Intl.DateTimeFormat('en-US', { hour: 'numeric', timeZone: shop.zone }).format(
+          new Date(v.starts_at),
+        ),
+    )
     return {
       start,
+      hours,
       retention,
       barbers,
       days,
