@@ -155,6 +155,30 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
         sale = saved
       }
     }
+    if (b.command === 'correct') {
+      check(owner)
+      const { id, kind, reason } = z
+        .object({
+          id: z.uuid(),
+          kind: z.enum(['refund', 'void']),
+          reason: z.string().trim().min(1).max(200),
+          confirm: z.literal(true),
+        })
+        .parse(b)
+      const [original] = await t<
+        { booking: string | null; receipt: Sale['receipt'] }[]
+      >`select booking,receipt from sales where id=${id}`
+      check(
+        original && (kind === 'void' || original.receipt.due > 0),
+        'Choose a paid sale for a refund.',
+        409,
+      )
+      const [change] =
+        await t`insert into sale_corrections(sale,actor,kind,reason) values(${id},${uid},${kind},${reason}) on conflict do nothing returning sale`
+      check(change, 'This transaction was already corrected.', 409)
+      if (kind === 'void') await t`delete from settlements where sale=${id}`
+      await audit(t, uid, 'Counter ' + kind, original.booking, id + ' · ' + reason)
+    }
     const search = z
       .string()
       .trim()
@@ -168,7 +192,9 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
       .parse(b.page ?? 0)
     const history =
       b.history === true
-        ? await t<Sale[]>`select s.id,s.created,s.receipt from sales s
+        ? await t<
+            Sale[]
+          >`select s.id,s.created,s.receipt,c.kind correction,c.reason,c.created corrected from sales s left join sale_corrections c on c.sale=s.id
 where (${owner} or s.cashier=${uid}) and (position(lower(${search}) in lower(s.id::text))>0 or position(lower(${search}) in lower(s.receipt->>'code'))>0)
 order by s.created desc,s.id desc limit 21 offset ${page * 20}`
         : []

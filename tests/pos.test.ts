@@ -142,3 +142,22 @@ test('search historical receipts by partial ID', async () => {
   )
   assert.equal((await run({ history: true, search: input.id, page: 1 })).history.length, 0)
 })
+
+test('a reasoned correction keeps the original receipt and cannot run twice', async () => {
+  const input = await retail()
+  await sell(input)
+  const b = {
+    command: 'correct',
+    id: input.id,
+    kind: 'refund',
+    confirm: true,
+    reason: 'Returned product',
+  }
+  await assert.rejects(run({ ...b, reason: ' ' }))
+  await assert.rejects(pos(luis.uid, b))
+  await run(b)
+  await assert.rejects(run({ ...b, kind: 'void' }))
+  const [row] = (await run({ history: true, search: input.id })).history
+  assert.equal(row.correction, 'refund')
+  assert.equal(row.receipt.due, 10000)
+})

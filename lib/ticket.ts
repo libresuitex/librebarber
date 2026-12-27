@@ -26,7 +26,14 @@ export type Receipt = ReturnType<typeof ticket> & {
   barber: string
   assigned: string
 }
-export type Sale = { id: string; created: string; receipt: Receipt }
+export type Sale = {
+  id: string
+  created: string
+  receipt: Receipt
+  correction?: 'refund' | 'void' | null
+  reason?: string
+  corrected?: string
+}
 
 export function receiptText(sale: Sale) {
   const r = sale.receipt
@@ -35,6 +42,7 @@ export function receiptText(sale: Sale) {
   return [
     r.shop,
     'Payment receipt',
+    sale.correction && 'CORRECTION · ' + sale.correction.toUpperCase() + ' · ' + sale.corrected,
     sale.id,
     at + ' · ' + r.zone,
     r.code && r.code + ' · ' + r.assigned,

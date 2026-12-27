@@ -351,7 +351,13 @@ function Receipt({ sale }: { sale: Sale }) {
   const [width, setWidth] = useState('standard')
   return (
     <article className="stack">
-      <h3 role="status">Payment recorded</h3>
+      <h3 role="status">
+        {sale.correction === 'refund'
+          ? 'Counter payment refunded'
+          : sale.correction === 'void'
+            ? 'Voided'
+            : 'Payment recorded'}
+      </h3>
       <pre className="sale-slip" data-paper={width}>
         {text}
       </pre>
@@ -403,6 +409,7 @@ function History({
             onClick={() => pick(s.id)}
           >
             <span>
+              {s.correction && s.correction.toUpperCase() + ' · '}
               {s.receipt.code || s.id.slice(0, 8)} ·{' '}
               {new Date(s.created).toLocaleString('en-GB', { timeZone: s.receipt.zone })}
             </span>
@@ -424,11 +431,72 @@ function History({
       </section>
       <section className="panel stack">
         {selected ? (
-          <Receipt sale={selected} />
+          <>
+            <Receipt sale={selected} />
+            {selected.correction ? (
+              <p>Reason · {selected.reason}</p>
+            ) : (
+              d.owner && <Correction key={selected.id} sale={selected} refresh={refresh} />
+            )}
+          </>
         ) : (
           <p>Select a payment to view or reprint its receipt.</p>
         )}
       </section>
     </div>
+  )
+}
+
+function Correction({ sale, refresh }: { sale: Sale; refresh: () => Promise<void> }) {
+  const a = useAction()
+  const [kind, choose] = useState('')
+  return (
+    <details>
+      <summary>Correct payment</summary>
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault()
+          const reason = new FormData(e.currentTarget).get('reason')
+          void a.run(async () => {
+            await api('pos', { command: 'correct', id: sale.id, kind, reason, confirm: true })
+            await refresh()
+          })
+        }}
+      >
+        <label>
+          Action
+          <select required value={kind} onChange={(e) => choose(e.target.value)}>
+            <option value="">Select correction</option>
+            <option value="void">Void entry made by mistake</option>
+            {sale.receipt.due > 0 && <option value="refund">Record full counter refund</option>}
+          </select>
+        </label>
+        {kind && (
+          <>
+            <p>
+              {kind === 'void'
+                ? 'This reopens a linked booking for checkout.'
+                : 'Return the counter payment and tip using the original methods first.'}{' '}
+              No money moves automatically. The verified deposit stays separate.
+            </p>
+            <label>
+              Reason
+              <input required name="reason" maxLength={200} />
+            </label>
+            <label key={kind}>
+              <span>
+                <input type="checkbox" required />{' '}
+                {kind === 'refund' ? 'I returned the money.' : 'No money was collected.'}
+              </span>
+            </label>
+            <button className="btn" disabled={a.busy}>
+              Confirm {kind}
+            </button>
+          </>
+        )}
+        {a.feedback}
+      </form>
+    </details>
   )
 }
