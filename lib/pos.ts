@@ -8,7 +8,20 @@ import { dayOf, midnight, addDay } from './model'
 import { z } from 'zod'
 
 const cents = z.number().int().min(0).max(1_000_000_000)
-const checkout = z.object({ id: z.uuid(), booking: z.uuid(), currency: z.string(), due: cents }).strict()
+const checkout = z
+  .object({
+    id: z.uuid(),
+    booking: z.uuid(),
+    currency: z.string(),
+    due: cents,
+    extras: z
+      .array(
+        z.object({ kind: z.enum(['service', 'product']), id: z.string().min(1).max(120), price: cents }),
+      )
+      .max(40)
+      .default([]),
+  })
+  .strict()
 export type Register = Awaited<ReturnType<typeof pos>>
 export async function pos(uid: string | null, b: Input) {
   return transaction(async (t) => {
@@ -46,6 +59,9 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
       ),
     )
     const visits = completed.filter((v) => !manual.has(v.id))
+    const catalog: Line[] = p.services
+      .filter((s) => s.visible)
+      .map(({ id, name, price }) => ({ kind: 'service', id, name, price }))
     let sale: Sale | undefined
     if (b.command === 'pay') {
       const input = checkout.parse(b.input)
@@ -64,6 +80,13 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
         const visit = visits.find((v) => v.id === input.booking)
         check(visit, 'This visit is no longer available for checkout.', 409)
         const items: Line[] = [{ kind: 'service', id: visit.id, name: visit.title, price: visit.price }]
+        for (const extra of input.extras) {
+          const line = catalog.find(
+            (row) => row.kind === extra.kind && row.id === extra.id && row.price === extra.price,
+          )
+          check(line, 'An item has changed. Remove it and refresh the list.', 409)
+          items.push(line)
+        }
         const bill = ticket(items, visit.credit)
         check(
           input.currency === shop.currency && bill.due === input.due && bill.change >= 0,
@@ -87,6 +110,6 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
         sale = saved
       }
     }
-    return { sale, visits, owner, day, currency: shop.currency }
+    return { catalog, sale, visits, owner, day, currency: shop.currency }
   })
 }

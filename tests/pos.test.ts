@@ -67,8 +67,12 @@ test('apply a verified deposit once', async () => {
   const pay = (changes = {}) =>
     run({ command: 'pay', day: addDay(today, -1), input: { ...input, ...changes } })
   await assert.rejects(pay({ due: 12000 }))
-  const result = await pay()
+  const extras = [{ id: 'student', price: 10000, kind: 'service' }]
+  await assert.rejects(pay({ extras: [{ ...extras[0], price: 0 }] }))
+  const combined = { extras, due: 17000 }
+  const result = await pay(combined)
+  assert.equal(result.sale?.receipt.items.length, 2)
   assert.equal(result.sale?.receipt.credit, 5000)
-  assert.deepEqual((await pay()).sale, result.sale)
+  assert.deepEqual((await pay(combined)).sale, result.sale)
   await assert.rejects(pay({ id: randomUUID() }))
 })

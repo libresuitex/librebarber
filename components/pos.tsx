@@ -37,12 +37,15 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
   const [sale, show] = useState<Sale>()
   const action = useAction()
   const [key, rotate] = useState('')
+  const [extras, setExtras] = useState<Line[]>([])
   const items: Line[] = visit
     ? [{ kind: 'service', id: visit.id, name: visit.title, price: visit.price }]
     : []
+  items.push(...extras)
   const bill = ticket(items, visit?.credit ?? 0)
   function reset(value = '') {
     pick(value)
+    setExtras([])
     rotate(crypto.randomUUID())
     show(undefined)
   }
@@ -51,7 +54,7 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
       const result = await api<Register>('pos', {
         day: d.day,
         command: 'pay',
-        input: { id: key, booking: visit?.id, due: bill.due, currency: d.currency },
+        input: { extras, id: key, booking: visit?.id, due: bill.due, currency: d.currency },
       })
       reset()
       show(result.sale)
@@ -75,6 +78,21 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
           </select>
         </label>
         {!d.visits.length && <p>No visits waiting. Mark a cut completed on the calendar first.</p>}
+        {visit && (
+          <>
+            <h2>Add a service</h2>
+            {d.catalog.map((item) => (
+              <button
+                key={item.kind + item.id}
+                disabled={action.busy || extras.length >= 40}
+                className="btn secondary small"
+                onClick={() => setExtras([...extras, item])}
+              >
+                + {item.name} · {cash(item.price)}
+              </button>
+            ))}
+          </>
+        )}
       </section>
       <section className="panel stack">
         <h2>Current ticket</h2>
@@ -88,9 +106,18 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
           <div key={i} className="ticket-line">
             {item.name}
             <b>{cash(item.price)}</b>
+            {i > 0 && (
+              <button
+                className="link"
+                disabled={action.busy}
+                onClick={() => setExtras(extras.filter((_, index) => index !== i - 1))}
+              >
+                Remove
+              </button>
+            )}
           </div>
         ))}
-        {items.length > 0 && (
+        {visit && (
           <>
             <div className="ticket-line">
               Verified deposit<b>−{cash(bill.credit)}</b>
