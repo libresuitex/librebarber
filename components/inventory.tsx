@@ -1,4 +1,5 @@
 'use client'
+import { Barcode } from './barcode'
 import { useState } from 'react'
 import Image from 'next/image'
 import { api, useAction } from './ui'
@@ -19,7 +20,9 @@ export default function Inventory() {
   const visible = d.items.filter(
     (i) =>
       (!category || category === i.category) &&
-      (i.name + ' ' + i.description).toLowerCase().includes(search.toLowerCase()),
+      (i.name + ' ' + i.description + ' ' + (i.barcode ?? ''))
+        .toLowerCase()
+        .includes(search.toLowerCase()),
   )
   const cash = (n: number) => money(n, d.currency)
   return (
@@ -201,6 +204,7 @@ function Editor({ item, refresh, close }: { item?: Product; refresh: Refresh; cl
             unit: item?.unit ?? data.get('unit') ?? 'pcs',
             price: supply ? 0 : minor(data.get('price')),
             threshold: Number(data.get('threshold')),
+            barcode: data.get('barcode'),
             category: data.get('category'),
             description: data.get('description'),
             tracked: supply || item?.tracked || data.has('tracked'),
@@ -211,6 +215,7 @@ function Editor({ item, refresh, close }: { item?: Product; refresh: Refresh; cl
         })
       }}
     >
+      <Barcode initial={item?.barcode ?? ''} />
       <label>
         Low stock alert at
         <input type="number" min="0" name="threshold" defaultValue={item?.threshold ?? 0} />

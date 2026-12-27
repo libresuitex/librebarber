@@ -1,4 +1,5 @@
 'use client'
+import { Barcode } from './barcode'
 import { useState } from 'react'
 import type { Register } from '@/lib/pos'
 import { api, useAction } from './ui'
@@ -171,6 +172,22 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
         {(visit || id === 'retail') && (
           <>
             <h2>Add items</h2>
+            {d.catalog.some((x) => x.barcode) && (
+              <Barcode
+                lookup={(code) => {
+                  const item = d.catalog.find((x) => x.kind === 'product' && x.barcode === code)
+                  if (!item) return 'No product matches this code.'
+                  if (action.busy || extras.length >= 40) return 'Cannot add another item.'
+                  if (
+                    item.available != null &&
+                    extras.filter((x) => x.id === item.id).length >= item.available
+                  )
+                    return 'No more units available.'
+                  setExtras([...extras, item])
+                  return 'Added ' + item.name
+                }}
+              />
+            )}
             {id === 'retail' && !d.catalog.some((x) => x.kind === 'product') && (
               <p>
                 {d.owner

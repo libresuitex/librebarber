@@ -141,7 +141,7 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
   const products = hasStock
     ? await t<
         Line[]
-      >`select 'product' kind,id,name,price,case when tracked then quantity end available from products where active and not supply order by name`
+      >`select 'product' kind,id,name,price,barcode,case when tracked then quantity end available from products where active and not supply order by name`
     : await t<Line[]>`select 'product' kind,id,name,price from products where active order by name`
   catalog.push(...products)
   let sale: Sale | undefined

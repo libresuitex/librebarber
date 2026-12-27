@@ -192,3 +192,9 @@ test('completion deducts once and extras consume independently', async () => {
   await correct(id)
   assert.equal((await stock(supply.id)).quantity, 15)
 })
+
+test('barcodes preserve leading zeroes and reject duplicate assignments', async () => {
+  const item = await create('Wax stick', { barcode: '00123456' })
+  await assert.rejects(create('Other stick', { barcode: '00123456' }))
+  assert.equal((await pos(owner, {})).catalog.find((x) => x.id === item.id)?.barcode, '00123456')
+})

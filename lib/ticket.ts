@@ -4,6 +4,7 @@ export type Line = {
   name: string
   price: number
   available?: number | null
+  barcode?: string | null
 }
 export type Options = {
   tip?: number
