@@ -1,5 +1,6 @@
 'use client'
 
+import { OnlinePause } from './online-pause'
 import { Access } from './access'
 import { useDeskLock } from './desk-lock'
 import Link, { useLinkStatus } from 'next/link'
@@ -311,6 +312,15 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
     <div className={'workspace ' + (focus ? '' : 'wide')}>
       <section className="stack">
         {heading}
+        {d.role === 'owner' ? (
+          <OnlinePause
+            key={String(d.shop.online_paused)}
+            paused={!!d.shop.online_paused}
+            refresh={refresh}
+          />
+        ) : (
+          d.shop.online_paused && <p role="status">Online bookings paused. Walk-ins still available.</p>
+        )}
         {d.paused && (
           <p className="alert" role="status">
             Closed for new bookings on {dateLabel(day)}. Review existing visits.

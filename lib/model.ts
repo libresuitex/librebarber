@@ -15,6 +15,7 @@ export type Shop = {
   cutoff: number
   policy: string
   reservations: boolean
+  online_paused?: boolean
   deposits: boolean
   demo: boolean
   approved: boolean

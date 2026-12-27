@@ -4,6 +4,7 @@ import { reauthenticate } from '@/lib/auth'
 import { factor } from '@/lib/factor'
 import { privacy } from '@/lib/privacy'
 import { cleanup } from '@/lib/cleanup'
+import { onlinePause } from '@/lib/online-pause'
 import { operations } from '@/lib/operations'
 import { changes } from '@/lib/changes'
 import { interrupt } from '@/lib/interruptions'
@@ -70,6 +71,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
     if (action === 'factor') return json(await factor(who.uid, b))
     if (action === 'privacy') return json(await privacy(who.uid, b))
     if (action === 'cleanup') return json(await cleanup(who.uid, b))
+    if (action === 'online-pause') return json(await onlinePause(who.uid, b))
     if (action === 'operations') return json(await operations(who.uid))
     if (action === 'changes') return json({ cursor: await changes(who.uid) })
     if (action === 'interrupt') return json(await interrupt(who.uid, b))

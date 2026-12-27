@@ -158,7 +158,7 @@ export function publicInfo(p: Plan) {
       review,
       cutoff,
       policy,
-      reservations,
+      reservations: reservations && !p.shop.online_paused,
       demo,
     },
     hours: p.hours,
@@ -231,7 +231,7 @@ export async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: bool
     'Shop settings changed. Reload to review prices and times.',
     409,
   )
-  check(walk || p.shop.reservations, 'Online reservations are paused.', 409)
+  check(walk || (p.shop.reservations && !p.shop.online_paused), 'Online reservations are paused.', 409)
   const start = Date.parse(instant.parse(b.time)),
     s = findService(p, b.service),
     pref = barberId(b.barber)
@@ -533,7 +533,7 @@ export async function reserve(action: string, b: Input, who: Identity) {
     }
     if (action === 'waitjoin') {
       check(uid, 'Sign in to join the waitlist.')
-      check(p.shop.reservations, 'Online reservations are paused.', 409)
+      check(p.shop.reservations && !p.shop.online_paused, 'Online reservations are paused.', 409)
       const day = daySchema.parse(b.day),
         service = findService(p, b.service),
         barber = barberId(b.barber)

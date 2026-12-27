@@ -143,8 +143,10 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
           (x) => x.chair === c.id && Date.parse(x.starts_at) <= p.now && Date.parse(x.ends_at) > p.now,
         ),
     }))
+    const info = publicInfo(p)
     return {
-      ...publicInfo(p),
+      ...info,
+      shop: { ...info.shop, reservations: p.shop.reservations, online_paused: p.shop.online_paused },
       uid,
       role: r,
       cursor: action === 'calendar' || action === 'requests' ? await changes(uid, t) : undefined,
