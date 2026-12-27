@@ -26,3 +26,22 @@ for (const [width, height] of [
     await expect(page.getByText('Task 8 of 8')).toBeVisible()
   })
 }
+test('pick a real slot and reconnect without submitting a reservation', async ({ page }) => {
+  await page.goto('/book')
+  await page.getByRole('button', { name: 'See available times' }).click()
+  const slot = page.locator('.time').first()
+  await page
+    .getByText(/No times left/)
+    .or(slot)
+    .first()
+    .waitFor({ state: 'visible' })
+  if (!(await slot.isVisible())) await page.getByText(/Next free date/).click()
+  await slot.click()
+  await expect(page.locator('.time[aria-pressed=true]')).toHaveCount(1)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
+  await page.context().setOffline(true)
+  await page.getByRole('button', { name: 'Next dates', exact: true }).click()
+  await expect(page.getByText(/Offline\. No request sent/)).toBeVisible()
+  await page.context().setOffline(false)
+  await expect(page.getByText(/Offline\. No request sent/)).toBeHidden()
+})
