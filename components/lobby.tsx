@@ -56,9 +56,62 @@ export function Screen() {
               )
             })}
           </div>
+          <ArrivalCode code={data.arrival} />
           <p>Look for the number on your ticket. Order depends on your barber and appointment time.</p>
         </>
       )}
     </main>
+  )
+}
+
+function ArrivalCode({ code }: { code: string }) {
+  const [path, set] = useState('')
+  useEffect(() => {
+    let current = true
+    import('@zxing/library')
+      .then(({ QRCodeWriter, BarcodeFormat }) => {
+        const matrix = new QRCodeWriter().encode(
+          location.origin + '/arrive#' + code,
+          BarcodeFormat.QR_CODE,
+          240,
+          240,
+          new Map(),
+        )
+        let d = ''
+        for (let y = 0; y < 240; y++)
+          for (let x = 0; x < 240;) {
+            if (!matrix.get(x, y)) {
+              x++
+              continue
+            }
+            const start = x++
+            while (x < 240 && matrix.get(x, y)) x++
+            d += 'M' + start + ' ' + y + 'h' + (x - start) + 'v1H' + start + 'z'
+          }
+        if (current) set(d)
+      })
+      .catch(() => {
+        if (current) set('')
+      })
+    return () => {
+      current = false
+    }
+  }, [code])
+  return path ? (
+    <div className="row flex-wrap">
+      <svg
+        width="240"
+        height="240"
+        viewBox="0 0 240 240"
+        role="img"
+        aria-label="Scan to check in"
+        style={{ background: 'white' }}
+      >
+        <path d={path} fill="black" />
+      </svg>
+      <p>Already booked? Scan here with the phone you used to book.</p>
+    </div>
+  ) : (
+    <p>Ask at the desk to check in.</p>
   )
 }
