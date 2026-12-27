@@ -7,6 +7,7 @@ import type { InventoryData } from '@/lib/inventory'
 import { money } from '@/lib/model'
 import { useLoad, LoadState } from './ui'
 export default function Inventory() {
+  const [tab, openTab] = useState('Stock')
   const [selected, select] = useState('')
   const [category, filter] = useState('')
   const [search, find] = useState('')
@@ -43,89 +44,114 @@ export default function Inventory() {
           Stock value<strong>{cash(d.items.reduce((n, i) => n + Number(i.worth), 0))}</strong>
         </div>
       </section>
-      <div className="inv-head">
-        <button className="btn small" onClick={() => select('new')}>
-          Add item
-        </button>
-      </div>
-      {low.length > 0 && (
-        <details className="panel">
-          <summary role="status">{low.length} low or empty · Review stock</summary>
-          {low.map((i) => (
-            <div className="inv-row" key={i.id}>
-              {i.name} · {i.quantity} {i.unit} left
-              <button
-                className="link"
-                onClick={() => {
-                  find('')
-                  filter('')
-                  select(i.id)
-                  requestAnimationFrame(() =>
-                    document.getElementById(i.id)?.scrollIntoView({ block: 'center' }),
-                  )
-                }}
-              >
-                Restock
-              </button>
-            </div>
+      <nav className="inv-tabs" aria-label="Inventory tools">
+        {['Stock', 'Suppliers'].map((x) => (
+          <button aria-pressed={tab === x} key={x} onClick={() => openTab(x)}>
+            {x}
+          </button>
+        ))}
+      </nav>
+      {tab === 'Suppliers' && (
+        <section className="panel">
+          <h2>Suppliers</h2>
+          <SupplierEditor refresh={l.refresh} />
+          {d.suppliers.map((s) => (
+            <details key={s.id + s.revision}>
+              <summary>
+                {s.name} · {s.contact}
+              </summary>
+              <SupplierEditor supplier={s} refresh={l.refresh} />
+            </details>
           ))}
-        </details>
+        </section>
       )}
-      {selected === 'new' && <Editor refresh={l.refresh} close={() => select('')} />}
-      <section className="panel">
-        <h2>Stock on hand</h2>
-        <div className="inv-fields">
-          <label>
-            Search items
-            <input type="search" value={search} onChange={(e) => find(e.target.value)} />
-          </label>
-          <label>
-            Filter by category
-            <select value={category} onChange={(e) => filter(e.target.value)}>
-              <option value="">All categories</option>
+      {tab === 'Stock' && (
+        <>
+          <div className="inv-head">
+            <button className="btn small" onClick={() => select('new')}>
+              Add item
+            </button>
+          </div>
+          {low.length > 0 && (
+            <details className="panel">
+              <summary role="status">{low.length} low or empty · Review stock</summary>
+              {low.map((i) => (
+                <div className="inv-row" key={i.id}>
+                  {i.name} · {i.quantity} {i.unit} left
+                  <button
+                    className="link"
+                    onClick={() => {
+                      find('')
+                      filter('')
+                      select(i.id)
+                      requestAnimationFrame(() =>
+                        document.getElementById(i.id)?.scrollIntoView({ block: 'center' }),
+                      )
+                    }}
+                  >
+                    Restock
+                  </button>
+                </div>
+              ))}
+            </details>
+          )}
+          {selected === 'new' && <Editor refresh={l.refresh} close={() => select('')} />}
+          <section className="panel">
+            <h2>Stock on hand</h2>
+            <div className="inv-fields">
+              <label>
+                Search items
+                <input type="search" value={search} onChange={(e) => find(e.target.value)} />
+              </label>
+              <label>
+                Filter by category
+                <select value={category} onChange={(e) => filter(e.target.value)}>
+                  <option value="">All categories</option>
+                  {categories.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <datalist id="categories">
               {categories.map((c) => (
                 <option key={c}>{c}</option>
               ))}
-            </select>
-          </label>
-        </div>
-        <datalist id="categories">
-          {categories.map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </datalist>
-        {d.items.length > 0 && !visible.length && (
-          <p>No matching items. Clear the filters to see all stock.</p>
-        )}
-        {!d.items.length && <p>Add a retail product or a supply to begin.</p>}
-        {visible.map((i) => (
-          <div id={i.id} key={i.id}>
-            <div className="inv-row">
-              <div>
-                <b>{i.name}</b> <small>{i.category}</small>
-                {i.tracked && i.quantity <= i.threshold && (
-                  <strong style={{ color: '#9f390c' }}>{i.quantity ? ' · Low' : ' · Empty'}</strong>
+            </datalist>
+            {d.items.length > 0 && !visible.length && (
+              <p>No matching items. Clear the filters to see all stock.</p>
+            )}
+            {!d.items.length && <p>Add a retail product or a supply to begin.</p>}
+            {visible.map((i) => (
+              <div id={i.id} key={i.id}>
+                <div className="inv-row">
+                  <div>
+                    <b>{i.name}</b> <small>{i.category}</small>
+                    {i.tracked && i.quantity <= i.threshold && (
+                      <strong style={{ color: '#9f390c' }}>{i.quantity ? ' · Low' : ' · Empty'}</strong>
+                    )}
+                  </div>
+                  <span>{i.tracked ? i.quantity + ' ' + i.unit : 'Untracked'}</span>
+                  <span>{cash(Number(i.worth))}</span>
+                  <button className="link" onClick={() => select(i.id === selected ? '' : i.id)}>
+                    {i.id === selected ? 'Close' : 'Manage'}
+                  </button>
+                </div>
+                {selected === i.id && (
+                  <section>
+                    {!i.supply && <p>Price · {cash(i.price)}</p>}
+                    {i.tracked && <Adjust key={i.revision} item={i} refresh={l.refresh} />}
+                    <details>
+                      <summary>Edit item</summary>
+                      <Editor key={i.revision} item={i} refresh={l.refresh} close={() => select('')} />
+                    </details>
+                  </section>
                 )}
               </div>
-              <span>{i.tracked ? i.quantity + ' ' + i.unit : 'Untracked'}</span>
-              <span>{cash(Number(i.worth))}</span>
-              <button className="link" onClick={() => select(i.id === selected ? '' : i.id)}>
-                {i.id === selected ? 'Close' : 'Manage'}
-              </button>
-            </div>
-            {selected === i.id && (
-              <section>
-                {!i.supply && <p>Price · {cash(i.price)}</p>}
-                {i.tracked && <Adjust key={i.revision} item={i} refresh={l.refresh} />}
-                <details>
-                  <summary>Edit item</summary>
-                  <Editor key={i.revision} item={i} refresh={l.refresh} close={() => select('')} />
-                </details>
-              </section>
-            )}
-          </div>
-        ))}
-      </section>
+            ))}
+          </section>
+        </>
+      )}
     </div>
   )
 }
@@ -298,5 +324,48 @@ function Adjust({ item, refresh }: { item: Product; refresh: Refresh }) {
         </button>
       </form>
     </details>
+  )
+}
+
+function SupplierEditor({
+  supplier,
+  refresh,
+}: {
+  supplier?: InventoryData['suppliers'][number]
+  refresh: Refresh
+}) {
+  const action = useAction()
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        const form = e.currentTarget,
+          data = new FormData(form)
+        void action.run(async () => {
+          await api('inventory', { command: 'supplier', ...supplier, ...Object.fromEntries(data) })
+          if (!supplier) form.reset()
+          await refresh()
+        }, 'Saved.')
+      }}
+    >
+      <div className="inv-fields">
+        <label>
+          Supplier name
+          <input name="name" defaultValue={supplier?.name} maxLength={80} required />
+        </label>
+        <label>
+          Contact details
+          <input name="contact" maxLength={160} defaultValue={supplier?.contact} required />
+        </label>
+      </div>
+      <label>
+        Order notes
+        <input name="notes" maxLength={400} defaultValue={supplier?.notes} />
+      </label>
+      {action.feedback}
+      <button className="btn small" disabled={action.busy}>
+        {supplier ? 'Save supplier' : 'Add supplier'}
+      </button>
+    </form>
   )
 }

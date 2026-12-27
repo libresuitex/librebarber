@@ -84,3 +84,10 @@ test('alert thresholds include the last unit', async () => {
   assert.equal(row.threshold, row.quantity)
   await assert.rejects(create('Invalid', { threshold: -1 }))
 })
+
+test('supplier names cannot collide', async () => {
+  const b = { command: 'supplier', name: 'Local', contact: '555-0100' }
+  const result = await run(b)
+  assert.equal(result.suppliers[0].contact, b.contact)
+  await assert.rejects(run({ ...b, name: 'LOCAL' }))
+})

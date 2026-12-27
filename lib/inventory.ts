@@ -67,6 +67,14 @@ where id=${v.id} and active and revision=${v.revision ?? -1} and supply=${v.supp
   check(saved, 'Item changed. Refresh stock before editing.', 409)
   await audit(t, uid, 'Inventory item saved', null, saved.id)
 }
+const supplierSchema = z.object({
+  name,
+  contact: z.string().trim().min(1).max(160),
+  notes: z.string().trim().max(400).default(''),
+  id: z.uuid().optional(),
+  revision: z.number().int().optional(),
+})
+export type Supplier = Required<z.infer<typeof supplierSchema>>
 export type InventoryData = Awaited<ReturnType<typeof inventory>>
 export async function inventory(uid: string | null, b: Input) {
   const run = async (t: Tx) => {
@@ -87,11 +95,26 @@ export async function inventory(uid: string | null, b: Input) {
         note: v.note,
         revision: v.revision,
       })
+    } else if (b.command === 'supplier') {
+      const v = supplierSchema.parse(b)
+      check(
+        !(
+          await t`select 1 from suppliers where lower(name)=lower(${v.name}) and id is distinct from ${v.id ?? null}::uuid`
+        ).length,
+        'Supplier already exists.',
+        409,
+      )
+      const [saved] = v.id
+        ? await t`update suppliers set name=${v.name},contact=${v.contact},notes=${v.notes},revision=revision+1 where id=${v.id} and revision=${v.revision ?? -1} returning id`
+        : await t`insert into suppliers(name,contact,notes) values(${v.name},${v.contact},${v.notes}) returning id`
+      check(saved, 'Supplier changed. Refresh inventory.', 409)
+      await audit(t, uid, 'Supplier saved', null, saved.id)
     } else if (b.command !== undefined) check(false, 'Unknown inventory action.', 422)
     const items = await t<
       Product[]
     >`select threshold,category,id,name,description,photo<>'' hasphoto,price,supply,tracked,quantity,unit,worth,revision from products where active order by lower(name)`
-    return { items, currency: shop.currency, zone: shop.zone }
+    const suppliers = await t<Supplier[]>`select * from suppliers order by lower(name)`
+    return { items, suppliers, currency: shop.currency, zone: shop.zone }
   }
   return b.command === undefined ? catalogSnapshot(run) : transaction(run)
 }
