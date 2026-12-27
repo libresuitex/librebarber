@@ -1,4 +1,5 @@
-import { addDay, dayOf, midnight } from './model'
+import { z } from 'zod'
+import { addDay, dayOf, midnight, weekday } from './model'
 import { check, db, daySchema, type Input, type Tx } from './db'
 import { profile } from './business'
 
@@ -16,8 +17,18 @@ export async function finance(uid: string | null, b: Input = {}) {
     const t = tx as unknown as Tx
     const shop = await financialOwner(t, uid)
     const day = daySchema.parse(b.day ?? dayOf(Date.now(), shop.zone))
-    const start = day,
-      end = addDay(day, 1)
+    const period = z.enum(['day', 'week', 'month']).parse(b.period ?? 'day')
+    const start =
+      period === 'month'
+        ? day.slice(0, 7) + '-01'
+        : period === 'week'
+          ? addDay(day, -((weekday(day) + 6) % 7))
+          : day
+    const end =
+      period === 'month'
+        ? addDay(start, 32).slice(0, 7) + '-01'
+        : addDay(start, period === 'week' ? 7 : 1)
+
     const from = new Date(midnight(start, shop.zone)).toISOString(),
       to = new Date(midnight(end, shop.zone)).toISOString()
     const visits = await t<
@@ -41,8 +52,16 @@ where b.starts_at>=${from} and b.starts_at<${to} and b.state in ('confirmed','ca
     const done = visits.filter((v) => v.state === 'confirmed' && v.attendance === 'completed')
     const sales = done.reduce((sum, v) => sum + v.price, 0)
     const deposits = done.reduce((sum, v) => sum + v.credit, 0)
+    const daily = new Map<string, number>()
+    for (const v of done) {
+      const key = dayOf(v.starts_at, shop.zone)
+      daily.set(key, (daily.get(key) ?? 0) + v.price)
+    }
+    const days = []
+    for (let d = start; d < end; d = addDay(d, 1)) days.push({ day: d, sales: daily.get(d) ?? 0 })
     return {
       start,
+      days,
       end: addDay(end, -1),
       sales,
       deposits,

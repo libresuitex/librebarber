@@ -5,7 +5,8 @@ import { money } from '@/lib/model'
 import { useLoad, LoadState } from './ui'
 export default function Finance({ today }: { today: string }) {
   const [day, setDay] = useState(today)
-  const l = useLoad<Report>('finance', { day })
+  const [period, setPeriod] = useState('day')
+  const l = useLoad<Report>('finance', { day, period })
   return (
     <div className="reports">
       <header className="tools">
@@ -14,6 +15,14 @@ export default function Finance({ today }: { today: string }) {
           <h1>Reports</h1>
         </div>
         <div className="tools">
+          <label>
+            Period
+            <select value={period} onChange={(e) => setPeriod(e.target.value)}>
+              <option value="day">Day</option>
+              <option value="week">Week · Mon–Sun</option>
+              <option value="month">Month</option>
+            </select>
+          </label>
           <label>
             Report date
             <input
@@ -29,7 +38,7 @@ export default function Finance({ today }: { today: string }) {
           </button>
         </div>
       </header>
-      {l.data ? <Summary key={day} r={l.data} /> : <LoadState {...l} />}
+      {l.data ? <Summary key={day + period} r={l.data} /> : <LoadState {...l} />}
     </div>
   )
 }
@@ -38,7 +47,9 @@ function Summary({ r }: { r: Report }) {
   return (
     <>
       <p>
-        {r.start} · {r.zone} · Completed cuts by appointment date. Sales include deposits.
+        {r.start}
+        {r.start !== r.end ? ' to ' + r.end : ''} · {r.zone} · Completed cuts by appointment date. Sales
+        include deposits.
       </p>
       <section className="figures">
         <div>
@@ -58,7 +69,19 @@ function Summary({ r }: { r: Report }) {
           <strong>{cash(r.deposits)}</strong>
         </div>
       </section>
-      <div className="tiles"></div>
+      <div className="tiles">
+        {r.days.length > 1 && (
+          <section className="panel">
+            <h2>Sales by day</h2>
+            {r.days.map((d) => (
+              <div className="metric" key={d.day}>
+                <span>{d.day}</span>
+                <b>{cash(d.sales)}</b>
+              </div>
+            ))}
+          </section>
+        )}
+      </div>
     </>
   )
 }
