@@ -1,5 +1,6 @@
 'use client'
 
+import { useDeskLock } from './desk-lock'
 import Link, { useLinkStatus } from 'next/link'
 import { shopInstant, zoneLabel } from '@/lib/business'
 import { useEffect, useState, useRef } from 'react'
@@ -102,7 +103,7 @@ export function Staff({ section }: { section: Section }) {
       section === 'settings',
     )
   const d = l.data,
-    a = useAction()
+    desk = useDeskLock(!!d)
   const stale = useScheduleSync(d?.cursor, l.refresh)
   const nav = (Object.keys(navigation) as Section[]).filter(
     (key) =>
@@ -124,6 +125,7 @@ export function Staff({ section }: { section: Section }) {
     window.addEventListener('keydown', close)
     return () => window.removeEventListener('keydown', close)
   }, [menuOpen])
+  if (desk.screen) return desk.screen
   return (
     <div className="staff-shell">
       <header className={'staffhead ' + (menuOpen ? 'menu-open' : '')}>
@@ -154,14 +156,10 @@ export function Staff({ section }: { section: Section }) {
             )}
             {d ? (
               <button
-                onClick={() =>
-                  a.run(async () => {
-                    await api('logout')
-                    location.replace(location.origin + '/staff/login')
-                  })
-                }
+                title="Sign out to switch accounts. Staff screens lock after 10 minutes of inactivity."
+                onClick={() => void desk.lock()}
               >
-                Sign out
+                Sign out{' '}
               </button>
             ) : (
               <a href="/staff/login">Staff sign-in</a>
@@ -188,7 +186,7 @@ export function Staff({ section }: { section: Section }) {
             a change.
           </div>
         )}
-        {a.feedback}
+
         {!d ? (
           <div className="narrow stack">
             <LoadState {...l} />

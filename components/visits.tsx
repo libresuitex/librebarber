@@ -1,4 +1,5 @@
 'use client'
+import { startDesk } from './desk-lock'
 import dynamic from 'next/dynamic'
 
 import { PushSettings } from './push-settings'
@@ -715,9 +716,10 @@ export function Account({
                   a.say(result.message)
                   return
                 }
-                if (staff)
+                if (staff) {
+                  startDesk()
                   transition(() => router.replace(result.setup ? '/staff/setup' : '/staff/calendar'))
-                else {
+                } else {
                   pwd('')
                   modeSet('login')
                   await l.refresh()

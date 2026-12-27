@@ -3,10 +3,13 @@ import { useEffect, useState, useRef } from 'react'
 import Link from 'next/link'
 import type { Dashboard } from '@/lib/model'
 import { useLoad, LoadState, Feedback } from '../ui'
+import { useDeskLock } from '../desk-lock'
 import { stages } from './stages'
 
 export function SetupJourney() {
   const l = useLoad<Dashboard>('admin', { section: 'setup' }, 0, true, true)
+  const desk = useDeskLock(!!l.data)
+  if (desk.screen) return desk.screen
   return (
     <main id="main" className="journey">
       {l.data?.role === 'owner' ? (
