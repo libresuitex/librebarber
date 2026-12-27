@@ -146,6 +146,14 @@ export async function inventory(uid: string | null, b: Input) {
         for (const x of order.lines)
           await move(t, uid, x.id, { kind: 'purchase', delta: x.qty, cost: x.total, purchase: id })
       await audit(t, uid, 'Purchase order ' + status, null, id)
+    } else if (b.command === 'loss') {
+      const v = adjustment
+        .extend({
+          kind: z.enum(['damaged', 'expired', 'missing']),
+          note: z.string().trim().min(1).max(180),
+        })
+        .parse(b)
+      await move(t, uid, v.id, { kind: v.kind, delta: -v.qty, revision: v.revision, note: v.note })
     } else if (b.command !== undefined) check(false, 'Unknown inventory action.', 422)
     const items = await t<
       Product[]

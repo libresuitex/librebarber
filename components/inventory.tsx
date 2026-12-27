@@ -286,17 +286,19 @@ function Editor({ item, refresh, close }: { item?: Product; refresh: Refresh; cl
 }
 
 function Adjust({ item, refresh }: { item: Product; refresh: Refresh }) {
+  const [kind, setKind] = useState('receive')
   const a = useAction()
   return (
     <details>
-      <summary>Receive stock</summary>
+      <summary>Receive stock or record a loss</summary>
       <form
         onSubmit={(e) => {
           e.preventDefault()
           const data = new FormData(e.currentTarget)
           void a.run(async () => {
             await api('inventory', {
-              command: 'receive',
+              command: kind === 'receive' ? 'receive' : 'loss',
+              kind,
               id: item.id,
               revision: item.revision,
               qty: Number(data.get('qty')),
@@ -307,22 +309,33 @@ function Adjust({ item, refresh }: { item: Product; refresh: Refresh }) {
           })
         }}
       >
+        <label>
+          Movement
+          <select value={kind} onChange={(e) => setKind(e.target.value)}>
+            <option value="receive">Receive stock</option>
+            <option value="damaged">Damaged</option>
+            <option value="expired">Expired</option>
+            <option value="missing">Missing</option>
+          </select>
+        </label>
         <div className="inv-fields">
           <label>
             Quantity ({item.unit})<input type="number" min="1" required name="qty" />
           </label>
-          <label>
-            Total cost for this batch
-            <input type="number" min="0" step="0.01" required name="total" />
-          </label>
+          {kind === 'receive' && (
+            <label>
+              Total cost for this batch
+              <input type="number" min="0" step="0.01" required name="total" />
+            </label>
+          )}
         </div>
         <label>
           Note
-          <input name="note" maxLength={180} />
+          <input name="note" required={kind !== 'receive'} maxLength={180} />
         </label>
         {a.feedback}
         <button disabled={a.busy} className="btn small">
-          Add stock
+          {kind === 'receive' ? 'Add stock' : 'Record loss'}
         </button>
       </form>
     </details>

@@ -119,3 +119,12 @@ test('movement history isolates private actor and cost information', async () =>
   assert.equal(rows.length, 1)
   assert.equal(+rows[0].cost, 4567)
 })
+
+test('loss removes weighted value without negative quantities', async () => {
+  const item = await create('Blades')
+  await receive(item, 3, 100)
+  const loss = { command: 'loss', kind: 'expired', id: item.id, revision: 1, note: 'Past date' }
+  await assert.rejects(run({ ...loss, qty: 4 }))
+  await run({ ...loss, qty: 2 })
+  assert.equal(+(await stock(item.id)).worth, 33)
+})
