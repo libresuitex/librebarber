@@ -1,11 +1,10 @@
 'use client'
 import Image from 'next/image'
-import { api, useAction } from './ui'
+import { api, useAction, useLoad, LoadState } from './ui'
 import { money, dateLabel } from '@/lib/model'
-import type { Client, Details } from '@/lib/customers'
+import type { Client, Details, Directory } from '@/lib/customers'
 import { useState } from 'react'
-import type { Directory } from '@/lib/customers'
-import { useLoad, LoadState } from './ui'
+
 export default function Customers() {
   const [q, search] = useState(''),
     [inactive, filter] = useState(false),
@@ -127,13 +126,7 @@ function Contact({ c, refresh }: { c: Client; refresh: () => Promise<void> }) {
         </label>
         <label>
           Mobile number
-          <input
-            required
-            name="phone"
-            pattern="09[0-9]{9}"
-            placeholder="09XXXXXXXXX"
-            defaultValue={c.phone}
-          />
+          <input required name="phone" type="tel" placeholder="+639XXXXXXXXX" defaultValue={c.phone} />
         </label>
         <label>
           Contact preference
@@ -592,6 +585,9 @@ function Wallet({ d, refresh }: { d: Details; refresh: Refresh }) {
   return (
     <section className="panel stack">
       <h3>Rewards</h3>
+      {w && (w.points < 0 || w.stamps < 0) && (
+        <p>A corrected payment reversed credit you spent. Future visits restore the balance.</p>
+      )}
       {d.tier && (
         <strong>
           {d.tier} · {w?.visits} member visits

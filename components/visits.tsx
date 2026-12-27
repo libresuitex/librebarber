@@ -1,5 +1,6 @@
 'use client'
-import { PassportPanel } from './customers'
+import dynamic from 'next/dynamic'
+
 import { PushSettings } from './push-settings'
 import { zoneLabel } from '@/lib/business'
 import { hasDirections } from '@/lib/model'
@@ -28,6 +29,7 @@ import { WaitlistEntries } from './waitlist'
 import { PaymentGuide } from './payment-guide'
 import { api, Copy, Dialog, Feedback, LoadState, Shell, useAction, useLoad, message } from './ui'
 export type Mine = { visits: Visit[]; guestId?: string; privateToken?: string; now: number }
+const PassportPanel = dynamic(() => import('./customers').then((m) => m.PassportPanel))
 export function Bookings() {
   const [ready, start] = useState(false),
     [error, fail] = useState(''),

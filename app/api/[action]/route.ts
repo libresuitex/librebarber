@@ -1,7 +1,4 @@
-import { configureClub } from '@/lib/customers'
-import { cutPhoto } from '@/lib/customers'
-import { details } from '@/lib/customers'
-import { directory } from '@/lib/customers'
+import { directory, configureClub, cutPhoto, details } from '@/lib/customers'
 import { stockReport, inventory, inventoryPhoto, movements } from '@/lib/inventory'
 import { pos } from '@/lib/pos'
 import { finance, recordFinance } from '@/lib/finance'

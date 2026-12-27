@@ -1,4 +1,4 @@
-import { dayOf, addDay } from './model'
+import { dayOf, addDay, normalizePhone } from './model'
 import { profile as business } from './business'
 import { program, settings, wallets } from './rewards'
 import sharp from 'sharp'
@@ -15,9 +15,17 @@ export type Client = {
   last: string | null
 }
 export type Directory = Awaited<ReturnType<typeof directory>>
+async function ready(t: Tx) {
+  check(
+    (await t`select to_regclass('uc.club_settings') installed`)[0].installed,
+    'Customer tools need the database update. Ask the shop owner to apply pending migrations.',
+    503,
+  )
+}
 export async function directory(uid: string | null, b: Input) {
   return catalogSnapshot(async (t) => {
     const shop = await financialOwner(t, uid)
+    await ready(t)
     const q = z
       .string()
       .trim()
@@ -36,7 +44,7 @@ export async function directory(uid: string | null, b: Input) {
       Client[]
     >`with history as (select c.id,c.name,c.phone,c.preference,count(b.id)::int as count,max(b.starts_at) as last from customers c
 left join bookings b on b.customer=c.id and b.attendance='completed' and b.state='confirmed'
-where position(lower(${q}) in lower(c.name))>0 or position(${q} in c.phone)>0
+where position(lower(${q}) in lower(c.name))>0 or position(${q} in c.phone)>0 or c.phone=${normalizePhone(q) || '!'}
 group by c.id), results as (select h.*, (${days}>0 and h.count>=2 and h.last<now()-${days}*interval '1 day' and not exists(select from bookings x where x.customer=h.id and x.starts_at>now() and x.state in ('request','hold','review','confirmed'))) inactive from history h)
 select * from results where not ${inactive} or inactive order by last desc nulls last,id limit 31 offset ${page * 30}`
     const [stats] = await t<
@@ -72,7 +80,7 @@ async function subject(t: Tx, uid: string | null, b: Input) {
   }
   if (b.visit) {
     const [assigned] =
-      await t`select b.customer from bookings b join staff s on s.id=b.barber where b.id=${z.uuid().parse(b.visit)} and s.active and s.id=${uid} and b.state='confirmed' and b.attendance<>'completed' and b.customer is not null`
+      await t`select b.customer from bookings b join staff s on s.id=b.barber where b.id=${z.uuid().parse(b.visit)} and s.active and s.id=${uid} and b.state='confirmed' and b.attendance<>'completed' and b.starts_at<now()+interval '24 hours' and b.ends_at>now()-interval '24 hours' and b.customer is not null`
     check(assigned)
     return { id: assigned.customer as string, viewer: 'barber' as const }
   }
@@ -99,16 +107,14 @@ export type Details = Awaited<ReturnType<typeof details>>
 export async function details(uid: string | null, b: Input) {
   const run = async (t: Tx) => {
     const { id, viewer } = await subject(t, uid, b)
+    await ready(t)
     const [profile] = await t<Client[]>`select id,name,phone,preference from customers where id=${id}`
     if (b.command === 'contact') {
       check(viewer === 'owner' && profile)
       const v = z
         .object({
           name: z.string().trim().min(1).max(80),
-          phone: z
-            .string()
-            .trim()
-            .regex(/^09[0-9]{9}$/),
+          phone: z.string().trim().max(32).transform(normalizePhone).refine(Boolean),
           preference: z.enum(['Phone', 'Facebook']),
         })
         .parse(b)

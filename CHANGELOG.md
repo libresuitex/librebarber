@@ -6,6 +6,12 @@
 
 These changes are on `main`. The project has no published release yet. Use a commit SHA to identify the code you tested.
 
+### Customers and rewards · Phase 9
+
+- Added an owner directory, visit history, contact editing, inactive filters and customer insights.
+- Added private haircut passports, photo consent, assigned barber notes, in-account rebooking suggestions and private feedback.
+- Added optional points, stamp cards, membership tiers, birthday discounts and referrals. Checkout rechecks rewards and reverses them on corrections. See [setup and upgrade steps](docs/customers.md).
+
 ### Inventory · Phase 8
 
 - Added optional stock counts, product photos, categories, low-stock alerts, supplier orders and usage rules per service.

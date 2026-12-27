@@ -1,5 +1,5 @@
 'use client'
-import { PassportPanel } from './customers'
+
 import Link, { useLinkStatus } from 'next/link'
 import { shopInstant, zoneLabel } from '@/lib/business'
 import { useEffect, useState, useRef } from 'react'
@@ -30,6 +30,7 @@ const VisualCalendar = dynamic(
   () => import('./visual-calendar').then((module) => module.VisualCalendar),
   { loading: Loading },
 )
+const PassportPanel = dynamic(() => import('./customers').then((m) => m.PassportPanel))
 const Customers = dynamic(() => import('./customers'), { loading: Loading })
 const Inventory = dynamic(() => import('./inventory'), { loading: Loading })
 const Pos = dynamic(() => import('./pos'), { loading: Loading })
@@ -762,9 +763,11 @@ function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
       {v.state === 'confirmed' && (
         <>
           {v.linked && <ServiceHistory id={v.id} />}
-          {v.linked && v.state === 'confirmed' && v.attendance !== 'completed' && v.barber === d.uid && (
-            <PassportPanel visit={v.id} />
-          )}
+          {v.linked &&
+            v.state === 'confirmed' &&
+            v.attendance !== 'completed' &&
+            Math.abs(Date.parse(v.starts_at) - d.now) < 86400000 &&
+            v.barber === d.uid && <PassportPanel visit={v.id} />}
           {lateMinutes(v.starts_at, v.attendance, d.now) > 0 && (
             <p className="alert">
               Arrival is {lateMinutes(v.starts_at, v.attendance, d.now)} minutes late. Check with the

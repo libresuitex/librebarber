@@ -205,3 +205,60 @@ test('owner insights include all linked customers regardless of filter', async (
   assert.equal(stats.paid, (await details(client, {})).spent + (await details(other, {})).spent)
   assert.ok(stats.repeat >= 3)
 })
+
+test('concurrent rewards cannot spend the same points twice, and void restores credit', async () => {
+  const balance = (await details(other, {})).wallet!.points
+  assert.ok(balance > 0)
+  await rules({ threshold: balance })
+  const a = await cut(other, 14),
+    b = await cut(other, 15)
+  const redeem = { perk: 'points', due: 7000 }
+  const attempts = await Promise.allSettled([pay(a, redeem), pay(b, redeem)])
+  const success = attempts.filter((x) => x.status === 'fulfilled')
+  assert.equal(success.length, 1)
+  assert.equal((await details(other, {})).wallet!.points, 0)
+  await correct(success[0].value.sale!.id, 'void')
+  assert.equal((await details(other, {})).wallet!.points, balance)
+})
+test('reject unauthorized edits, discount stacking and invalid consent', async () => {
+  const { configureClub } = await import('../lib/customers')
+  await assert.rejects(
+    configureClub(other, { revision: (await directory(owner, {})).revision, rules: {} }),
+  )
+  await assert.rejects(details(null, {}))
+  await assert.rejects(details(owner, { client, command: 'join', joined: false }))
+  await assert.rejects(details(other, { command: 'note', body: 'private' }))
+  await assert.rejects(pay(await cut(other, 16), { perk: 'points', discount: 5000, due: 7000 }))
+  await details(owner, {
+    client,
+    command: 'contact',
+    name: 'Casey',
+    phone: '+14155550123',
+    preference: 'Phone',
+  })
+  assert.equal((await directory(owner, { q: '14155550123' })).rows[0].id, client)
+})
+
+test('runtime cannot rewrite reward history and every customer table uses RLS', async () => {
+  await db.begin(async (t) => {
+    await t`set local role urban_runtime`
+    const [tables] =
+      await t`select count(*)::int as protected from pg_class where relnamespace='uc'::regnamespace and relname in ('club_settings','members','reward_events','passports','client_notes','visit_feedback') and relrowsecurity`
+    assert.equal(tables.protected, 6)
+    assert.ok((await t`select sale from uc.reward_events limit 1`).length)
+  })
+  await assert.rejects(
+    db.begin(async (t) => {
+      await t`set local role urban_runtime`
+      await t`update uc.reward_events set points=1000 where false`
+    }),
+    { code: '42501' },
+  )
+  await assert.rejects(
+    db.begin(async (t) => {
+      await t`set local role urban_runtime`
+      await t`delete from uc.reward_events where false`
+    }),
+    { code: '42501' },
+  )
+})

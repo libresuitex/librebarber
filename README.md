@@ -59,6 +59,7 @@ Staff [verify the deposit](docs/media/review.webp) before Alex gets a receipt. A
 
 ### What’s new
 
+- **[Customers and rewards](docs/customers.md)** · Save a favorite cut, share a photo with your barber and rebook. Owners can enable points, stamp cards, tiers, birthday discounts and referrals.
 - **[Inventory](docs/inventory.md)** · Track retail stock and service supplies, receive orders and scan products at checkout. Owners can review low stock, purchase costs and gross profit. Tracking is optional.
 - **[Checkout](docs/checkout.md)** · Open a shift, select a completed cut or sell a product, then record cash or verified GCash. Print an itemized receipt and compare your drawer with the day’s sales.
 - **Close the day** · Sign in as owner and open **Reports**. Pick the appointment date, record how each balance was paid, then compare cash and GCash totals with your counts. Switch to week or month for trends and download a PDF or Excel workbook.
