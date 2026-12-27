@@ -1,3 +1,4 @@
+import { waitForecast } from '@/lib/wait-forecast'
 import { clock, dateLabel, minute, type Dashboard, type FloorVisit } from '@/lib/model'
 import { useState } from 'react'
 import { api, useAction } from './ui'
@@ -40,34 +41,18 @@ export function ShopFloor({
       (a, b) => Date.parse(a.checked_in_at || a.starts_at) - Date.parse(b.checked_in_at || b.starts_at),
     )
   const walkIns = waiting.filter((v) => v.source === 'walk-in')
-  const positions = new Map<string, number>()
-  const counts = new Map<string, number>()
-  const chairFreeAt = new Map<number, number>()
   const estimatedDuration = (v: FloorVisit) =>
     d.durationEstimates?.find(
       (estimate) =>
         estimate.service === v.service && estimate.barber === v.barber && estimate.visits >= 3,
     )?.actual_minutes ?? v.duration
-  const barberFreeAt = new Map<string, number>()
-  for (const v of service) {
-    if (!v.barber) continue
-    const started = Date.parse(v.service_started_at || v.starts_at)
-    const free = Math.max(d.now, started + (estimatedDuration(v) + v.cleanup) * minute)
-    barberFreeAt.set(v.barber, Math.max(free, barberFreeAt.get(v.barber) ?? 0))
-    chairFreeAt.set(v.chair, Math.max(free, chairFreeAt.get(v.chair) ?? 0))
-  }
-  const estimatedWait = new Map<string, number>()
-  for (const v of waiting) {
-    if (!v.barber) continue
-    const position = (counts.get(v.barber) ?? 0) + 1
-    counts.set(v.barber, position)
-    positions.set(v.id, position)
-    const available = Math.max(d.now, barberFreeAt.get(v.barber) ?? 0, chairFreeAt.get(v.chair) ?? 0)
-    estimatedWait.set(v.id, Math.ceil((available - d.now) / minute))
-    const end = available + (estimatedDuration(v) + v.cleanup) * minute
-    barberFreeAt.set(v.barber, end)
-    chairFreeAt.set(v.chair, end)
-  }
+  const { positions, estimatedWait } = waitForecast(
+    d.now,
+    service,
+    waiting,
+    d.periods,
+    estimatedDuration,
+  )
   const next = visits
     .filter((v) => v.attendance === 'scheduled' && Date.parse(v.starts_at) >= d.now)
     .slice(0, 3)
@@ -94,7 +79,8 @@ export function ShopFloor({
                   {positions.get(v.id) === 1
                     ? 'Next for ' + v.assigned
                     : 'In line · #' + positions.get(v.id)}{' '}
-                  · ~{estimatedWait.get(v.id)} min
+                  · ~{estimatedWait.get(v.id)} min · around{' '}
+                  {clock(d.now + (estimatedWait.get(v.id) ?? 0) * minute)}
                 </span>
               )}
               {v.attendance === 'in-service' && (
