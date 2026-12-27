@@ -1,4 +1,5 @@
 'use client'
+import { useWords } from '@/components/words'
 
 import { CalendarBlank } from '@phosphor-icons/react/dist/ssr/CalendarBlank'
 import { Tray } from '@phosphor-icons/react/dist/ssr/Tray'
@@ -102,8 +103,10 @@ const navigation = {
   settings: 'Settings',
 }
 function StaffLinkLabel({ label }: { label: string }) {
+  const words = useWords()
+
   const { pending } = useLinkStatus()
-  return <span aria-live="polite">{pending ? 'Opening…' : label}</span>
+  return <span aria-live="polite">{pending ? words('Opening…') : words(label)}</span>
 }
 function useCompactStaff() {
   const [compact, setCompact] = useState(false)
@@ -120,6 +123,8 @@ function selectedVisit() {
   return typeof window === 'undefined' ? '' : new URLSearchParams(location.search).get('visit') || ''
 }
 export function Staff({ section }: { section: Section }) {
+  const words = useWords()
+
   const [date, setDate] = useState(() => {
       if (section !== 'calendar' || typeof window === 'undefined') return ''
       const day = new URLSearchParams(location.search).get('day') || ''
@@ -179,7 +184,7 @@ export function Staff({ section }: { section: Section }) {
                 ...(d.role !== 'barber'
                   ? [{ label: 'Add a walk-in', href: '/staff/calendar?visit=walk' }]
                   : []),
-                ...nav.map((key) => ({ label: navigation[key], href: '/staff/' + key })),
+                ...nav.map((key) => ({ label: words(navigation[key]), href: '/staff/' + key })),
               ]}
             />
           )}
@@ -190,7 +195,7 @@ export function Staff({ section }: { section: Section }) {
               aria-controls="staff-navigation"
               onClick={() => setMenuOpen(!menuOpen)}
             >
-              {menuOpen ? 'Close menu' : 'Staff menu'}
+              {menuOpen ? words('Close menu') : words('Staff menu')}
             </button>
           )}
           {d && (
@@ -200,7 +205,7 @@ export function Staff({ section }: { section: Section }) {
                 return (
                   items.length > 0 && (
                     <div key={group.name} className="nav-group">
-                      <span className="caption-3">{group.name}</span>
+                      <span className="caption-3">{words(group.name)}</span>
                       {items.map((k) => {
                         const Icon = navIcons[k]
                         return (
@@ -223,17 +228,23 @@ export function Staff({ section }: { section: Section }) {
           <div className="staff-account flex gap-4 items-center">
             <Appearance />
             {d && (
-              <span>{d.role === 'lead' ? 'Shift lead' : d.role === 'owner' ? 'Owner' : 'Barber'}</span>
+              <span>
+                {d.role === 'lead'
+                  ? words('Shift lead')
+                  : d.role === 'owner'
+                    ? words('Owner')
+                    : words('Barber')}
+              </span>
             )}
             {d ? (
               <button
                 title="Sign out to switch accounts. Staff screens lock after 10 minutes of inactivity."
                 onClick={() => void desk.lock()}
               >
-                Sign out{' '}
+                {words('Sign out')}{' '}
               </button>
             ) : (
-              <a href="/staff/login">Staff sign-in</a>
+              <a href="/staff/login">{words('Staff sign-in')}</a>
             )}
           </div>
         </div>
@@ -257,15 +268,16 @@ export function Staff({ section }: { section: Section }) {
             })}
           <button onClick={() => void l.refresh()}>
             <ArrowsClockwise size={20} aria-hidden />
-            Refresh
+            {words('Refresh')}
           </button>
         </nav>
       )}
       <main id="main" className="staffbody">
         {stale && (
           <div className="alert" role="status">
-            Schedule updates interrupted. We’ll refresh when connected. Check the visit before repeating
-            a change.
+            {words(
+              'Schedule updates interrupted. We’ll refresh when connected. Check the visit before repeating a change.',
+            )}
           </div>
         )}
 
@@ -274,7 +286,7 @@ export function Staff({ section }: { section: Section }) {
             <LoadState {...l} />
             {l.error && (
               <a className="btn" href="/staff/login">
-                Staff sign-in
+                {words('Staff sign-in')}
               </a>
             )}
           </div>
@@ -310,6 +322,8 @@ export function Staff({ section }: { section: Section }) {
   )
 }
 function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s: string) => void }) {
+  const words = useWords()
+
   const [filter, setFilter] = useState(''),
     [focus, select] = useState(selectedVisit),
     [noShowsOnly, showNoShows] = useState(false),
@@ -336,32 +350,36 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
     ) : chosen ? (
       <VisitPanel key={chosen.id} v={chosen} d={d} refresh={refresh} />
     ) : (
-      <p>This visit is no longer available.</p>
+      <p>{words('This visit is no longer available.')}</p>
     )
   const heading = (
     <div className="row flex-wrap calendar-heading">
       <div>
         <span className="caption-3">
-          {day === d.today ? 'Today' : 'Schedule'} · {d.shop.profile.name}
+          {day === d.today ? words('Today') : 'Schedule'} · {d.shop.profile.name}
         </span>
         <h1>{dateLabel(day)}</h1>
         <p>
-          {clock(d.now)}　·　{zoneLabel()} time
+          {clock(d.now)}　·　{zoneLabel()} {words('time')}
         </p>
       </div>
       <div className="flex items-center gap-2 flex-wrap">
         <button className="btn secondary small" onClick={() => setDay(d.today)}>
-          Today
+          {words('Today')}
         </button>
-        <button aria-label="Previous day" className="icon" onClick={() => setDay(addDay(day, -1))}>
+        <button
+          aria-label={words('Previous day')}
+          className="icon"
+          onClick={() => setDay(addDay(day, -1))}
+        >
           <ArrowLeft size={20} />
         </button>
-        <button aria-label="Next day" className="icon" onClick={() => setDay(addDay(day, 1))}>
+        <button aria-label={words('Next day')} className="icon" onClick={() => setDay(addDay(day, 1))}>
           <Arrow />
         </button>
         <input
           className="fit"
-          aria-label="Schedule date"
+          aria-label={words('Schedule date')}
           type="date"
           value={day}
           onChange={(e) => e.target.value && setDay(e.target.value)}
@@ -383,10 +401,12 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
         {stateName(v)}
       </span>
       {v.state === 'confirmed' && lateMinutes(v.starts_at, v.attendance, d.now) > 0 && (
-        <strong className="danger">{lateMinutes(v.starts_at, v.attendance, d.now)} min late</strong>
+        <strong className="danger">
+          {lateMinutes(v.starts_at, v.attendance, d.now)} {words('min late')}
+        </strong>
       )}
       {v.attendance === 'in-service' && Date.parse(v.ends_at) < d.now && (
-        <strong className="danger">Overrun</strong>
+        <strong className="danger">{words('Overrun')}</strong>
       )}
     </button>
   )
@@ -402,7 +422,8 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
         />
         {d.paused && (
           <p className="alert" role="status">
-            Closed for new bookings on {dateLabel(day)}. Review existing visits.
+            {words('Closed for new bookings on')} {dateLabel(day)}
+            {words('. Review existing visits.')}
           </p>
         )}
         {day === d.today && d.notices && (
@@ -416,15 +437,15 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
         )}
         <section className="agenda-card panel stack" id="agenda">
           <div className="row flex-wrap">
-            <h3>Daily agenda</h3>
+            <h3>{words('Daily agenda')}</h3>
             <button className="btn small" onClick={() => open('walk')}>
-              Add a walk-in
+              {words('Add a walk-in')}
             </button>
           </div>
           <div className="row">
             {!barber && (
               <select
-                aria-label="Filter by barber"
+                aria-label={words('Filter by barber')}
                 className="fit"
                 value={filter}
                 onChange={(e) => {
@@ -432,7 +453,7 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
                   select('')
                 }}
               >
-                <option value="">All barbers</option>
+                <option value="">{words('All barbers')}</option>
                 {team.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.name}
@@ -461,19 +482,19 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
                   showNoShows(false)
                 }}
               >
-                {columns ? 'Agenda view' : 'Visual calendar'}
+                {columns ? words('Agenda view') : words('Visual calendar')}
               </button>
             )}
           </div>
           <div className="agenda-summary" aria-label="Agenda summary">
             <span>
-              <b>{visits.length}</b> visits
+              <b>{visits.length}</b> {words('visits')}
             </span>
             <span>
-              <b>{visits.filter((v) => v.attendance === 'in-service').length}</b> in service
+              <b>{visits.filter((v) => v.attendance === 'in-service').length}</b> {words('in service')}
             </span>
             <span>
-              <b>{visits.filter((v) => v.attendance === 'scheduled').length}</b> scheduled
+              <b>{visits.filter((v) => v.attendance === 'scheduled').length}</b> {words('scheduled')}
             </span>
           </div>
           <DailyOperations visits={scoped} owner={d.role === 'owner'} />
@@ -496,18 +517,18 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
               </p>
               {noShowsOnly ? (
                 <button className="link self-start" onClick={() => showNoShows(false)}>
-                  Return to daily agenda
+                  {words('Return to daily agenda')}
                 </button>
               ) : (
                 day !== d.today && (
                   <button className="link self-start" onClick={() => setDay(d.today)}>
-                    Back to today
+                    {words('Back to today')}
                   </button>
                 )
               )}
               {filter && (
                 <button className="link self-start" onClick={() => setFilter('')}>
-                  Show all barbers
+                  {words('Show all barbers')}
                 </button>
               )}
             </Empty>
@@ -531,7 +552,7 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
             />
           ) : (
             d.shop.online_paused && (
-              <p role="status">Online bookings paused. Walk-ins still available.</p>
+              <p role="status">{words('Online bookings paused. Walk-ins still available.')}</p>
             )
           )}
           {d.role === 'owner' && day >= d.today && day <= addDay(d.today, 60) && (
@@ -570,8 +591,8 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
         ) : (
           <aside className="stack">
             <div className="row">
-              <h2>{focus === 'walk' ? 'Add a walk-in' : 'Visit details'}</h2>
-              <button className="icon" aria-label="Close panel" onClick={() => select('')}>
+              <h2>{focus === 'walk' ? words('Add a walk-in') : words('Visit details')}</h2>
+              <button className="icon" aria-label={words('Close panel')} onClick={() => select('')}>
                 <X size={22} />
               </button>
             </div>
@@ -582,6 +603,8 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
   )
 }
 function Walk({ d, day, refresh }: Props & { day: string }) {
+  const words = useWords()
+
   const services =
     d.role === 'barber'
       ? d.services.filter((s) => d.team.find((m) => m.id === d.uid)?.skills.includes(s.id))
@@ -604,7 +627,9 @@ function Walk({ d, day, refresh }: Props & { day: string }) {
   if (!s)
     return (
       <p className="info">
-        No walk-in services are available. Ask the owner to check services and barber assignments.
+        {words(
+          'No walk-in services are available. Ask the owner to check services and barber assignments.',
+        )}
       </p>
     )
   return (
@@ -644,11 +669,11 @@ function Walk({ d, day, refresh }: Props & { day: string }) {
             })
           }}
         >
-          Find imported name by phone
+          {words('Find imported name by phone')}
         </button>
       )}
       <label>
-        {s?.chair === 'kids' ? 'Guardian name' : 'First name or nickname'}
+        {s?.chair === 'kids' ? 'Guardian name' : words('First name or nickname')}
         <input required name="name" maxLength={80} />
       </label>
       {source === 'walk-in' && s.chair === 'adult' && (
@@ -662,15 +687,15 @@ function Walk({ d, day, refresh }: Props & { day: string }) {
             field.select()
           }}
         >
-          Use a ticket number instead of a name
+          {words('Use a ticket number instead of a name')}
         </button>
       )}
       <label>
-        Phone (optional)
+        {words('Phone (optional)')}
         <input type="tel" name="phone" />
       </label>
       <label>
-        Source
+        {words('Source')}
         <select
           name="source"
           value={source}
@@ -681,18 +706,18 @@ function Walk({ d, day, refresh }: Props & { day: string }) {
           }}
         >
           <option value="walk-in">Walk-in</option>
-          <option value="phone">Phone</option>
+          <option value="phone">{words('Phone')}</option>
           <option value="facebook">Facebook</option>
         </select>
       </label>
       {source === 'walk-in' && day === d.today && (
         <label className="check">
           <input type="checkbox" checked={arrived} onChange={(e) => setArrived(e.target.checked)} />
-          Customer has arrived
+          {words('Customer has arrived')}
         </label>
       )}
       <label>
-        Haircut
+        {words('Haircut')}
         <select
           value={service}
           onChange={(e) => {
@@ -711,7 +736,7 @@ function Walk({ d, day, refresh }: Props & { day: string }) {
         </select>
       </label>
       <label>
-        Barber
+        {words('Barber')}
         <select
           disabled={d.role === 'barber'}
           value={barber}
@@ -720,7 +745,7 @@ function Walk({ d, day, refresh }: Props & { day: string }) {
             pick('')
           }}
         >
-          {d.role !== 'barber' && <option value="">Any available barber</option>}
+          {d.role !== 'barber' && <option value="">{words('Any available barber')}</option>}
           {d.team
             .filter((m) => m.skills.includes(service))
             .map((m) => (
@@ -735,7 +760,7 @@ function Walk({ d, day, refresh }: Props & { day: string }) {
       ) : start && s ? (
         <>
           <label>
-            Earliest available time
+            {words('Earliest available time')}
             <select value={start} onChange={(e) => pick(e.target.value)}>
               {times.map((t) => (
                 <option key={t} value={t}>
@@ -746,8 +771,8 @@ function Walk({ d, day, refresh }: Props & { day: string }) {
           </label>
           {l.data.suggestion?.time === start && (
             <p className="info" role="status">
-              Suggested · {l.data.suggestion.barber} on {l.data.suggestion.chair}. Availability is
-              checked again when you save.
+              {words('Suggested ·')} {l.data.suggestion.barber} {words('on')} {l.data.suggestion.chair}
+              {words('. Availability is checked again when you save.')}
             </p>
           )}
           <div className="success">
@@ -755,7 +780,7 @@ function Walk({ d, day, refresh }: Props & { day: string }) {
               {clock(start)} – {clock(Date.parse(start) + s.duration * minute)}
             </b>
             <br />
-            {s.chair === 'kids' ? 'Kids’' : 'Adult'} chair
+            {s.chair === 'kids' ? words('Kids’') : words('Adult')} {words('chair')}
           </div>
         </>
       ) : (
@@ -765,12 +790,14 @@ function Walk({ d, day, refresh }: Props & { day: string }) {
       )}
       {a.feedback}
       <button disabled={a.busy || !start} className="btn">
-        Add to calendar <Arrow />
+        {words('Add to calendar')} <Arrow />
       </button>
     </form>
   )
 }
 export function Contact({ d, v, refresh }: Props & { v: Visit }) {
+  const words = useWords()
+
   const [preference, setPreference] = useState(''),
     [phone, set] = useState<string>(),
     [replacement, replace] = useState(''),
@@ -789,11 +816,13 @@ export function Contact({ d, v, refresh }: Props & { v: Visit }) {
             })
           }
         >
-          Show customer contact
+          {words('Show customer contact')}
         </button>
       ) : phone ? (
         <>
-          <p>Preferred contact · {preference}</p>
+          <p>
+            {words('Preferred contact ·')} {preference}
+          </p>
           <a className="link" href={'tel:' + phone}>
             {phone}
           </a>
@@ -806,24 +835,24 @@ export function Contact({ d, v, refresh }: Props & { v: Visit }) {
               })
             }
           >
-            Record customer reached
+            {words('Record customer reached')}
           </button>
         </>
       ) : (
-        <p>No phone recorded.</p>
+        <p>{words('No phone recorded.')}</p>
       )}
       {v.contacted_at && (
         <p>
-          Reached {dateLabel(v.contacted_at, true)} · {clock(v.contacted_at)}
+          {words('Reached')} {dateLabel(v.contacted_at, true)} · {clock(v.contacted_at)}
         </p>
       )}
       {d.role === 'owner' && phone && (
         <details>
-          <summary>Replace private link</summary>
+          <summary>{words('Replace private link')}</summary>
           <div className="stack">
             <label className="check">
-              <input type="checkbox" checked={verified} onChange={(e) => verify(e.target.checked)} />I
-              verified identity via the original contact.
+              <input type="checkbox" checked={verified} onChange={(e) => verify(e.target.checked)} />
+              {words('I verified identity via the original contact.')}
             </label>
             <button
               className="btn secondary"
@@ -839,7 +868,7 @@ export function Contact({ d, v, refresh }: Props & { v: Visit }) {
                 })
               }
             >
-              Revoke old link and replace
+              {words('Revoke old link and replace')}
             </button>
             {replacement && <Copy value={replacement} />}
           </div>
@@ -850,6 +879,8 @@ export function Contact({ d, v, refresh }: Props & { v: Visit }) {
   )
 }
 function ServiceHistory({ id }: { id: string }) {
+  const words = useWords()
+
   const [open, toggle] = useState(false)
   const history = useLoad<{ visits: Pick<Visit, 'starts_at' | 'title' | 'assigned' | 'preference'>[] }>(
     'visit-history',
@@ -859,7 +890,7 @@ function ServiceHistory({ id }: { id: string }) {
   )
   return (
     <details className="info" onToggle={(e) => toggle(e.currentTarget.open)}>
-      <summary>Previous haircuts</summary>
+      <summary>{words('Previous haircuts')}</summary>
       {open &&
         (history.error || !history.data ? (
           <LoadState {...history} />
@@ -871,12 +902,14 @@ function ServiceHistory({ id }: { id: string }) {
             </p>
           ))
         ) : (
-          <p>No earlier completed visits visible to you.</p>
+          <p>{words('No earlier completed visits visible to you.')}</p>
         ))}
     </details>
   )
 }
 function Opening({ id }: { id: string }) {
+  const words = useWords()
+
   type Match = { name: string; service: string; id: string; expires_at?: string }
   const l = useLoad<{ active?: Match; candidate?: Match }>('opening', { id }, 30000)
   const action = useAction()
@@ -884,15 +917,16 @@ function Opening({ id }: { id: string }) {
   const { active, candidate } = l.data
   return (
     <section className="panel stack smallgap">
-      <b>Waitlist match</b>
+      <b>{words('Waitlist match')}</b>
       {active ? (
         <p>
-          {active.name || 'Guest'} · {active.service} · offered until {clock(active.expires_at!)}
+          {active.name || 'Guest'} · {active.service} {words('· offered until')}{' '}
+          {clock(active.expires_at!)}
         </p>
       ) : candidate ? (
         <>
           <p>
-            Next in line · {candidate.name || 'Guest'} · {candidate.service}
+            {words('Next in line ·')} {candidate.name || 'Guest'} · {candidate.service}
           </p>
           <button
             className="btn"
@@ -904,17 +938,19 @@ function Opening({ id }: { id: string }) {
               })
             }
           >
-            Offer this opening
+            {words('Offer this opening')}
           </button>
         </>
       ) : (
-        <p>No eligible match for this time.</p>
+        <p>{words('No eligible match for this time.')}</p>
       )}
       {action.feedback}
     </section>
   )
 }
 function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
+  const words = useWords()
+
   const [reason, set] = useState(''),
     [dialog, show] = useState(''),
     [note, text] = useState(v.note || ''),
@@ -949,10 +985,10 @@ function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
       )}
       {v.state === 'no-show' && (
         <div className="info stack smallgap">
-          <b>No-show record</b>
+          <b>{words('No-show record')}</b>
           {v.no_show_at && (
             <span>
-              Marked {dateLabel(v.no_show_at, true)} at {clock(v.no_show_at)}
+              {words('Marked')} {dateLabel(v.no_show_at, true)} {words('at')} {clock(v.no_show_at)}
             </span>
           )}
           {v.no_show_reason && <span>{v.no_show_reason}</span>}
@@ -971,19 +1007,19 @@ function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
             v.barber === d.uid && <PassportPanel visit={v.id} />}
           {lateMinutes(v.starts_at, v.attendance, d.now) > 0 && (
             <p className="alert">
-              Arrival is {lateMinutes(v.starts_at, v.attendance, d.now)} minutes late. Check with the
-              guest before changing the visit.
+              {words('Arrival is')} {lateMinutes(v.starts_at, v.attendance, d.now)}{' '}
+              {words('minutes late. Check with the guest before changing the visit.')}
             </p>
           )}
           {v.attendance === 'in-service' && (
             <div className="info stack smallgap">
-              <b>Service timer</b>
+              <b>{words('Service timer')}</b>
               <ServiceTimer started={v.service_started_at} planned={v.duration} />
             </div>
           )}
           {v.proposed_at && d.role !== 'barber' && (
             <div className="info stack smallgap">
-              <b>Change awaiting customer agreement</b>
+              <b>{words('Change awaiting customer agreement')}</b>
               <span>
                 {dateLabel(v.proposed_at, true)} · {clock(v.proposed_at)} · {v.proposal || 'Any barber'}
               </span>
@@ -992,12 +1028,12 @@ function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
                 disabled={a.busy}
                 onClick={() => act('withdraw-proposal')}
               >
-                Withdraw proposal
+                {words('Withdraw proposal')}
               </button>
             </div>
           )}
           {next && dayOf(v.starts_at, d.shop.profile.zone) > d.today ? (
-            <p className="caption">Attendance opens on the appointment day.</p>
+            <p className="caption">{words('Attendance opens on the appointment day.')}</p>
           ) : (
             next && (
               <button
@@ -1006,33 +1042,33 @@ function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
                 onClick={() => act('attendance', { status: next })}
               >
                 {next === 'checked-in'
-                  ? 'Check in'
+                  ? words('Check in')
                   : next === 'in-service'
-                    ? 'Start service'
-                    : 'Complete visit'}
+                    ? words('Start service')
+                    : words('Complete visit')}
               </button>
             )
           )}
           <label>
-            Internal notes
+            {words('Internal notes')}
             <textarea maxLength={1000} value={note} onChange={(e) => text(e.target.value)} />
           </label>
           <button className="btn secondary" onClick={() => act('notes', { note })}>
-            Save notes
+            {words('Save notes')}
           </button>
           {d.role !== 'barber' && v.attendance === 'scheduled' && (
             <button className="link" onClick={() => show('propose')}>
-              Propose another time
+              {words('Propose another time')}
             </button>
           )}
           {['scheduled', 'checked-in'].includes(v.attendance) && (
             <button className="link danger" onClick={() => show('cancel')}>
-              Cancel visit
+              {words('Cancel visit')}
             </button>
           )}
           {v.attendance === 'scheduled' && d.now >= Date.parse(v.starts_at) && (
             <button className="link" onClick={() => show('no-show')}>
-              Mark no-show
+              {words('Mark no-show')}
             </button>
           )}
         </>
@@ -1063,7 +1099,7 @@ function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
           ) : (
             <div className="stack">
               <label>
-                Decision note
+                {words('Decision note')}
                 <input value={reason} onChange={(e) => set(e.target.value)} />
               </label>
               <button
@@ -1071,7 +1107,7 @@ function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
                 disabled={!reason || a.busy}
                 onClick={() => act(dialog, { reason })}
               >
-                Confirm decision
+                {words('Confirm decision')}
               </button>
               {a.feedback}
             </div>
@@ -1082,6 +1118,8 @@ function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
   )
 }
 function Queue({ d, refresh }: Props) {
+  const words = useWords()
+
   const mobile = useCompactStaff()
   const [id, select] = useState(selectedVisit),
     [filter, setFilter] = useState('all'),
@@ -1097,16 +1135,19 @@ function Queue({ d, refresh }: Props) {
   return (
     <div className="workspace">
       <section className="stack">
-        <h1>Review requests</h1>
-        <p>Verify deposits first, then review unpaid requests in order.</p>
-        <p className="caption">Payment review target · {d.shop.review} minutes</p>
+        <h1>{words('Review requests')}</h1>
+        <p>{words('Verify deposits first, then review unpaid requests in order.')}</p>
+        <p className="caption">
+          {words('Payment review target ·')} {d.shop.review} {words('minutes')}
+        </p>
         {!!n && (
           <div className="alert" role="alert">
-            {n} overdue payment {n === 1 ? 'review' : 'reviews'} · Owner attention required
+            {n} {words('overdue payment')} {n === 1 ? 'review' : 'reviews'}{' '}
+            {words('· Owner attention required')}
           </div>
         )}
         {d.role === 'owner' && <Lookup d={d} refresh={refresh} />}
-        <div className="queue-filters" aria-label="Filter requests">
+        <div className="queue-filters" aria-label={words('Filter requests')}>
           {[
             ['all', 'All', d.visits.length],
             ['payment', 'Payments', d.visits.filter((x) => x.state !== 'request').length],
@@ -1128,10 +1169,10 @@ function Queue({ d, refresh }: Props) {
         {!v && (
           <Empty title={filter === 'all' ? 'You’re up to date' : 'No items in this view'}>
             {filter === 'all' ? (
-              <p>New requests and deposits will appear here.</p>
+              <p>{words('New requests and deposits will appear here.')}</p>
             ) : (
               <button className="link" onClick={() => setFilter('all')}>
-                See all requests
+                {words('See all requests')}
               </button>
             )}
           </Empty>
@@ -1157,14 +1198,15 @@ function Queue({ d, refresh }: Props) {
                     <span>
                       <b>{x.name}</b>
                       <span>
-                        {x.title} · {dateLabel(x.starts_at, true)} at {clock(x.starts_at)}
+                        {x.title} · {dateLabel(x.starts_at, true)} {words('at')} {clock(x.starts_at)}
                       </span>
                       <span className="caption">
-                        {x.kind === 'kids' ? 'Kids’' : 'Adult'} chair · {x.preference || 'Any barber'}
+                        {x.kind === 'kids' ? words('Kids’') : words('Adult')} {words('chair ·')}{' '}
+                        {x.preference || 'Any barber'}
                       </span>
                       {timing(x) && (
                         <span className="caption">
-                          Waiting {timing(x)!.elapsed} min ·{' '}
+                          {words('Waiting')} {timing(x)!.elapsed} min ·{' '}
                           {timing(x)!.overdue
                             ? 'Over target'
                             : 'Due in ' + timing(x)!.remaining + ' min'}
@@ -1178,7 +1220,7 @@ function Queue({ d, refresh }: Props) {
                           ? 'Payment issue'
                           : i === 0
                             ? 'Verify deposit'
-                            : 'Review'}
+                            : words('Review')}
                     </span>
                   </button>
                 ))}
@@ -1197,13 +1239,19 @@ function Queue({ d, refresh }: Props) {
         )
       ) : (
         <aside className="stack">
-          {v ? <Decision key={v.id} v={v} d={d} refresh={refresh} /> : <h2>No outstanding requests</h2>}
+          {v ? (
+            <Decision key={v.id} v={v} d={d} refresh={refresh} />
+          ) : (
+            <h2>{words('No outstanding requests')}</h2>
+          )}
         </aside>
       )}
     </div>
   )
 }
 function Decision({ d, v, refresh }: Props & { v: Visit }) {
+  const words = useWords()
+
   const a = useAction(),
     [reason, set] = useState(''),
     [refundState, setRefundState] = useState('processing'),
@@ -1242,7 +1290,7 @@ function Decision({ d, v, refresh }: Props & { v: Visit }) {
       {v.problem && <div className="alert">{v.problem}</div>}
       {v.problem && v.case_category && v.case_category !== 'other' && (
         <p className="caption">
-          Category ·{' '}
+          {words('Category ·')}{' '}
           {issueGuidance[issueTypes.find((type) => type === v.case_category) || 'other'].label}
         </p>
       )}
@@ -1250,16 +1298,16 @@ function Decision({ d, v, refresh }: Props & { v: Visit }) {
         <>
           {reviewTiming(v.submitted_at, d.now, d.shop.review) && (
             <p className="info">
-              Reported {dateLabel(v.submitted_at, true)} at {clock(v.submitted_at)} ·{' '}
-              {reviewTiming(v.submitted_at, d.now, d.shop.review)!.elapsed} min waiting
+              {words('Reported')} {dateLabel(v.submitted_at, true)} {words('at')} {clock(v.submitted_at)}{' '}
+              · {reviewTiming(v.submitted_at, d.now, d.shop.review)!.elapsed} {words('min waiting')}
             </p>
           )}
           <div className="row">
-            <b>Deposit to verify</b>
+            <b>{words('Deposit to verify')}</b>
             <b className="text-bronze">{money(v.deposit)}</b>
           </div>
           <div className="row">
-            <span>Due after verification</span>
+            <span>{words('Due after verification')}</span>
             <b>{money(v.price - v.deposit)}</b>
           </div>
         </>
@@ -1268,19 +1316,21 @@ function Decision({ d, v, refresh }: Props & { v: Visit }) {
         <>
           <hr />
           <div className="row flex-wrap">
-            <b>Reference {record ? record.reference : 'ending in ' + v.ending}</b>
+            <b>
+              {words('Reference')} {record ? record.reference : 'ending in ' + v.ending}
+            </b>
             {!record && (
               <button
                 className="link"
                 onClick={() => a.run(async () => reveal(await api('reference', { id: v.id })))}
               >
-                Show full reference
+                {words('Show full reference')}
               </button>
             )}
           </div>
           {record && d.shop.demo && (
             <div className="info">
-              Simulated ledger ·{' '}
+              {words('Simulated ledger ·')}{' '}
               {record.received
                 ? 'Successful · ' +
                   money(record.amount) +
@@ -1305,47 +1355,48 @@ function Decision({ d, v, refresh }: Props & { v: Visit }) {
             })
           }}
         >
-          <p>Match the successful incoming transaction in the shop’s GCash records.</p>
+          <p>{words('Match the successful incoming transaction in the shop’s GCash records.')}</p>
           <div className="fields">
             <label>
-              Reference
+              {words('Reference')}
               <input required name="reference" />
             </label>
             <label>
-              Amount (₱)
+              {words('Amount (₱)')}
               <input type="number" step=".01" min=".01" name="amount" required />
             </label>
           </div>
           <label>
-            Received in {zoneLabel()}
+            {words('Received in')} {zoneLabel()}
             <input type="datetime-local" required name="received" />
           </label>
           <label className="check">
-            <input type="checkbox" name="matched" required />I verified the amount, reference and time in
-            GCash.
+            <input type="checkbox" name="matched" required />
+            {words('I verified the amount, reference and time in GCash.')}
           </label>
           <button className="btn" disabled={a.busy}>
-            Verify & confirm booking <Arrow />
+            {words('Verify & confirm booking')} <Arrow />
           </button>
         </form>
       )}
       {request && !v.proposed_at && (
         <button disabled={a.busy} className="btn" onClick={() => act('approve')}>
-          Approve request <Arrow />
+          {words('Approve request')} <Arrow />
         </button>
       )}
       {(request || (v.state === 'expired' && v.claim === 'exception')) && (
         <button className="btn secondary" onClick={() => show(true)}>
-          Propose another time
+          {words('Propose another time')}
         </button>
       )}
       {v.proposed_at && (
         <div className="info stack smallgap">
           <p>
-            Awaiting customer agreement for {dateLabel(v.proposed_at, true)} at {clock(v.proposed_at)}.
+            {words('Awaiting customer agreement for')} {dateLabel(v.proposed_at, true)} {words('at')}{' '}
+            {clock(v.proposed_at)}.
           </p>
           <button className="link self-start" disabled={a.busy} onClick={() => act('withdraw-proposal')}>
-            Withdraw proposal
+            {words('Withdraw proposal')}
           </button>
         </div>
       )}
@@ -1357,7 +1408,7 @@ function Decision({ d, v, refresh }: Props & { v: Visit }) {
       {!request && !v.credit && ['checking', 'exception'].includes(v.claim) && (
         <div className="stack smallgap">
           <label>
-            Payment issue type
+            {words('Payment issue type')}
             <select value={category} onChange={(e) => setCategory(e.target.value as typeof category)}>
               {issueTypes
                 .filter((type) => type !== 'refund')
@@ -1373,19 +1424,19 @@ function Decision({ d, v, refresh }: Props & { v: Visit }) {
       )}
       {d.role === 'owner' && v.credit > 0 && v.problem && !review && (
         <div className="panel stack smallgap">
-          <h3>Record refund progress</h3>
-          <p className="caption">Record the shop’s action here after handling it in GCash.</p>
+          <h3>{words('Record refund progress')}</h3>
+          <p className="caption">{words('Record the shop’s action here after handling it in GCash.')}</p>
           <label>
-            Refund status
+            {words('Refund status')}
             <select value={refundState} onChange={(e) => setRefundState(e.target.value)}>
-              <option value="processing">Processing</option>
-              <option value="refunded">Refunded</option>
-              <option value="no-refund">No refund</option>
+              <option value="processing">{words('Processing')}</option>
+              <option value="refunded">{words('Refunded')}</option>
+              <option value="no-refund">{words('No refund')}</option>
             </select>
           </label>
           {refundState !== 'no-refund' && (
             <label>
-              Refund amount (₱)
+              {words('Refund amount (₱)')}
               <input
                 type="number"
                 min=".01"
@@ -1407,7 +1458,7 @@ function Decision({ d, v, refresh }: Props & { v: Visit }) {
               })
             }
           >
-            Save refund status
+            {words('Save refund status')}
           </button>
         </div>
       )}
@@ -1417,7 +1468,7 @@ function Decision({ d, v, refresh }: Props & { v: Visit }) {
           className="btn secondary"
           onClick={() => act('decline', { reason })}
         >
-          Decline with reason
+          {words('Decline with reason')}
         </button>
       ) : (
         <>
@@ -1428,14 +1479,14 @@ function Decision({ d, v, refresh }: Props & { v: Visit }) {
                 className="btn secondary"
                 onClick={() => act('flag', { reason, category })}
               >
-                Flag a payment issue
+                {words('Flag a payment issue')}
               </button>
               <button
                 disabled={!reason.trim() || a.busy}
                 className="link danger"
                 onClick={() => act('release', { reason, category })}
               >
-                Release unverified claim for follow-up
+                {words('Release unverified claim for follow-up')}
               </button>
             </>
           )}
@@ -1445,14 +1496,14 @@ function Decision({ d, v, refresh }: Props & { v: Visit }) {
               disabled={!reason.trim() || a.busy}
               onClick={() => act('resolve', { reason })}
             >
-              Record resolution and close case
+              {words('Record resolution and close case')}
             </button>
           )}
         </>
       )}
       <Contact v={v} d={d} refresh={refresh} />
       {propose && (
-        <Dialog title="Propose another time" close={() => show(false)}>
+        <Dialog title={words('Propose another time')} close={() => show(false)}>
           <Move
             v={v}
             c={d}
@@ -1469,11 +1520,13 @@ function Decision({ d, v, refresh }: Props & { v: Visit }) {
 }
 
 function Lookup({ d, refresh }: Props) {
+  const words = useWords()
+
   const [visit, show] = useState<Visit>(),
     a = useAction()
   return (
     <details className="recovery">
-      <summary>Recover a customer’s private link</summary>
+      <summary>{words('Recover a customer’s private link')}</summary>
       <form
         className="stack"
         onSubmit={(e) => {
@@ -1484,10 +1537,10 @@ function Lookup({ d, refresh }: Props) {
         }}
       >
         <label>
-          Booking reference
+          {words('Booking reference')}
           <input name="code" required maxLength={12} />
         </label>
-        <button className="btn secondary">Find visit</button>
+        <button className="btn secondary">{words('Find visit')}</button>
         {a.feedback}
       </form>
       {visit && (

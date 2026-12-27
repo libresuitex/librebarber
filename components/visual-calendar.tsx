@@ -1,3 +1,4 @@
+import { useWords } from '@/components/words'
 import { api, Dialog, useAction, useLoad, LoadState } from './ui'
 import { Fragment, useRef, useState } from 'react'
 import {
@@ -23,6 +24,8 @@ function ReviewDrop({
   close: () => void
   done: () => Promise<void>
 }) {
+  const words = useWords()
+
   const { v, time, target } = proposal
   const slot = useLoad<{ times: string[] }>('slots', { day, id: v.id, barber: target.id })
   const a = useAction()
@@ -38,16 +41,20 @@ function ReviewDrop({
           {v.name} · {v.title}
         </b>
         <p>
-          Current · {clock(v.starts_at)} · {v.assigned}
+          {words('Current ·')} {clock(v.starts_at)} · {v.assigned}
         </p>
         <p>
-          Proposed · {clock(time)} · {target.name}
+          {words('Proposed ·')} {clock(time)} · {target.name}
         </p>
         {!slot.data ? (
           <LoadState {...slot} />
         ) : slot.data.times.includes(time) ? (
           <>
-            <p>The original booking stays in place until the guest accepts. This opening is not held.</p>
+            <p>
+              {words(
+                'The original booking stays in place until the guest accepts. This opening is not held.',
+              )}
+            </p>
             <button
               className="btn"
               disabled={a.busy}
@@ -64,17 +71,17 @@ function ReviewDrop({
                 })
               }
             >
-              Send proposal
+              {words('Send proposal')}
             </button>
           </>
         ) : (
           <p className="alert" role="alert">
-            Unavailable. Choose another slot with enough time for service and cleanup.
+            {words('Unavailable. Choose another slot with enough time for service and cleanup.')}
           </p>
         )}
         {a.feedback}
         <button className="link" disabled={a.busy} onClick={close}>
-          Cancel
+          {words('Cancel')}
         </button>
       </div>
     </Dialog>
@@ -95,6 +102,8 @@ export function VisualCalendar({
   open: (id: string) => void
   refresh: () => Promise<void>
 }) {
+  const words = useWords()
+
   const viewport = useRef<HTMLDivElement>(null)
   const dragging = useRef<Visit | null>(null)
   const [drop, review] = useState<Proposal | null>(null)
@@ -152,7 +161,9 @@ export function VisualCalendar({
       )}
       {shown.some(movable) && (
         <p className="caption">
-          Drag a future booking to suggest a time, or open it and select “Propose another time”.
+          {words(
+            'Drag a future booking to suggest a time, or open it and select “Propose another time”.',
+          )}
         </p>
       )}
       <div className="row flex-wrap">
@@ -161,7 +172,7 @@ export function VisualCalendar({
             className="link"
             onClick={() => viewport.current?.scrollTo({ top: Math.max(0, (now - start) * 1.25 - 90) })}
           >
-            Jump to now · {clock(d.now)}
+            {words('Jump to now ·')} {clock(d.now)}
           </button>
         )}
         {next && (
@@ -173,7 +184,7 @@ export function VisualCalendar({
               el?.scrollIntoView({ block: 'center', inline: 'center' })
             }}
           >
-            Next visit · {clock(next.starts_at)}
+            {words('Next visit ·')} {clock(next.starts_at)}
           </button>
         )}
       </div>
@@ -184,7 +195,7 @@ export function VisualCalendar({
             gridTemplateColumns: '76px repeat(' + Math.max(1, tracks.length) + ', minmax(170px, 1fr))',
           }}
         >
-          <div className="timeline-heading">Time</div>
+          <div className="timeline-heading">{words('Time')}</div>
           {tracks.map((m) => (
             <div className="timeline-heading" key={m.id}>
               {m.name}
@@ -254,7 +265,7 @@ export function VisualCalendar({
                         clock(periodEnd)
                       }
                     >
-                      {p.kind === 'break' ? 'Break' : 'Leave'}
+                      {p.kind === 'break' ? words('Break') : words('Leave')}
                     </div>
                   )
                 })}
@@ -325,16 +336,20 @@ export function VisualCalendar({
           ))}
         </div>
         {!!visits.filter((v) => ['cancelled', 'no-show'].includes(v.state)).length && (
-          <p className="caption">Cancelled and no-show visits are available in Agenda view.</p>
+          <p className="caption">
+            {words('Cancelled and no-show visits are available in Agenda view.')}
+          </p>
         )}
         {!!shown.some((v) => v.barber && v.cleanup > 0) && (
           <p className="caption">
-            Pale brass blocks show chair cleanup time. The chair stays unavailable during this window.
+            {words(
+              'Pale brass blocks show chair cleanup time. The chair stays unavailable during this window.',
+            )}
           </p>
         )}
         {!!d.periods.some((p) => ['break', 'leave'].includes(p.kind)) && (
           <p className="caption">
-            Gray blocks show scheduled breaks and leave. New bookings cannot use these times.
+            {words('Gray blocks show scheduled breaks and leave. New bookings cannot use these times.')}
           </p>
         )}
       </div>

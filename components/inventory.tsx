@@ -1,4 +1,5 @@
 'use client'
+import { useWords } from '@/components/words'
 import { Empty } from './empty'
 import { Barcode } from './barcode'
 import { useState } from 'react'
@@ -9,6 +10,8 @@ import type { InventoryData } from '@/lib/inventory'
 import { money } from '@/lib/model'
 import { useLoad, LoadState } from './ui'
 export default function Inventory() {
+  const words = useWords()
+
   const [tab, openTab] = useState('Stock')
   const [selected, select] = useState('')
   const [category, filter] = useState('')
@@ -30,22 +33,25 @@ export default function Inventory() {
     <div className="inventory">
       <header className="inv-head">
         <div>
-          <div className="eyebrow">Owner · Stock</div>
-          <h1>Inventory</h1>
+          <div className="eyebrow">{words('Owner · Stock')}</div>
+          <h1>{words('Inventory')}</h1>
         </div>
         <button className="btn secondary small" onClick={() => void l.refresh()}>
-          Refresh stock
+          {words('Refresh stock')}
         </button>
       </header>
       <section className="inv-summary">
         <div>
-          Items<strong>{d.items.length}</strong>
+          {words('Items')}
+          <strong>{d.items.length}</strong>
         </div>
         <div>
-          Tracked<strong>{d.items.filter((i) => i.tracked).length}</strong>
+          {words('Tracked')}
+          <strong>{d.items.filter((i) => i.tracked).length}</strong>
         </div>
         <div>
-          Stock value<strong>{cash(d.items.reduce((n, i) => n + Number(i.worth), 0))}</strong>
+          {words('Stock value')}
+          <strong>{cash(d.items.reduce((n, i) => n + Number(i.worth), 0))}</strong>
         </div>
       </section>
       <nav className="inv-tabs" aria-label="Inventory tools">
@@ -61,7 +67,7 @@ export default function Inventory() {
       {tab === 'Reports' && <InventoryReport />}
       {tab === 'Suppliers' && (
         <section className="panel">
-          <h2>Suppliers</h2>
+          <h2>{words('Suppliers')}</h2>
           <SupplierEditor refresh={l.refresh} />
           {d.suppliers.map((s) => (
             <details key={s.id + s.revision}>
@@ -84,15 +90,17 @@ export default function Inventory() {
                 select('new')
               }}
             >
-              Add item
+              {words('Add item')}
             </button>
           </div>
           {low.length > 0 && (
             <details className="panel">
-              <summary>{low.length} low or empty · Review stock</summary>
+              <summary>
+                {low.length} {words('low or empty · Review stock')}
+              </summary>
               {low.map((i) => (
                 <div className="inv-row" key={i.id}>
-                  {i.name} · {i.quantity} {i.unit} left
+                  {i.name} · {i.quantity} {i.unit} {words('left')}
                   <button
                     className="link"
                     onClick={() => {
@@ -104,7 +112,7 @@ export default function Inventory() {
                       )
                     }}
                   >
-                    Restock
+                    {words('Restock')}
                   </button>
                 </div>
               ))}
@@ -112,16 +120,16 @@ export default function Inventory() {
           )}
           {selected === 'new' && <Editor refresh={l.refresh} close={() => select('')} />}
           <section className="panel">
-            <h2>Stock on hand</h2>
+            <h2>{words('Stock on hand')}</h2>
             <div className="inv-fields">
               <label>
-                Search items
+                {words('Search items')}
                 <input type="search" value={search} onChange={(e) => find(e.target.value)} />
               </label>
               <label>
-                Filter by category
+                {words('Filter by category')}
                 <select value={category} onChange={(e) => filter(e.target.value)}>
-                  <option value="">All categories</option>
+                  <option value="">{words('All categories')}</option>
                   {categories.map((c) => (
                     <option key={c}>{c}</option>
                   ))}
@@ -142,15 +150,15 @@ export default function Inventory() {
                     find('')
                   }}
                 >
-                  Clear filters
+                  {words('Clear filters')}
                 </button>
               </Empty>
             )}
             {!d.items.length && selected !== 'new' && (
               <Empty title="Your stock list is empty">
-                <p>Add a retail product or a supply to begin.</p>
+                <p>{words('Add a retail product or a supply to begin.')}</p>
                 <button onClick={() => select('new')} className="link">
-                  Create first item
+                  {words('Create first item')}
                 </button>
               </Empty>
             )}
@@ -166,15 +174,20 @@ export default function Inventory() {
                   <span>{i.tracked ? i.quantity + ' ' + i.unit : 'Untracked'}</span>
                   <span>{cash(Number(i.worth))}</span>
                   <button className="link" onClick={() => select(i.id === selected ? '' : i.id)}>
-                    {i.id === selected ? 'Close' : 'Manage'}
+                    {i.id === selected ? words('Close') : 'Manage'}
                   </button>
                 </div>
                 {selected === i.id && (
                   <section>
-                    {!i.supply && <p>Price · {cash(i.price)}</p>}
+                    {!i.supply && (
+                      <p>
+                        {words('Price ·')} {cash(i.price)}
+                      </p>
+                    )}
                     {i.quantity > 0 && (
                       <p>
-                        Average cost per {i.unit} · {cash(Math.round(Number(i.worth) / i.quantity))}
+                        {words('Average cost per')} {i.unit} ·{' '}
+                        {cash(Math.round(Number(i.worth) / i.quantity))}
                         {!i.supply &&
                           ' · Estimated margin ' +
                             (100 * (1 - Number(i.worth) / i.quantity / i.price)).toFixed(1) +
@@ -183,7 +196,7 @@ export default function Inventory() {
                     )}
                     {i.tracked && <Adjust key={i.revision} item={i} refresh={l.refresh} />}
                     <details>
-                      <summary>Edit item</summary>
+                      <summary>{words('Edit item')}</summary>
                       <Editor key={i.revision} item={i} refresh={l.refresh} close={() => select('')} />
                     </details>
                   </section>
@@ -210,6 +223,8 @@ async function picture(file: File) {
   return canvas.toDataURL('image/jpeg', 0.82)
 }
 function Editor({ item, refresh, close }: { item?: Product; refresh: Refresh; close: () => void }) {
+  const words = useWords()
+
   const a = useAction()
   const [supply, set] = useState(item?.supply ?? false)
   const photo = useLoad<{ photo?: string }>('inventory-photo', { id: item?.id }, 0, !!item?.hasphoto)
@@ -243,36 +258,36 @@ function Editor({ item, refresh, close }: { item?: Product; refresh: Refresh; cl
     >
       <Barcode initial={item?.barcode ?? ''} />
       <label>
-        Low stock alert at
+        {words('Low stock alert at')}
         <input type="number" min="0" name="threshold" defaultValue={item?.threshold ?? 0} />
       </label>
       <label>
-        Category
+        {words('Category')}
         <input list="categories" name="category" maxLength={50} defaultValue={item?.category} />
       </label>
       <div className="inv-fields">
         <label>
-          Item name
+          {words('Item name')}
           <input required maxLength={80} name="name" defaultValue={item?.name} />
         </label>
         {!item && (
           <label>
-            Item type
+            {words('Item type')}
             <select
               value={supply ? 'supply' : 'retail'}
               onChange={(e) => set(e.target.value === 'supply')}
             >
-              <option value="retail">Retail product</option>
-              <option value="supply">Shop supply</option>
+              <option value="retail">{words('Retail product')}</option>
+              <option value="supply">{words('Shop supply')}</option>
             </select>
           </label>
         )}
         {supply ? (
           !item && (
             <label>
-              Unit
+              {words('Unit')}
               <select name="unit">
-                <option>pcs</option>
+                <option value={'pcs'}>{words('pcs')}</option>
                 <option>ml</option>
                 <option>g</option>
               </select>
@@ -280,7 +295,7 @@ function Editor({ item, refresh, close }: { item?: Product; refresh: Refresh; cl
           )
         ) : (
           <label>
-            Selling price
+            {words('Selling price')}
             <input
               type="number"
               name="price"
@@ -294,32 +309,33 @@ function Editor({ item, refresh, close }: { item?: Product; refresh: Refresh; cl
       </div>
       {!supply && !item?.tracked && (
         <label>
-          <input type="checkbox" name="tracked" defaultChecked={!item} /> Track quantities from now on
+          <input type="checkbox" name="tracked" defaultChecked={!item} />{' '}
+          {words('Track quantities from now on')}
         </label>
       )}
       <label>
-        Description
+        {words('Description')}
         <input maxLength={400} name="description" defaultValue={item?.description} />
       </label>
       {photo.data?.photo && (
         <>
           <Image unoptimized src={photo.data.photo} width={120} height={120} alt={item?.name ?? ''} />
           <label>
-            <input type="checkbox" name="remove" /> Remove photo
+            <input type="checkbox" name="remove" /> {words('Remove photo')}
           </label>
         </>
       )}
       <label>
-        Product photo
+        {words('Product photo')}
         <input type="file" accept="image/jpeg,image/png,image/webp" name="image" />
       </label>
       {a.feedback}
       <div className="inv-head">
         <button type="button" className="link" onClick={close}>
-          Cancel
+          {words('Cancel')}
         </button>
         <button className="btn small" disabled={a.busy}>
-          Save item
+          {words('Save item')}
         </button>
       </div>
     </form>
@@ -327,11 +343,13 @@ function Editor({ item, refresh, close }: { item?: Product; refresh: Refresh; cl
 }
 
 function Adjust({ item, refresh }: { item: Product; refresh: Refresh }) {
+  const words = useWords()
+
   const [kind, setKind] = useState('receive')
   const a = useAction()
   return (
     <details>
-      <summary>Receive stock or record a loss</summary>
+      <summary>{words('Receive stock or record a loss')}</summary>
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -351,27 +369,28 @@ function Adjust({ item, refresh }: { item: Product; refresh: Refresh }) {
         }}
       >
         <label>
-          Movement
+          {words('Movement')}
           <select value={kind} onChange={(e) => setKind(e.target.value)}>
-            <option value="receive">Receive stock</option>
-            <option value="damaged">Damaged</option>
-            <option value="expired">Expired</option>
-            <option value="missing">Missing</option>
+            <option value="receive">{words('Receive stock')}</option>
+            <option value="damaged">{words('Damaged')}</option>
+            <option value="expired">{words('Expired')}</option>
+            <option value="missing">{words('Missing')}</option>
           </select>
         </label>
         <div className="inv-fields">
           <label>
-            Quantity ({item.unit})<input type="number" min="1" required name="qty" />
+            {words('Quantity (')}
+            {item.unit})<input type="number" min="1" required name="qty" />
           </label>
           {kind === 'receive' && (
             <label>
-              Total cost for this batch
+              {words('Total cost for this batch')}
               <input type="number" min="0" step="0.01" required name="total" />
             </label>
           )}
         </div>
         <label>
-          Note
+          {words('Note')}
           <input name="note" required={kind !== 'receive'} maxLength={180} />
         </label>
         {a.feedback}
@@ -390,6 +409,8 @@ function SupplierEditor({
   supplier?: InventoryData['suppliers'][number]
   refresh: Refresh
 }) {
+  const words = useWords()
+
   const action = useAction()
   return (
     <form
@@ -406,16 +427,16 @@ function SupplierEditor({
     >
       <div className="inv-fields">
         <label>
-          Supplier name
+          {words('Supplier name')}
           <input name="name" defaultValue={supplier?.name} maxLength={80} required />
         </label>
         <label>
-          Contact details
+          {words('Contact details')}
           <input name="contact" maxLength={160} defaultValue={supplier?.contact} required />
         </label>
       </div>
       <label>
-        Order notes
+        {words('Order notes')}
         <input name="notes" maxLength={400} defaultValue={supplier?.notes} />
       </label>
       {action.feedback}
@@ -427,15 +448,17 @@ function SupplierEditor({
 }
 
 function Orders({ d, refresh }: { d: InventoryData; refresh: Refresh }) {
+  const words = useWords()
+
   const a = useAction()
   const [lines, change] = useState([0])
   const [key, replace] = useState('')
   const items = d.items.filter((i) => i.tracked)
   return (
     <section className="panel">
-      <h2>Purchase orders</h2>
+      <h2>{words('Purchase orders')}</h2>
       {!d.suppliers.length || !items.length ? (
-        <p>Add a supplier and a tracked item first.</p>
+        <p>{words('Add a supplier and a tracked item first.')}</p>
       ) : (
         <form
           onSubmit={(e) => {
@@ -463,7 +486,7 @@ function Orders({ d, refresh }: { d: InventoryData; refresh: Refresh }) {
           }}
         >
           <label>
-            Supplier
+            {words('Supplier')}
             <select name="supplier">
               {d.suppliers.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -485,11 +508,11 @@ function Orders({ d, refresh }: { d: InventoryData; refresh: Refresh }) {
                 </select>
               </label>
               <label>
-                Quantity
+                {words('Quantity')}
                 <input required type="number" min="1" name={'qty' + k} />
               </label>
               <label>
-                Line total
+                {words('Line total')}
                 <input required type="number" step=".01" min="0" name={'total' + k} />
               </label>
               {k > 0 && (
@@ -498,7 +521,7 @@ function Orders({ d, refresh }: { d: InventoryData; refresh: Refresh }) {
                   className="link"
                   onClick={() => change(lines.filter((j) => j !== k))}
                 >
-                  Remove
+                  {words('Remove')}
                 </button>
               )}
             </div>
@@ -510,15 +533,16 @@ function Orders({ d, refresh }: { d: InventoryData; refresh: Refresh }) {
               className="link"
               onClick={() => change([...lines, Math.max(...lines) + 1])}
             >
-              Add line
+              {words('Add line')}
             </button>
             <button disabled={a.busy} className="btn small">
-              Save order
+              {words('Save order')}
             </button>
           </div>
           <p>
-            Orders stay here. Contact your supplier separately. Receive only when the full delivery
-            arrives.
+            {words(
+              'Orders stay here. Contact your supplier separately. Receive only when the full delivery arrives.',
+            )}
           </p>
         </form>
       )}
@@ -564,6 +588,8 @@ function Orders({ d, refresh }: { d: InventoryData; refresh: Refresh }) {
 }
 
 function History({ d }: { d: InventoryData }) {
+  const words = useWords()
+
   const [id, choose] = useState(''),
     [offset, page] = useState(0)
   const l = useLoad<Awaited<ReturnType<typeof import('@/lib/inventory').movements>>>(
@@ -572,9 +598,9 @@ function History({ d }: { d: InventoryData }) {
   )
   return (
     <section className="panel stack">
-      <h2>Stock movements</h2>
+      <h2>{words('Stock movements')}</h2>
       <label>
-        Item history
+        {words('Item history')}
         <select
           value={id}
           onChange={(e) => {
@@ -582,7 +608,7 @@ function History({ d }: { d: InventoryData }) {
             page(0)
           }}
         >
-          <option value="">All items</option>
+          <option value="">{words('All items')}</option>
           {d.items.map((i) => (
             <option key={i.id} value={i.id}>
               {i.name}
@@ -594,7 +620,7 @@ function History({ d }: { d: InventoryData }) {
         <LoadState {...l} />
       ) : (
         <>
-          {!l.data.rows.length && <p>No movements recorded.</p>}
+          {!l.data.rows.length && <p>{words('No movements recorded.')}</p>}
           {l.data.rows.slice(0, 30).map((x) => (
             <div className="inv-row" key={x.id}>
               <div>
@@ -612,21 +638,21 @@ function History({ d }: { d: InventoryData }) {
                 {x.delta > 0 ? '+' : ''}
                 {x.delta} {x.unit} · {money(Number(x.cost), d.currency)}
                 <p>
-                  Balance {x.balance} {x.unit}
+                  {words('Balance')} {x.balance} {x.unit}
                 </p>
               </div>
             </div>
           ))}
           <div className="inv-head">
             <button className="link" disabled={!offset} onClick={() => page(offset - 30)}>
-              Newer
+              {words('Newer')}
             </button>
             <button
               className="link"
               disabled={l.data.rows.length <= 30}
               onClick={() => page(offset + 30)}
             >
-              Older
+              {words('Older')}
             </button>
           </div>
         </>
@@ -636,17 +662,20 @@ function History({ d }: { d: InventoryData }) {
 }
 
 function Usage({ d, refresh }: { d: InventoryData; refresh: Refresh }) {
+  const words = useWords()
+
   const a = useAction()
   const supplies = d.items.filter((i) => i.supply)
   return (
     <section className="panel">
-      <h2>Supplies per service</h2>
+      <h2>{words('Supplies per service')}</h2>
       <p>
-        Deduct these amounts when staff complete a cut or sell an extra service. Keep enough stock to
-        finish each visit.
+        {words(
+          'Deduct these amounts when staff complete a cut or sell an extra service. Keep enough stock to finish each visit.',
+        )}
       </p>
       {!supplies.length ? (
-        <p>Add a shop supply in Stock first.</p>
+        <p>{words('Add a shop supply in Stock first.')}</p>
       ) : (
         <form
           onSubmit={(e) => {
@@ -664,7 +693,7 @@ function Usage({ d, refresh }: { d: InventoryData; refresh: Refresh }) {
         >
           <div className="inv-fields">
             <label>
-              Service
+              {words('Service')}
               <select name="service">
                 {d.services.map((x) => (
                   <option key={x.id} value={x.id}>
@@ -674,7 +703,7 @@ function Usage({ d, refresh }: { d: InventoryData; refresh: Refresh }) {
               </select>
             </label>
             <label>
-              Supply
+              {words('Supply')}
               <select name="product">
                 {supplies.map((x) => (
                   <option key={x.id} value={x.id}>
@@ -684,12 +713,12 @@ function Usage({ d, refresh }: { d: InventoryData; refresh: Refresh }) {
               </select>
             </label>
             <label>
-              Amount per service
+              {words('Amount per service')}
               <input type="number" required min="1" name="amount" />
             </label>
           </div>
           <button className="btn small" disabled={a.busy}>
-            Save usage
+            {words('Save usage')}
           </button>
         </form>
       )}
@@ -709,7 +738,7 @@ function Usage({ d, refresh }: { d: InventoryData; refresh: Refresh }) {
                 })
               }
             >
-              Remove
+              {words('Remove')}
             </button>
           </div>
         )
@@ -719,6 +748,8 @@ function Usage({ d, refresh }: { d: InventoryData; refresh: Refresh }) {
 }
 
 function InventoryReport() {
+  const words = useWords()
+
   const l =
     useLoad<Awaited<ReturnType<typeof import('@/lib/inventory').stockReport>>>('inventory-report')
   const a = useAction()
@@ -770,24 +801,30 @@ function InventoryReport() {
   }
   return (
     <section className="panel stack">
-      <h2>Inventory report</h2>
+      <h2>{words('Inventory report')}</h2>
       <p>
-        Current stock and all-time performance since tracking began. The workbook includes purchase
-        costs, supplies used, losses and gross profit in {currency}.
+        {words(
+          'Current stock and all-time performance since tracking began. The workbook includes purchase costs, supplies used, losses and gross profit in',
+        )}{' '}
+        {currency}.
       </p>
       <button className="btn small" disabled={a.busy || !rows.length} onClick={download}>
-        Download inventory Excel
+        {words('Download inventory Excel')}
       </button>
       {a.feedback}
-      {!rows.length && <p>Start tracking an item to see its report.</p>}
+      {!rows.length && <p>{words('Start tracking an item to see its report.')}</p>}
       {rows.map((x) => (
         <div key={x.name} className="inv-row">
           <b>{x.name}</b>
           <span>
             {x.quantity} {x.unit}
           </span>
-          <span>Purchased · {money(Number(x.purchases), currency)}</span>
-          <span>Gross profit · {money(Number(x.revenue) - Number(x.cogs), currency)}</span>
+          <span>
+            {words('Purchased ·')} {money(Number(x.purchases), currency)}
+          </span>
+          <span>
+            {words('Gross profit ·')} {money(Number(x.revenue) - Number(x.cogs), currency)}
+          </span>
         </div>
       ))}
     </section>

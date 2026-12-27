@@ -1,22 +1,25 @@
+import { useWords } from '@/components/words'
 import { currencies, offsets } from '@/lib/business'
 import type { StageProps } from './stages'
 import { ProfileForm } from './profile'
 export function Region(stage: StageProps) {
+  const words = useWords()
+
   const { shop, regionLocked } = stage.d
   return (
     <ProfileForm stage={stage} fields={['language', 'zone', 'currency']}>
       {({ values: v, update }) => (
         <>
-          <p>Times follow the shop’s clock, even when customers book from another country.</p>
+          <p>{words('Times follow the shop’s clock, even when customers book from another country.')}</p>
           <label>
-            Customer navigation and booking language
+            {words('Shop language (reload after saving)')}
             <select value={v.language} onChange={(e) => update({ language: e.target.value })}>
               <option value="en">English</option>
               <option value="fil">Filipino</option>
             </select>
           </label>
           <label>
-            Currency
+            {words('Currency')}
             <select
               disabled={regionLocked}
               value={v.currency}
@@ -28,7 +31,7 @@ export function Region(stage: StageProps) {
             </select>
           </label>
           <label>
-            Shop time zone
+            {words('Shop time zone')}
             <select value={v.zone} onChange={(e) => update({ zone: e.target.value })}>
               {Object.keys(offsets).map((zone) => (
                 <option
@@ -48,8 +51,10 @@ export function Region(stage: StageProps) {
           </p>
           {v.currency !== shop.profile.currency && (
             <label className="check">
-              <input type="checkbox" name="confirmPrices" required />I understand that prices keep the
-              same numbers without conversion. I will review them before opening. GCash will be disabled.
+              <input type="checkbox" name="confirmPrices" required />
+              {words(
+                'I understand that prices keep the same numbers without conversion. I will review them before opening. GCash will be disabled.',
+              )}
             </label>
           )}
         </>

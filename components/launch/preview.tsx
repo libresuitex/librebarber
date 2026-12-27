@@ -1,9 +1,12 @@
+import { useWords } from '@/components/words'
 import { Rehearsal } from './rehearsal'
 import { useState } from 'react'
 import { api, useAction } from '../ui'
 import type { StageProps } from './stages'
 type Trial = { time: string; name: string; proof: string }
 export function Preview({ d, move, next, record }: StageProps) {
+  const words = useWords()
+
   const shop = d.shop.profile
   const services = d.services.filter((s) => s.visible)
   const [result, set] = useState<Trial>()
@@ -23,11 +26,12 @@ export function Preview({ d, move, next, record }: StageProps) {
         <span>{d.shop.address}</span>
       </div>
       <a href="/" target="_blank" rel="noopener noreferrer">
-        Preview my saved website ↗
+        {words('Preview my saved website ↗')}
       </a>
       <p>
-        Try a request at the next available time, even while bookings are paused. We check it against
-        your schedule, then discard it. No customer is contacted and no payment is taken.
+        {words(
+          'Try a request at the next available time, even while bookings are paused. We check it against your schedule, then discard it. No customer is contacted and no payment is taken.',
+        )}
       </p>
       {services.length ? (
         <form
@@ -44,7 +48,7 @@ export function Preview({ d, move, next, record }: StageProps) {
           }}
         >
           <label>
-            Practice service
+            {words('Practice service')}
             <select name="service" disabled={a.busy} onChange={() => set(undefined)}>
               {services.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -60,12 +64,12 @@ export function Preview({ d, move, next, record }: StageProps) {
         </form>
       ) : (
         <button className="btn" onClick={() => move(9)}>
-          Review visible services
+          {words('Review visible services')}
         </button>
       )}
       {result && (
         <div role="status" className="panel">
-          <b>Practice booking passed</b>
+          <b>{words('Practice booking passed')}</b>
           <p>
             {result.name} ·{' '}
             {new Date(result.time).toLocaleString('en', {
@@ -75,16 +79,16 @@ export function Preview({ d, move, next, record }: StageProps) {
             })}{' '}
             · {shop.zone}
           </p>
-          <p>The test did not hold this time.</p>
+          <p>{words('The test did not hold this time.')}</p>
         </div>
       )}
       {a.error && (
         <button className="link" onClick={() => move(10)}>
-          Review barber shifts
+          {words('Review barber shifts')}
         </button>
       )}
       <button className="btn" disabled={!result} onClick={next}>
-        Review launch checklist
+        {words('Review launch checklist')}
       </button>
       <Rehearsal services={services} />
     </>

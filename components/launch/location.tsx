@@ -1,16 +1,20 @@
+import { useWords } from '@/components/words'
 import type { StageProps } from './stages'
 import { ProfileForm } from './profile'
 export function Contact(stage: StageProps) {
+  const words = useWords()
+
   return (
     <ProfileForm stage={stage} fields={['location', 'address', 'phone', 'facebook', 'directions']}>
       {({ values: v, update }) => (
         <>
           <p>
-            Customers will see these details. Use a public business number and a link to your Facebook
-            page or website.
+            {words(
+              'Customers will see these details. Use a public business number and a link to your Facebook page or website.',
+            )}
           </p>
           <label>
-            City or neighborhood
+            {words('City or neighborhood')}
             <input
               required
               maxLength={60}
@@ -19,7 +23,7 @@ export function Contact(stage: StageProps) {
             />
           </label>
           <label>
-            Shop address
+            {words('Shop address')}
             <input
               required
               maxLength={100}
@@ -29,7 +33,7 @@ export function Contact(stage: StageProps) {
             />
           </label>
           <label>
-            Business phone (optional)
+            {words('Business phone (optional)')}
             <input
               type="tel"
               maxLength={24}
@@ -39,7 +43,7 @@ export function Contact(stage: StageProps) {
             />
           </label>
           <label>
-            Public contact page
+            {words('Public contact page')}
             <input
               type="url"
               required
@@ -51,7 +55,7 @@ export function Contact(stage: StageProps) {
             />
           </label>
           <label>
-            Map link (optional)
+            {words('Map link (optional)')}
             <input
               type="url"
               pattern="https://.+"
@@ -61,7 +65,11 @@ export function Contact(stage: StageProps) {
               onChange={(e) => update({ directions: e.target.value })}
             />
           </label>
-          <p>Links must start with https://. Check that your map pin points to the shop entrance.</p>
+          <p>
+            {words(
+              'Links must start with https://. Check that your map pin points to the shop entrance.',
+            )}
+          </p>
         </>
       )}
     </ProfileForm>

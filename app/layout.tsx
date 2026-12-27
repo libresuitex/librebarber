@@ -36,7 +36,13 @@ export default async function Layout({ children }: { children: React.ReactNode }
     '--color-brass': b.accent,
   } as React.CSSProperties
   return (
-    <html suppressHydrationWarning data-currency={b.currency} data-zone={b.zone} lang="en" style={theme}>
+    <html
+      suppressHydrationWarning
+      data-currency={b.currency}
+      data-zone={b.zone}
+      lang={b.language === 'fil' ? 'fil' : 'en'}
+      style={theme}
+    >
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -49,7 +55,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
           <InstallProvider>
             <AppRuntime />
             <a className="skip" href="#main">
-              Skip to content
+              {b.language === 'fil' ? 'Lumaktaw sa nilalaman' : 'Skip to content'}
             </a>
             {children}
           </InstallProvider>

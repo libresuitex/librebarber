@@ -1,8 +1,11 @@
 'use client'
+import { useWords } from '@/components/words'
 import { useState } from 'react'
 import type { Shop } from '@/lib/model'
 import { api, useAction } from './ui'
 export function ShopImages({ shop, refresh }: { shop: Shop; refresh?: () => Promise<void> }) {
+  const words = useWords()
+
   const [pending, set] = useState<{ kind: string; data: string }>()
   const a = useAction()
   function save(kind: string, image: string | null) {
@@ -16,10 +19,11 @@ export function ShopImages({ shop, refresh }: { shop: Shop; refresh?: () => Prom
   }
   return (
     <details className="panel setup" open={refresh ? true : undefined}>
-      <summary>Logo and homepage photo</summary>
+      <summary>{words('Logo and homepage photo')}</summary>
       <p>
-        Public images only. Choose a PNG, JPEG or WebP up to 2 MB. Save your profile before replacing an
-        image.
+        {words(
+          'Public images only. Choose a PNG, JPEG or WebP up to 2 MB. Save your profile before replacing an image.',
+        )}
       </p>
       <div className="fields">
         {(['logo', 'hero'] as const).map((kind) => {
@@ -63,16 +67,16 @@ export function ShopImages({ shop, refresh }: { shop: Shop; refresh?: () => Prom
               {pending?.kind === kind ? (
                 <>
                   <button className="btn" disabled={a.busy} onClick={() => save(kind, pending.data)}>
-                    Publish {kind === 'hero' ? 'cover photo' : 'logo'}
+                    {words('Publish')} {kind === 'hero' ? 'cover photo' : 'logo'}
                   </button>
                   <button className="link" disabled={a.busy} onClick={() => set(undefined)}>
-                    Discard preview
+                    {words('Discard preview')}
                   </button>
                 </>
               ) : (
                 shop.profile[kind] && (
                   <button className="btn secondary" disabled={a.busy} onClick={() => save(kind, null)}>
-                    Remove {kind}
+                    {words('Remove')} {kind}
                   </button>
                 )
               )}

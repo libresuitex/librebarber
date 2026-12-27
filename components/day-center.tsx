@@ -1,9 +1,12 @@
+import { useWords } from '@/components/words'
 import { ShiftPanel } from './shift-tools'
 import Link from 'next/link'
 import type { Dashboard } from '@/lib/model'
 import { lateMinutes } from '@/lib/staff-ops'
 
 export function DayCenter({ d }: { d: Dashboard }) {
+  const words = useWords()
+
   const n = d.notices
   if (!n) return null
   const items: [string, number, string][] = [
@@ -20,7 +23,7 @@ export function DayCenter({ d }: { d: Dashboard }) {
   const active = items.filter(([, count]) => count > 0)
   return (
     <ShiftPanel
-      title="Notifications"
+      title={words('Notifications')}
       status={
         <>
           {active.length
@@ -37,13 +40,15 @@ export function DayCenter({ d }: { d: Dashboard }) {
             {label} · {count}
           </Link>
         ))}
-        {!active.length && <p>No new issues in the queues you manage.</p>}
+        {!active.length && <p>{words('No new issues in the queues you manage.')}</p>}
       </div>
     </ShiftPanel>
   )
 }
 
 export function ClosingChecklist({ d }: { d: Dashboard }) {
+  const words = useWords()
+
   if (!d.closing || !d.notices) return null
   const { checkout, drawers } = d.closing
   const checks: [string, number | null, string][] = [
@@ -59,14 +64,19 @@ export function ClosingChecklist({ d }: { d: Dashboard }) {
   ]
   const open = checks.filter(([, n]) => n !== 0).length
   return (
-    <ShiftPanel title="Closing checklist" status={<>{open ? open + ' remaining' : 'Clear'}</>}>
+    <ShiftPanel
+      title={words('Closing checklist')}
+      status={<>{open ? open + ' remaining' : words('Clear')}</>}
+    >
       <div className="stack">
         {checks.map(([label, n, url]) => (
           <div className="row flex-wrap" key={label}>
             {n === 0 ? (
               <span>✓ {label}</span>
             ) : n === null || (url === '/staff/reports' && d.role !== 'owner') ? (
-              <span>{label} · Check with owner</span>
+              <span>
+                {label} {words('· Check with owner')}
+              </span>
             ) : (
               <Link className="link" href={url}>
                 {label} · {n}
@@ -74,10 +84,12 @@ export function ClosingChecklist({ d }: { d: Dashboard }) {
             )}
           </div>
         ))}
-        <small>Visit checks cover today. Payment reviews and drawers include previous days.</small>
+        <small>
+          {words('Visit checks cover today. Payment reviews and drawers include previous days.')}
+        </small>
         {d.role === 'owner' && (
           <Link href="/staff/reports" className="link">
-            Review daily totals
+            {words('Review daily totals')}
           </Link>
         )}
       </div>

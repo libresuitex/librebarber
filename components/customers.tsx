@@ -1,4 +1,5 @@
 'use client'
+import { useWords } from '@/components/words'
 import { Empty } from './empty'
 import Image from 'next/image'
 import { api, useAction, useLoad, LoadState } from './ui'
@@ -7,6 +8,8 @@ import type { Client, Details, Directory } from '@/lib/customers'
 import { useState } from 'react'
 
 export default function Customers() {
+  const words = useWords()
+
   const [q, search] = useState(''),
     [inactive, filter] = useState(false),
     [page, turn] = useState(0),
@@ -17,8 +20,8 @@ export default function Customers() {
     <div className="clients">
       <header className="client-row">
         <div>
-          <div className="eyebrow">Owner · Linked accounts</div>
-          <h1>Customers</h1>
+          <div className="eyebrow">{words('Owner · Linked accounts')}</div>
+          <h1>{words('Customers')}</h1>
         </div>
         <form
           className="client-row"
@@ -30,7 +33,7 @@ export default function Customers() {
           }}
         >
           <label>
-            Name or mobile number
+            {words('Name or mobile number')}
             <input key={q} defaultValue={q} name="q" type="search" maxLength={100} />
           </label>
           <label>
@@ -44,10 +47,10 @@ export default function Customers() {
                 pick('')
               }}
             />{' '}
-            Inactive repeat visitors{' '}
+            {words('Inactive repeat visitors')}{' '}
             {l.data?.rules.inactiveDays ? '· ' + l.data.rules.inactiveDays + ' days' : ''}
           </label>
-          <button className="btn small">Search</button>
+          <button className="btn small">{words('Search')}</button>
         </form>
       </header>
       {l.data && <Insights stats={l.data.stats} />}
@@ -58,9 +61,11 @@ export default function Customers() {
         <div className="directory">
           <section className="panel">
             {!l.data.rows.length && (
-              <Empty title="No matching accounts">
+              <Empty title={words('No matching accounts')}>
                 <p>
-                  Guest bookings stay separate. Linked accounts appear here after customers register.
+                  {words(
+                    'Guest bookings stay separate. Linked accounts appear here after customers register.',
+                  )}
                 </p>
                 {(q || inactive || page > 0) && (
                   <button
@@ -71,7 +76,7 @@ export default function Customers() {
                       turn(0)
                     }}
                   >
-                    Show all customers
+                    {words('Show all customers')}
                   </button>
                 )}
               </Empty>
@@ -85,21 +90,21 @@ export default function Customers() {
               >
                 <b>{c.name || 'Unnamed customer'}</b>
                 <br />
-                {c.phone || 'No phone'} · {c.count} visits
+                {c.phone || 'No phone'} · {c.count} {words('visits')}
                 {c.inactive ? ' · Inactive' : ''}
               </button>
             ))}
             <div className="client-row">
               <button className="link" disabled={!page} onClick={() => turn(page - 1)}>
-                Previous
+                {words('Previous')}
               </button>
-              Page {page + 1}
+              {words('Page')} {page + 1}
               <button
                 className="link"
                 disabled={l.data.rows.length <= 30}
                 onClick={() => turn(page + 1)}
               >
-                Next
+                {words('Next')}
               </button>
             </div>
           </section>
@@ -114,7 +119,7 @@ export default function Customers() {
                 <ClientCard key={'profile' + selected.id} client={selected.id} />
               </>
             ) : (
-              <p>Select a customer to see contact preferences.</p>
+              <p>{words('Select a customer to see contact preferences.')}</p>
             )}
           </section>
         </div>
@@ -124,10 +129,12 @@ export default function Customers() {
 }
 
 function Contact({ c, refresh }: { c: Client; refresh: () => Promise<void> }) {
+  const words = useWords()
+
   const a = useAction()
   return (
     <details>
-      <summary>Edit contact</summary>
+      <summary>{words('Edit contact')}</summary>
       <form
         className="stack"
         onSubmit={(e) => {
@@ -140,29 +147,31 @@ function Contact({ c, refresh }: { c: Client; refresh: () => Promise<void> }) {
         }}
       >
         <label>
-          Name
+          {words('Name')}
           <input required name="name" defaultValue={c.name} maxLength={80} />
         </label>
         <label>
-          Mobile number
+          {words('Mobile number')}
           <input required name="phone" type="tel" placeholder="+639XXXXXXXXX" defaultValue={c.phone} />
         </label>
         <label>
-          Contact preference
+          {words('Contact preference')}
           <select name="preference" defaultValue={c.preference}>
-            <option>Phone</option>
+            <option value={'Phone'}>{words('Phone')}</option>
             <option>Facebook</option>
           </select>
         </label>
         {a.feedback}
         <button disabled={a.busy} className="btn small">
-          Save contact
+          {words('Save contact')}
         </button>
       </form>
     </details>
   )
 }
 export function ClientCard({ client, visit }: { client?: string; visit?: string }) {
+  const words = useWords()
+
   const l = useLoad<Details>('client-details', { client, visit })
   if (!l.data || l.error) return <LoadState {...l} />
   const d = l.data
@@ -188,9 +197,11 @@ export function ClientCard({ client, visit }: { client?: string; visit?: string 
       ))}
       {d.viewer !== 'barber' && (
         <>
-          <h3>Visit history</h3>
-          <p>Verified deposits and checkout payments, less refunds and tips · {money(d.spent)}</p>
-          {!d.visits.length && <p>No linked bookings yet.</p>}
+          <h3>{words('Visit history')}</h3>
+          <p>
+            {words('Verified deposits and checkout payments, less refunds and tips ·')} {money(d.spent)}
+          </p>
+          {!d.visits.length && <p>{words('No linked bookings yet.')}</p>}
           {d.visits.map((v) => (
             <div className="panel stack" key={v.id}>
               <b>
@@ -221,7 +232,7 @@ export function ClientCard({ client, visit }: { client?: string; visit?: string 
                       new URLSearchParams({ service: v.service, barber: v.barber || '', repeat: '1' })
                     }
                   >
-                    Book this service again
+                    {words('Book this service again')}
                   </a>
                 </>
               )}
@@ -236,6 +247,8 @@ export function ClientCard({ client, visit }: { client?: string; visit?: string 
 type Refresh = () => Promise<void>
 type Cut = Details['cuts'][number]
 function Passport({ booking, cut, refresh }: { booking: string; cut?: Cut; refresh: Refresh }) {
+  const words = useWords()
+
   const a = useAction()
   return (
     <details>
@@ -258,28 +271,30 @@ function Passport({ booking, cut, refresh }: { booking: string; cut?: Cut; refre
         }}
       >
         <label>
-          Haircut name
+          {words('Haircut name')}
           <input name="style" required defaultValue={cut?.style} maxLength={80} />
         </label>
         <label>
-          Clipper guard
+          {words('Clipper guard')}
           <input name="guard" defaultValue={cut?.guard} maxLength={40} />
         </label>
         <label>
-          Length on top
+          {words('Length on top')}
           <input name="length" defaultValue={cut?.length} maxLength={40} />
         </label>
         <label>
-          Instructions
+          {words('Instructions')}
           <textarea name="instructions" defaultValue={cut?.instructions} maxLength={500} />
         </label>
         <label>
-          <input type="checkbox" name="shared" defaultChecked={cut?.shared} /> Share this cut and its
-          photo with the owner and my assigned barber during an appointment
+          <input type="checkbox" name="shared" defaultChecked={cut?.shared} />{' '}
+          {words(
+            'Share this cut and its photo with the owner and my assigned barber during an appointment',
+          )}
         </label>
         {a.feedback}
         <button className="btn small" disabled={a.busy}>
-          Save cut
+          {words('Save cut')}
         </button>
         {cut && (
           <button
@@ -293,7 +308,7 @@ function Passport({ booking, cut, refresh }: { booking: string; cut?: Cut; refre
               })
             }
           >
-            Delete saved cut
+            {words('Delete saved cut')}
           </button>
         )}
       </form>
@@ -332,6 +347,8 @@ function Photo({
   visit?: string
   refresh: Refresh
 }) {
+  const words = useWords()
+
   const [open, toggle] = useState(false)
   const l = useLoad<{ photo: string }>(
     'cut-photo',
@@ -374,7 +391,7 @@ function Photo({
         !visit &&
         (cut.hasphoto ? (
           <button className="link" disabled={a.busy} onClick={() => save()}>
-            Remove photo
+            {words('Remove photo')}
           </button>
         ) : (
           <form
@@ -386,11 +403,12 @@ function Photo({
           >
             <input aria-label="Haircut photo" name="photo" type="file" required accept="image/*" />
             <label>
-              <input type="checkbox" required /> I consent to storing this photo. It follows this cut’s
-              sharing setting ({cut.shared ? 'shared with the shop' : 'private'}).
+              <input type="checkbox" required />{' '}
+              {words('I consent to storing this photo. It follows this cut’s sharing setting (')}
+              {cut.shared ? 'shared with the shop' : 'private'}).
             </label>
             <button className="btn small" disabled={a.busy}>
-              Save photo
+              {words('Save photo')}
             </button>
           </form>
         ))}
@@ -410,6 +428,8 @@ function Note({
   note?: Details['note']
   refresh: Refresh
 }) {
+  const words = useWords()
+
   const a = useAction()
   return (
     <form
@@ -424,13 +444,15 @@ function Note({
       }}
     >
       <label>
-        Private service note
+        {words('Private service note')}
         <textarea defaultValue={note?.body} maxLength={800} name="body" />
       </label>
-      <small>Only the owner and assigned barber can read this. Keep it about the haircut.</small>
+      <small>
+        {words('Only the owner and assigned barber can read this. Keep it about the haircut.')}
+      </small>
       {a.feedback}
       <button className="btn small" disabled={a.busy}>
-        Save private note
+        {words('Save private note')}
       </button>
     </form>
   )
@@ -447,6 +469,8 @@ function Review({
   value?: Details['feedback'][number]
   refresh: Refresh
 }) {
+  const words = useWords()
+
   const a = useAction()
   function send(data: object) {
     void a.run(async () => {
@@ -461,14 +485,14 @@ function Review({
           <b>{value.stars}/5</b> {value.body}{' '}
           {mine && (
             <button className="link" disabled={a.busy} onClick={() => send({ remove: true })}>
-              Delete feedback
+              {words('Delete feedback')}
             </button>
           )}
         </div>
       ) : (
         mine && (
           <details>
-            <summary>Rate this visit privately</summary>
+            <summary>{words('Rate this visit privately')}</summary>
             <form
               className="stack"
               onSubmit={(e) => {
@@ -478,20 +502,20 @@ function Review({
               }}
             >
               <label>
-                Rating
+                {words('Rating')}
                 <select name="stars" required>
-                  <option value="">Select 1 to 5</option>
+                  <option value="">{words('Select 1 to 5')}</option>
                   {[5, 4, 3, 2, 1].map((n) => (
                     <option key={n}>{n}</option>
                   ))}
                 </select>
               </label>
               <label>
-                Message for the owner
+                {words('Message for the owner')}
                 <textarea maxLength={500} name="body" />
               </label>
               <button className="btn small" disabled={a.busy}>
-                Send feedback
+                {words('Send feedback')}
               </button>
             </form>
           </details>
@@ -503,11 +527,13 @@ function Review({
 }
 
 function Settings({ d, refresh }: { d: Directory; refresh: Refresh }) {
+  const words = useWords()
+
   const a = useAction()
   const r = d.rules
   return (
     <details className="panel">
-      <summary>Reward settings</summary>
+      <summary>{words('Reward settings')}</summary>
       <form
         className="stack"
         onSubmit={(e) => {
@@ -532,38 +558,38 @@ function Settings({ d, refresh }: { d: Directory; refresh: Refresh }) {
         }}
       >
         <label>
-          <input type="checkbox" name="enabled" defaultChecked={r.enabled} /> Enable rewards
+          <input type="checkbox" name="enabled" defaultChecked={r.enabled} /> {words('Enable rewards')}
         </label>
         <label>
-          Points per paid visit
+          {words('Points per paid visit')}
           <input name="earn" type="number" min="0" required defaultValue={r.earn} />
         </label>
         <label>
-          Points needed
+          {words('Points needed')}
           <input name="threshold" type="number" min="1" required defaultValue={r.threshold} />
         </label>
         <label>
-          Discount in whole currency units
+          {words('Discount in whole currency units')}
           <input name="value" type="number" min="0" required defaultValue={r.value} />
         </label>
         <label>
-          Paid visits for a free service balance (10 suggested, 0 off)
+          {words('Paid visits for a free service balance (10 suggested, 0 off)')}
           <input name="stampsNeeded" type="number" min="0" required defaultValue={r.stampsNeeded} />
         </label>
         <details>
-          <summary>Membership tiers</summary>
+          <summary>{words('Membership tiers')}</summary>
           <label>
-            <input type="checkbox" name="tiersEnabled" defaultChecked={r.tiersEnabled} /> Show tiers by
-            member checkouts
+            <input type="checkbox" name="tiersEnabled" defaultChecked={r.tiersEnabled} />{' '}
+            {words('Show tiers by member checkouts')}
           </label>
           {r.tiers.map((x, i) => (
             <div className="client-row" key={i}>
               <label>
-                Tier {i + 1}
+                {words('Tier')} {i + 1}
                 <input name={'name' + i} required maxLength={36} defaultValue={x.name} />
               </label>
               <label>
-                Visits
+                {words('Visits')}
                 <input
                   type="number"
                   name={'min' + i}
@@ -577,54 +603,63 @@ function Settings({ d, refresh }: { d: Directory; refresh: Refresh }) {
           ))}
         </details>
         <label>
-          Birthday month discount in whole units (0 off)
+          {words('Birthday month discount in whole units (0 off)')}
           <input name="birthdayValue" type="number" min="0" required defaultValue={r.birthdayValue} />
         </label>
         <label>
-          Referral points for a friend’s first paid visit (0 off)
+          {words('Referral points for a friend’s first paid visit (0 off)')}
           <input name="referral" type="number" min="0" required defaultValue={r.referral} />
         </label>
         <label>
-          Days before a repeat visitor is inactive (0 off)
+          {words('Days before a repeat visitor is inactive (0 off)')}
           <input name="inactiveDays" type="number" min="0" required defaultValue={r.inactiveDays} />
         </label>
         {a.feedback}
         <button className="btn small" disabled={a.busy}>
-          Save rules
+          {words('Save rules')}
         </button>
       </form>
     </details>
   )
 }
 function Wallet({ d, refresh }: { d: Details; refresh: Refresh }) {
+  const words = useWords()
+
   const a = useAction()
   const w = d.wallet,
     r = d.rules
   if (!r.enabled && !w) return null
   return (
     <section className="panel stack">
-      <h3>Rewards</h3>
+      <h3>{words('Rewards')}</h3>
       {w && (w.points < 0 || w.stamps < 0) && (
-        <p>A corrected payment reversed credit you spent. Future visits restore the balance.</p>
+        <p>
+          {words('A corrected payment reversed credit you spent. Future visits restore the balance.')}
+        </p>
       )}
       {d.tier && (
         <strong>
-          {d.tier} · {w?.visits} member visits
+          {d.tier} · {w?.visits} {words('member visits')}
         </strong>
       )}
       {!r.enabled ? (
-        <p>Program paused</p>
+        <p>{words('Program paused')}</p>
       ) : (
         <p>
-          Earn {r.earn} points per paid visit. Trade {r.threshold} points for up to{' '}
-          {money(r.value * 100)} off a haircut. Reward visits earn no credit.
+          {words('Earn')} {r.earn} {words('points per paid visit. Trade')} {r.threshold}{' '}
+          {words('points for up to')} {money(r.value * 100)}{' '}
+          {words('off a haircut. Reward visits earn no credit.')}
         </p>
       )}
-      {w && <b>{w.points} points</b>}
+      {w && (
+        <b>
+          {w.points} {words('points')}
+        </b>
+      )}
       {!!r.stampsNeeded && (
         <p>
-          {w?.stamps ?? 0} / {r.stampsNeeded} stamps. A full card covers the next service balance after
-          deposit.
+          {w?.stamps ?? 0} / {r.stampsNeeded}{' '}
+          {words('stamps. A full card covers the next service balance after deposit.')}
         </p>
       )}
       {w && d.viewer === 'self' && (!!r.birthdayValue || d.birthday) && (
@@ -640,7 +675,7 @@ function Wallet({ d, refresh }: { d: Details; refresh: Refresh }) {
           }}
         >
           <label>
-            Birthday (optional, MM-DD)
+            {words('Birthday (optional, MM-DD)')}
             <input
               key={d.birthday}
               name="date"
@@ -650,18 +685,18 @@ function Wallet({ d, refresh }: { d: Details; refresh: Refresh }) {
             />
           </label>
           <p>
-            Save for up to {money(r.birthdayValue * 100)} off once in your birthday month. Clear and save
-            to remove.
+            {words('Save for up to')} {money(r.birthdayValue * 100)}{' '}
+            {words('off once in your birthday month. Clear and save to remove.')}
           </p>
           <button disabled={a.busy} className="btn small">
-            Save birthday
+            {words('Save birthday')}
           </button>
         </form>
       )}
       {d.invite?.code && (
         <p style={{ overflowWrap: 'anywhere' }}>
-          Share your code before a friend’s first checkout. Earn {r.referral} points if they pay without
-          rewards. <code>{d.invite.code}</code>
+          {words('Share your code before a friend’s first checkout. Earn')} {r.referral}{' '}
+          {words('points if they pay without rewards.')} <code>{d.invite.code}</code>
         </p>
       )}
       {d.invite?.canrefer && (
@@ -677,11 +712,11 @@ function Wallet({ d, refresh }: { d: Details; refresh: Refresh }) {
           }}
         >
           <label>
-            Friend’s code (one time)
+            {words('Friend’s code (one time)')}
             <input name="code" required />
           </label>
           <button className="btn small" disabled={a.busy}>
-            Apply referral
+            {words('Apply referral')}
           </button>
         </form>
       )}
@@ -705,6 +740,8 @@ function Wallet({ d, refresh }: { d: Details; refresh: Refresh }) {
 }
 
 function Reminder({ d, refresh }: { d: Details; refresh: Refresh }) {
+  const words = useWords()
+
   const a = useAction(),
     next = d.reminder
   return (
@@ -732,7 +769,7 @@ function Reminder({ d, refresh }: { d: Details; refresh: Refresh }) {
             })
           }
         />{' '}
-        Suggest my next cut here after two visits when I have no upcoming bookings
+        {words('Suggest my next cut here after two visits when I have no upcoming bookings')}
       </label>
       {a.feedback}
     </div>
@@ -740,32 +777,36 @@ function Reminder({ d, refresh }: { d: Details; refresh: Refresh }) {
 }
 
 function Insights({ stats: s }: { stats: Directory['stats'] }) {
+  const words = useWords()
+
   return (
     <details className="panel">
-      <summary>Customer insights · all linked accounts</summary>
+      <summary>{words('Customer insights · all linked accounts')}</summary>
       <div className="client-row">
         <p>
           <b>{money(s.paid)}</b>
           <br />
-          Lifetime payments after refunds, excluding tips
+          {words('Lifetime payments after refunds, excluding tips')}
         </p>
         <p>
           <b>
-            {s.repeat} of {s.visitors}{' '}
+            {s.repeat} {words('of')} {s.visitors}{' '}
             {s.visitors ? '(' + Math.round((100 * s.repeat) / s.visitors) + '%)' : ''}
           </b>
           <br />
-          Visitors who returned
+          {words('Visitors who returned')}
         </p>
         <p>
-          <b>{s.members} members</b>
+          <b>
+            {s.members} {words('members')}
+          </b>
           <br />
-          {s.redemptions} rewards used
+          {s.redemptions} {words('rewards used')}
         </p>
         <p>
           <b>{s.rating ? s.rating + ' / 5' : 'No ratings yet'}</b>
           <br />
-          Private feedback
+          {words('Private feedback')}
         </p>
       </div>
     </details>

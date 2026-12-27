@@ -1,4 +1,5 @@
 'use client'
+import { useWords } from '@/components/words'
 import { useEffect, useState, useRef } from 'react'
 import Link from 'next/link'
 import type { Dashboard } from '@/lib/model'
@@ -7,6 +8,8 @@ import { useDeskLock } from '../desk-lock'
 import { stages } from './stages'
 
 export function SetupJourney() {
+  const words = useWords()
+
   const l = useLoad<Dashboard>('admin', { section: 'setup' }, 0, true, true)
   const desk = useDeskLock(!!l.data)
   if (desk.screen) return desk.screen
@@ -20,18 +23,19 @@ export function SetupJourney() {
           {l.error && (
             <>
               <p>
-                Sign in with the owner account verified during installation. Only an owner can change the
-                shop.
+                {words(
+                  'Sign in with the owner account verified during installation. Only an owner can change the shop.',
+                )}
               </p>
               <Link className="btn" href="/staff/login">
-                Staff sign-in
+                {words('Staff sign-in')}
               </Link>
               <a
                 href="https://libresuitex.github.io/LibreBarber-Docs/#online/9"
                 target="_blank"
                 rel="noreferrer"
               >
-                First installation? Learn how to verify the owner ↗
+                {words('First installation? Learn how to verify the owner ↗')}
               </a>
             </>
           )}
@@ -41,6 +45,8 @@ export function SetupJourney() {
   )
 }
 function Journey({ d, refresh, error }: { d: Dashboard; refresh: () => Promise<void>; error: string }) {
+  const words = useWords()
+
   const key = 'librebarber:setup:1:' + d.uid
   const [index, setIndex] = useState(() => {
     try {
@@ -88,31 +94,31 @@ function Journey({ d, refresh, error }: { d: Dashboard; refresh: () => Promise<v
   return (
     <div className="journey-shell">
       <div className="journey-head">
-        <strong>Shop setup</strong>
-        <a href="/staff/settings">Exit to settings</a>
+        <strong>{words('Shop setup')}</strong>
+        <a href="/staff/settings">{words('Exit to settings')}</a>
       </div>
       {index > 0 && (
         <div className="journey-nav">
           <select
-            aria-label="Go to setup step"
+            aria-label={words('Go to setup step')}
             value={index}
             onChange={(e) => move(Number(e.target.value))}
           >
             {stages.map((s, i) => (
               <option key={s.title} value={i}>
-                {i + 1}. {s.title}
+                {i + 1}. {words(s.title)}
               </option>
             ))}
           </select>
           <span>
-            {index + 1} of {stages.length}
+            {index + 1} {words('of')} {stages.length}
           </span>
-          <progress aria-label="Setup position" max={stages.length} value={index + 1} />
+          <progress aria-label={words('Setup position')} max={stages.length} value={index + 1} />
         </div>
       )}
       <div className="journey-card stack" ref={page} tabIndex={-1} key={index}>
         <Feedback error={error} retry={refresh} />
-        {index > 0 && <h1>{title}</h1>}
+        {index > 0 && <h1>{words(title)}</h1>}
         <View
           starter={starter}
           chooseStarter={chooseStarter}
@@ -125,8 +131,10 @@ function Journey({ d, refresh, error }: { d: Dashboard; refresh: () => Promise<v
         />
       </div>
       <div className="journey-head">
-        {index > 0 && <button onClick={() => move(index - 1)}>Back</button>}
-        {index > 0 && index < stages.length - 1 && <button onClick={next}>Skip for now</button>}
+        {index > 0 && <button onClick={() => move(index - 1)}>{words('Back')}</button>}
+        {index > 0 && index < stages.length - 1 && (
+          <button onClick={next}>{words('Skip for now')}</button>
+        )}
       </div>
       <p className="setup-note">
         {remember

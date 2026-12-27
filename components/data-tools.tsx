@@ -1,4 +1,5 @@
 'use client'
+import { useWords } from '@/components/words'
 import { useState } from 'react'
 import { api, useAction } from './ui'
 const examples = {
@@ -17,20 +18,23 @@ const examples = {
   ],
 }
 export function DataTools({ refresh }: { refresh: () => Promise<void> }) {
+  const words = useWords()
+
   const [kind, select] = useState<keyof typeof examples>('customers')
   const [text, write] = useState('')
   const [phone, number] = useState('')
   const a = useAction()
   return (
     <details className="panel setup">
-      <summary>Import and export</summary>
+      <summary>{words('Import and export')}</summary>
       <div className="stack">
         <p>
-          Import a JSON array of up to 100 contacts or 30 services. Use only contacts you have permission
-          to store. Existing phone numbers and service IDs are skipped.
+          {words(
+            'Import a JSON array of up to 100 contacts or 30 services. Use only contacts you have permission to store. Existing phone numbers and service IDs are skipped.',
+          )}
         </p>
         <label>
-          Import type
+          {words('Import type')}
           <select
             value={kind}
             onChange={(e) => {
@@ -38,8 +42,8 @@ export function DataTools({ refresh }: { refresh: () => Promise<void> }) {
               write('')
             }}
           >
-            <option value="customers">Customer contacts</option>
-            <option value="services">Services</option>
+            <option value="customers">{words('Customer contacts')}</option>
+            <option value="services">{words('Services')}</option>
           </select>
         </label>
         <p>
@@ -48,10 +52,10 @@ export function DataTools({ refresh }: { refresh: () => Promise<void> }) {
             : 'Use minor units for prices (8000 means 80.00). Assign skills in Team & chairs before making new services visible.'}
         </p>
         <button className="link" onClick={() => write(JSON.stringify(examples[kind], null, 2))}>
-          Load sample
+          {words('Load sample')}
         </button>
         <label>
-          JSON rows
+          {words('JSON rows')}
           <textarea rows={7} value={text} onChange={(e) => write(e.target.value)} />
         </label>
         <button
@@ -77,10 +81,10 @@ export function DataTools({ refresh }: { refresh: () => Promise<void> }) {
             })
           }
         >
-          Import records
+          {words('Import records')}
         </button>
         <label>
-          Remove an imported contact by phone
+          {words('Remove an imported contact by phone')}
           <input type="tel" value={phone} onChange={(e) => number(e.target.value)} />
         </label>
         <button
@@ -95,12 +99,13 @@ export function DataTools({ refresh }: { refresh: () => Promise<void> }) {
             })
           }
         >
-          Remove contact
+          {words('Remove contact')}
         </button>
         <hr />
         <p>
-          Download public settings, hours, services and customer contacts as JSON. Keep this file
-          private. Daily visit exports are in Daily report.
+          {words(
+            'Download public settings, hours, services and customer contacts as JSON. Keep this file private. Daily visit exports are in Daily report.',
+          )}
         </p>
         <button
           className="btn secondary"
@@ -118,7 +123,7 @@ export function DataTools({ refresh }: { refresh: () => Promise<void> }) {
             })
           }
         >
-          Export shop data
+          {words('Export shop data')}
         </button>
         {a.feedback}
       </div>

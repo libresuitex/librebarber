@@ -1,4 +1,5 @@
 'use client'
+import { useWords } from '@/components/words'
 import { useState, useEffect } from 'react'
 import { useBusiness } from './business-context'
 import { useLoad, LoadState } from './ui'
@@ -21,6 +22,8 @@ export function useDevice(mode: string) {
   return token
 }
 export function Screen() {
+  const words = useWords()
+
   const token = useDevice('screen')
   const shop = useBusiness()
   const l = useLoad<Awaited<ReturnType<typeof screen>>>('screen', { token }, 5000, !!token)
@@ -39,7 +42,7 @@ export function Screen() {
         <span>{data && !l.error ? 'Updated ' + clock(data.now) : 'Queue display'}</span>
       </header>
       {!token ? (
-        <p>Open the private screen link from Lobby devices.</p>
+        <p>{words('Open the private screen link from Lobby devices.')}</p>
       ) : l.error || !data ? (
         <LoadState {...l} />
       ) : (
@@ -53,18 +56,23 @@ export function Screen() {
                 return (
                   <section key={String(active)}>
                     <h1>
-                      {active ? 'In service' : 'Waiting'} · {list.length}
+                      {active ? words('In service') : words('Waiting')} · {list.length}
                     </h1>
                     {!list.length && <p>{active ? 'All chairs clear' : 'No one waiting'}</p>}
                     {pages > 1 && (
                       <p>
-                        Page {offset + 1} of {pages} · Changes every 10 seconds
+                        {words('Page')} {offset + 1} {words('of')} {pages}{' '}
+                        {words('· Changes every 10 seconds')}
                       </p>
                     )}
                     {list.slice(offset * 4, offset * 4 + 4).map((t) => (
                       <div className="lobby-line" key={t.number}>
                         <strong>{t.number}</strong>
-                        {t.chair && <span>Chair {t.chair}</span>}
+                        {t.chair && (
+                          <span>
+                            {words('Chair')} {t.chair}
+                          </span>
+                        )}
                       </div>
                     ))}
                   </section>
@@ -73,7 +81,11 @@ export function Screen() {
             </div>
             <ArrivalCode code={data.arrival} />
           </div>
-          <p>Look for the number on your ticket. Order depends on your barber and appointment time.</p>
+          <p>
+            {words(
+              'Look for the number on your ticket. Order depends on your barber and appointment time.',
+            )}
+          </p>
         </>
       )}
     </main>
@@ -81,6 +93,8 @@ export function Screen() {
 }
 
 function ArrivalCode({ code }: { code: string }) {
+  const words = useWords()
+
   const [path, set] = useState('')
   useEffect(() => {
     let current = true
@@ -125,9 +139,9 @@ function ArrivalCode({ code }: { code: string }) {
       >
         <path d={path} fill="black" />
       </svg>
-      <p>Already booked? Scan here with the phone you used to book.</p>
+      <p>{words('Already booked? Scan here with the phone you used to book.')}</p>
     </div>
   ) : (
-    <p>Ask at the desk to check in.</p>
+    <p>{words('Ask at the desk to check in.')}</p>
   )
 }

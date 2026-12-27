@@ -1,3 +1,4 @@
+import { useWords } from '@/components/words'
 import { starters, type Starter } from '@/lib/starters'
 import { useState } from 'react'
 import { api, useAction } from '../ui'
@@ -6,6 +7,8 @@ const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 const time = (n: number) => [Math.floor(n / 60), n % 60].map((v) => String(v).padStart(2, '0')).join(':')
 const minutes = (v: string) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3))
 export function Week({ d, refresh, next, chooseStarter, starter }: StageProps) {
+  const words = useWords()
+
   const [original] = useState(d.hours)
   const [week, set] = useState(() =>
     original.map((h) => ({ ...h, opens: time(h.opens), closes: time(h.closes) })),
@@ -27,11 +30,11 @@ export function Week({ d, refresh, next, chooseStarter, starter }: StageProps) {
       }}
     >
       <p>
-        Set your usual week in {d.shop.profile.zone.replaceAll('_', ' ')} time. Uncheck a day to close.
-        Special dates in Settings take priority.
+        {words('Set your usual week in')} {d.shop.profile.zone.replaceAll('_', ' ')}{' '}
+        {words('time. Uncheck a day to close. Special dates in Settings take priority.')}
       </p>
       <label>
-        Start with a schedule
+        {words('Start with a schedule')}
         <select
           value={starter ?? ''}
           onChange={(e) => {
@@ -52,19 +55,21 @@ export function Week({ d, refresh, next, chooseStarter, starter }: StageProps) {
             )
           }}
         >
-          <option value="">Use saved hours</option>
+          <option value="">{words('Use saved hours')}</option>
           {Object.entries(starters).map(([id, v]) => (
             <option key={id} value={id}>
-              {v.title} · {v.opens} to {v.closes}
+              {words(v.title)} · {v.opens} {words('to')} {v.closes}
             </option>
           ))}
         </select>
       </label>
       {starter && (
         <p className="setup-note">
-          Review before saving. We’ll suggest {starters[starter].grid} minute intervals and{' '}
-          {starters[starter].lead} minutes’ notice at Booking and cancellation on this device. Staff
-          shifts stay unchanged.
+          {words('Review before saving. We’ll suggest')} {starters[starter].grid}{' '}
+          {words('minute intervals and')} {starters[starter].lead}{' '}
+          {words(
+            'minutes’ notice at Booking and cancellation on this device. Staff shifts stay unchanged.',
+          )}
         </p>
       )}
       {week.map(({ dow, opens, closes, closed }) => {
@@ -74,16 +79,16 @@ export function Week({ d, refresh, next, chooseStarter, starter }: StageProps) {
           <div className="week-day" key={dow}>
             <label className="check">
               <input type="checkbox" checked={!closed} onChange={() => update({ closed: !closed })} />
-              {days[dow]}
+              {words(days[dow])}
             </label>
             {closed ? (
-              <span>Closed</span>
+              <span>{words('Closed')}</span>
             ) : (
               <div className="time-pair">
                 <label>
-                  Opens
+                  {words('Opens')}
                   <input
-                    aria-label={days[dow] + ' opens'}
+                    aria-label={words(days[dow]) + ' ' + words('opens')}
                     required
                     type="time"
                     value={opens}
@@ -91,9 +96,9 @@ export function Week({ d, refresh, next, chooseStarter, starter }: StageProps) {
                   />
                 </label>
                 <label>
-                  Closes
+                  {words('Closes')}
                   <input
-                    aria-label={days[dow] + ' closes'}
+                    aria-label={words(days[dow]) + ' ' + words('closes')}
                     required
                     type="time"
                     value={closes}
@@ -108,7 +113,7 @@ export function Week({ d, refresh, next, chooseStarter, starter }: StageProps) {
                 type="button"
                 onClick={() => set(week.map((h) => (h.closed ? h : { ...h, opens, closes })))}
               >
-                Apply to all open days
+                {words('Apply to all open days')}
               </button>
             )}
           </div>
@@ -116,7 +121,7 @@ export function Week({ d, refresh, next, chooseStarter, starter }: StageProps) {
       })}
       {action.feedback}
       <button className="btn" disabled={action.busy}>
-        Save weekly hours
+        {words('Save weekly hours')}
       </button>
     </form>
   )

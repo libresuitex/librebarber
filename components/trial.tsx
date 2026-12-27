@@ -1,4 +1,5 @@
 'use client'
+import { useWords } from '@/components/words'
 import { useState } from 'react'
 type Result = 'Passed' | 'Needed help' | 'Blocked' | 'Skipped'
 const options: Result[] = ['Passed', 'Needed help', 'Blocked', 'Skipped']
@@ -11,6 +12,8 @@ export function Worksheet({
   steps: string[]
   device?: boolean
 }) {
+  const words = useWords()
+
   const [answers, set] = useState<{ task: string; result: Result; reason: string }[]>([])
   const [reason, note] = useState('')
   const [kind, select] = useState('')
@@ -21,9 +24,9 @@ export function Worksheet({
       <h1>{title}</h1>
       {device && (
         <label>
-          Device being tested
+          {words('Device being tested')}
           <select disabled={index > 0} value={kind} onChange={(e) => select(e.target.value)}>
-            <option value="">Choose a device</option>
+            <option value="">{words('Choose a device')}</option>
             {['Android phone', 'iPhone', 'Tablet', 'Desktop', 'Emulated browser'].map((k) => (
               <option key={k}>{k}</option>
             ))}
@@ -35,14 +38,14 @@ export function Worksheet({
         <>
           <div aria-live="polite">
             <small>
-              Task {index + 1} of {steps.length}
+              {words('Task')} {index + 1} {words('of')} {steps.length}
             </small>
             <h2>{steps[index]}</h2>
           </div>
           <label>
-            What got in the way?
+            {words('What got in the way?')}
             <select value={reason} onChange={(e) => note(e.target.value)}>
-              <option value="">No issue recorded</option>
+              <option value="">{words('No issue recorded')}</option>
               {[
                 'Could not find the action',
                 'Unclear wording',
@@ -74,12 +77,12 @@ export function Worksheet({
       ) : (
         <>
           <p>
-            {answers.filter((a) => a.result === 'Needed help').length} needed help ·{' '}
-            {answers.filter((a) => a.result === 'Blocked').length} blocked ·{' '}
-            {answers.filter((a) => a.result === 'Skipped').length} skipped
+            {answers.filter((a) => a.result === 'Needed help').length} {words('needed help ·')}{' '}
+            {answers.filter((a) => a.result === 'Blocked').length} {words('blocked ·')}{' '}
+            {answers.filter((a) => a.result === 'Skipped').length} {words('skipped')}
           </p>
           <h2 role="status">
-            {answers.filter((a) => a.result === 'Passed').length} of {index} passed
+            {answers.filter((a) => a.result === 'Passed').length} {words('of')} {index} {words('passed')}
           </h2>
           {answers.map((a) => (
             <p key={a.task}>
@@ -100,7 +103,7 @@ export function Worksheet({
               encodeURIComponent(JSON.stringify({ title, device: kind || undefined, answers }, null, 2))
             }
           >
-            Save results
+            {words('Save results')}
           </a>
           <button
             className="link"
@@ -110,7 +113,7 @@ export function Worksheet({
               note('')
             }}
           >
-            Start a new test
+            {words('Start a new test')}
           </button>
         </>
       )}
@@ -122,10 +125,12 @@ export function Worksheet({
             set(answers.slice(0, -1))
           }}
         >
-          Review previous answer
+          {words('Review previous answer')}
         </button>
       )}
-      <small>Results stay in this tab until you download them. Reloading clears this form.</small>
+      <small>
+        {words('Results stay in this tab until you download them. Reloading clears this form.')}
+      </small>
     </section>
   )
 }

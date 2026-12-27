@@ -1,4 +1,5 @@
 'use client'
+import { useWords } from '@/components/words'
 import { useState } from 'react'
 import type { Report } from '@/lib/finance'
 import { money } from '@/lib/model'
@@ -19,25 +20,27 @@ function ReportView({
   setDay: (day: string) => void
   setPeriod: (p: string) => void
 }) {
+  const words = useWords()
+
   const l = useLoad<Report>('finance', { day, period })
   return (
     <div className="reports">
       <header className="tools">
         <div>
-          <div className="eyebrow">Owner · Business</div>
-          <h1>Reports</h1>
+          <div className="eyebrow">{words('Owner · Business')}</div>
+          <h1>{words('Reports')}</h1>
         </div>
         <div className="tools">
           <label>
-            Period
+            {words('Period')}
             <select value={period} onChange={(e) => setPeriod(e.target.value)}>
-              <option value="day">Day</option>
-              <option value="week">Week · Mon–Sun</option>
-              <option value="month">Month</option>
+              <option value="day">{words('Day')}</option>
+              <option value="week">{words('Week · Mon–Sun')}</option>
+              <option value="month">{words('Month')}</option>
             </select>
           </label>
           <label>
-            Report date
+            {words('Report date')}
             <input
               type="date"
               value={day}
@@ -47,7 +50,7 @@ function ReportView({
             />
           </label>
           <button className="btn secondary small" onClick={() => void l.refresh()}>
-            Refresh
+            {words('Refresh')}
           </button>
         </div>
       </header>
@@ -64,10 +67,12 @@ function Ranking({
   rows: Report['barbers']
   currency: string
 }) {
+  const words = useWords()
+
   return (
     <section className="panel">
       <h2>{title}</h2>
-      {!rows.length && <p>Complete a visit to see results.</p>}
+      {!rows.length && <p>{words('Complete a visit to see results.')}</p>}
       {rows.map((v) => (
         <div key={v.id} className="metric">
           <span>
@@ -80,6 +85,8 @@ function Ranking({
   )
 }
 function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
+  const words = useWords()
+
   const action = useAction()
   const daily = r.start === r.end
   const missing = r.commissions.reduce((n, b) => n + b.missing, 0)
@@ -119,7 +126,7 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
           />
         </label>
         <button aria-label={'Save ' + label} className="btn secondary small" disabled={action.busy}>
-          Save
+          {words('Save')}
         </button>
       </form>
     )
@@ -129,49 +136,57 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
     <>
       <p>
         {r.start}
-        {r.start !== r.end ? ' to ' + r.end : ''} · {r.zone} · Completed cuts by appointment date. Sales
-        include deposits.
+        {r.start !== r.end ? ' to ' + r.end : ''} · {r.zone}{' '}
+        {words('· Completed cuts by appointment date. Sales include deposits.')}
       </p>
-      {daily && <h2>Day in review</h2>}
+      {daily && <h2>{words('Day in review')}</h2>}
       <section className="figures">
         <div>
-          <small>Net sales</small>
+          <small>{words('Net sales')}</small>
           <strong>{cash(r.net)}</strong>
         </div>
         <div>
-          <small>Completed</small>
+          <small>{words('Completed')}</small>
           <strong>{r.count}</strong>
         </div>
         <div>
-          <small>Average booked cut</small>
+          <small>{words('Average booked cut')}</small>
           <strong>{cash(r.count ? Math.round(r.sales / r.count) : 0)}</strong>
         </div>
         <div>
-          <small>Deposits applied</small>
+          <small>{words('Deposits applied')}</small>
           <strong>{cash(r.deposits)}</strong>
         </div>
         {daily && (
           <>
             <div>
-              <small>Recorded expenses</small>
+              <small>{words('Recorded expenses')}</small>
               <strong>{cash(r.spend)}</strong>
             </div>
             <div>
-              <small>Estimated commissions</small>
+              <small>{words('Estimated commissions')}</small>
               <strong>{cash(due)}</strong>
-              {missing > 0 && <small>{missing} cuts without a rate</small>}
+              {missing > 0 && (
+                <small>
+                  {missing} {words('cuts without a rate')}
+                </small>
+              )}
             </div>
             <div>
-              <small>Stock movements</small>
+              <small>{words('Stock movements')}</small>
               <strong>{r.movements?.events ?? '—'}</strong>
               <small>
                 {r.movements ? r.movements.items + ' items affected' : 'Inventory unavailable'}
               </small>
             </div>
             <div>
-              <small>Most booked completed service</small>
+              <small>{words('Most booked completed service')}</small>
               <strong>{r.services[0]?.label ?? '—'}</strong>
-              {r.services[0] && <small>{r.services[0].count} completed</small>}
+              {r.services[0] && (
+                <small>
+                  {r.services[0].count} {words('completed')}
+                </small>
+              )}
             </div>
           </>
         )}
@@ -196,26 +211,33 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
       <div className="report-feedback">{action.feedback}</div>
       <div className="tiles">
         <section className="panel stack">
-          <h2>Register · {r.register.transactions} sales</h2>
+          <h2>
+            {words('Register ·')} {r.register.transactions} {words('sales')}
+          </h2>
           <div className="metric">
-            Booked cuts<b>{cash(r.sales)}</b>
+            {words('Booked cuts')}
+            <b>{cash(r.sales)}</b>
           </div>
           <div className="metric">
-            Extra services<b>{cash(r.register.extras)}</b>
+            {words('Extra services')}
+            <b>{cash(r.register.extras)}</b>
           </div>
           <div className="metric">
-            Products<b>{cash(r.register.products)}</b>
+            {words('Products')}
+            <b>{cash(r.register.products)}</b>
           </div>
           <details>
-            <summary>Tracked product margin</summary>
+            <summary>{words('Tracked product margin')}</summary>
             <div className="metric">
-              Net retail revenue<b>{cash(r.register.trackedRevenue)}</b>
+              {words('Net retail revenue')}
+              <b>{cash(r.register.trackedRevenue)}</b>
             </div>
             <div className="metric">
-              Cost of goods sold<b>{cash(r.register.productCost)}</b>
+              {words('Cost of goods sold')}
+              <b>{cash(r.register.productCost)}</b>
             </div>
             <div className="metric">
-              Gross profit
+              {words('Gross profit')}
               <b>
                 {cash(r.register.productProfit)}{' '}
                 {r.register.trackedRevenue > 0 &&
@@ -224,16 +246,19 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
                     '%'}
               </b>
             </div>
-            <p>Only products tracked at checkout. Includes line discounts and refunds.</p>
+            <p>{words('Only products tracked at checkout. Includes line discounts and refunds.')}</p>
           </details>
           <div className="metric">
-            Discounts<b>−{cash(r.register.discounts)}</b>
+            {words('Discounts')}
+            <b>−{cash(r.register.discounts)}</b>
           </div>
           <div className="metric">
-            Counter refunds excluding tips<b>−{cash(r.register.refunds)}</b>
+            {words('Counter refunds excluding tips')}
+            <b>−{cash(r.register.refunds)}</b>
           </div>
           <div className="metric">
-            Tips outside sales<b>{cash(r.register.tips)}</b>
+            {words('Tips outside sales')}
+            <b>{cash(r.register.tips)}</b>
           </div>
           {r.register.barbers.map((x, i) => (
             <div className="pos-row" key={i}>
@@ -241,13 +266,14 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
             </div>
           ))}
           <p>
-            Register changes use the transaction date. Booked cuts and commission estimates use the
-            original appointment date and price.
+            {words(
+              'Register changes use the transaction date. Booked cuts and commission estimates use the original appointment date and price.',
+            )}
           </p>
         </section>
         {r.days.length > 1 && (
           <section className="panel">
-            <h2>Sales by day</h2>
+            <h2>{words('Sales by day')}</h2>
             {r.days.map((d) => (
               <div className="metric" key={d.day}>
                 <span>{d.day}</span>
@@ -258,10 +284,10 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
         )}
         <Ranking title="Barber performance" rows={r.barbers} currency={r.currency} />
         <section className="panel">
-          <h2>Returning customers</h2>
+          <h2>{words('Returning customers')}</h2>
           <div className="metric">
             <span>
-              {r.retention.returning} of {r.retention.linked} accounts
+              {r.retention.returning} {words('of')} {r.retention.linked} {words('accounts')}
             </span>
             <b>
               {r.retention.linked
@@ -270,28 +296,32 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
             </b>
           </div>
           <p>
-            Customers with a completed visit before this period. Excludes {r.retention.guests} guest
-            visits.
+            {words('Customers with a completed visit before this period. Excludes')} {r.retention.guests}{' '}
+            {words('guest visits.')}
           </p>
         </section>
         <Ranking title="Busiest hours" rows={r.hours} currency={r.currency} />
         <Ranking title="Popular haircuts" rows={r.services} currency={r.currency} />
         <section className="panel">
-          <h2>Missed appointments</h2>
+          <h2>{words('Missed appointments')}</h2>
           {r.losses.map((x) => (
             <div key={x.state} className="metric">
               <span>
-                {x.state === 'cancelled' ? 'Cancelled' : 'No-show'} · {x.count}
+                {x.state === 'cancelled' ? words('Cancelled') : 'No-show'} · {x.count}
               </span>
               <b>{cash(x.value)}</b>
             </div>
           ))}
-          <p>Listed service value only. Excluded from sales.</p>
+          <p>{words('Listed service value only. Excluded from sales.')}</p>
         </section>
         <section className="panel stack">
-          <h2>Commissions</h2>
-          <p>Set a percentage for each day. Rounded per completed cut on full price. Estimates only.</p>
-          {!r.commissions.length && <p>No completed visits.</p>}
+          <h2>{words('Commissions')}</h2>
+          <p>
+            {words(
+              'Set a percentage for each day. Rounded per completed cut on full price. Estimates only.',
+            )}
+          </p>
+          {!r.commissions.length && <p>{words('No completed visits.')}</p>}
           {r.commissions.map((row) => (
             <div key={row.id}>
               <div className="metric">
@@ -307,8 +337,12 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
           ))}
         </section>
         <section className="panel stack">
-          <h2>Expenses · {cash(r.spend)}</h2>
-          {daily && <p>Save each category’s total for this day. Saving again replaces the amount.</p>}
+          <h2>
+            {words('Expenses ·')} {cash(r.spend)}
+          </h2>
+          {daily && (
+            <p>{words('Save each category’s total for this day. Saving again replaces the amount.')}</p>
+          )}
           {r.expenses.map((x) =>
             daily ? (
               entry(x.category, 'expense', x.revision ? x.total : undefined, x.revision, {
@@ -321,13 +355,15 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
               </div>
             ),
           )}
-          <p>Sales less expenses, before commissions · {cash(r.net - r.spend)}</p>
+          <p>
+            {words('Sales less expenses, before commissions ·')} {cash(r.net - r.spend)}
+          </p>
         </section>
 
         <section className="panel stack">
-          <h2>After deposits</h2>
+          <h2>{words('After deposits')}</h2>
           <p>
-            Unpaid · {cash(r.outstanding)} · Unrecorded · {cash(r.unrecorded)}
+            {words('Unpaid ·')} {cash(r.outstanding)} {words('· Unrecorded ·')} {cash(r.unrecorded)}
           </p>
           {daily ? (
             <>
@@ -350,15 +386,21 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
                   </select>
                 </label>
               ))}
-              <p>Choose how each remaining balance was paid. This only records the payment method.</p>
+              <p>
+                {words(
+                  'Choose how each remaining balance was paid. This only records the payment method.',
+                )}
+              </p>
             </>
           ) : (
-            <p>Open a day to record payments.</p>
+            <p>{words('Open a day to record payments.')}</p>
           )}
         </section>
         <section className="panel stack">
-          <h2>Cash check</h2>
-          <p>Recorded cash · {cash(r.drawer.expected)}</p>
+          <h2>{words('Cash check')}</h2>
+          <p>
+            {words('Recorded cash ·')} {cash(r.drawer.expected)}
+          </p>
           {daily &&
             entry(
               'Cash from cuts, excluding opening float',
@@ -373,12 +415,14 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
           </p>
         </section>
         <section className="panel stack">
-          <h2>GCash check</h2>
+          <h2>{words('GCash check')}</h2>
           <p>
-            Verified deposits {cash(r.gcash.verified)} + counter {cash(r.gcash.counter)} − recorded
-            refunds {cash(r.gcash.refunded)}
+            {words('Verified deposits')} {cash(r.gcash.verified)} {words('+ counter')}{' '}
+            {cash(r.gcash.counter)} {words('− recorded refunds')} {cash(r.gcash.refunded)}
           </p>
-          <b>Expected · {cash(r.gcash.expected)}</b>
+          <b>
+            {words('Expected ·')} {cash(r.gcash.expected)}
+          </b>
           {daily &&
             entry(
               'Wallet receipts less refunds',
@@ -393,14 +437,15 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
           </p>
         </section>
         <section className="panel stack">
-          <h2>Sales target</h2>
+          <h2>{words('Sales target')}</h2>
           {r.target.total > 0 ? (
             <>
               <strong>
-                {Math.round((100 * r.net) / r.target.total)}% of {cash(r.target.total)}
+                {Math.round((100 * r.net) / r.target.total)}
+                {words('% of')} {cash(r.target.total)}
               </strong>
               <progress
-                aria-label="Sales target"
+                aria-label={words('Sales target')}
                 max={r.target.total}
                 value={Math.max(0, Math.min(r.net, r.target.total))}
               />
@@ -409,13 +454,14 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
               </p>
             </>
           ) : (
-            <p>No target set.</p>
+            <p>{words('No target set.')}</p>
           )}
           {daily ? (
             entry('Daily goal (0 clears)', 'target', r.target.total || undefined, r.target.revision)
           ) : (
             <p>
-              All sales compared with goals set for {r.target.count} of {r.days.length} days.
+              {words('All sales compared with goals set for')} {r.target.count} {words('of')}{' '}
+              {r.days.length} {words('days.')}
             </p>
           )}
         </section>

@@ -1,8 +1,11 @@
 'use client'
+import { useWords } from '@/components/words'
 import { useEffect, useRef, useState } from 'react'
 
 // Decode locally. Mount the camera only after a deliberate button press.
 function Camera({ read }: { read: (code: string) => void }) {
+  const words = useWords()
+
   const video = useRef<HTMLVideoElement>(null)
   const [error, fail] = useState(false)
   const latest = useRef(read)
@@ -63,7 +66,9 @@ function Camera({ read }: { read: (code: string) => void }) {
     }
   }, [])
   return error ? (
-    <p role="alert">Camera unavailable. Use HTTPS and allow camera access, or type the barcode.</p>
+    <p role="alert">
+      {words('Camera unavailable. Use HTTPS and allow camera access, or type the barcode.')}
+    </p>
   ) : (
     <video
       aria-label="Barcode preview"
@@ -81,6 +86,8 @@ export function Barcode({
   initial?: string
   lookup?: (code: string) => string
 }) {
+  const words = useWords()
+
   const [code, set] = useState(initial),
     [scanning, scan] = useState(false),
     [status, say] = useState('')
@@ -117,7 +124,7 @@ export function Barcode({
       <div className="pos-row">
         {lookup && (
           <button type="button" className="link" onClick={() => read(code)}>
-            Add by code
+            {words('Add by code')}
           </button>
         )}
         <button type="button" className="link" onClick={() => scan(!scanning)}>

@@ -1,3 +1,4 @@
+import { useWords } from '@/components/words'
 import { useState } from 'react'
 import { api, useAction, useLoad, LoadState } from './ui'
 type Request = {
@@ -10,6 +11,8 @@ type Request = {
   reviewed?: string
 }
 export function Privacy({ owner = false }: { owner?: boolean }) {
+  const words = useWords()
+
   const [open, set] = useState(false)
   const [choice, choose] = useState('')
   const l = useLoad<Request[]>('privacy', { owner }, 0, open)
@@ -29,21 +32,23 @@ export function Privacy({ owner = false }: { owner?: boolean }) {
       <div className="stack smallgap">
         {owner ? (
           <p>
-            Verify the customer’s identity. Handle the request privately, including the sign-in account
-            and any records you must keep. Mark it handled only after replying.
+            {words(
+              'Verify the customer’s identity. Handle the request privately, including the sign-in account and any records you must keep. Mark it handled only after replying.',
+            )}
           </p>
         ) : (
           <>
             <p>
-              Ask the shop for your data or account deletion. The owner will review your request. Booking
-              and payment records may need to be kept.
+              {words(
+                'Ask the shop for your data or account deletion. The owner will review your request. Booking and payment records may need to be kept.',
+              )}
             </p>
             <label>
-              Request
+              {words('Request')}
               <select value={choice} onChange={(e) => choose(e.target.value)}>
-                <option value="">Choose a request</option>
-                <option value="copy">Copy of my data</option>
-                <option value="delete">Account deletion</option>
+                <option value="">{words('Choose a request')}</option>
+                <option value="copy">{words('Copy of my data')}</option>
+                <option value="delete">{words('Account deletion')}</option>
               </select>
             </label>
             <button
@@ -51,7 +56,7 @@ export function Privacy({ owner = false }: { owner?: boolean }) {
               disabled={!choice || a.busy || l.data?.some((r) => r.kind === choice && !r.reviewed)}
               onClick={() => submit({ kind: choice })}
             >
-              Send to owner
+              {words('Send to owner')}
             </button>
           </>
         )}
@@ -59,12 +64,12 @@ export function Privacy({ owner = false }: { owner?: boolean }) {
         {l.error || !l.data ? (
           <LoadState {...l} />
         ) : !l.data.length ? (
-          <p>No requests to show.</p>
+          <p>{words('No requests to show.')}</p>
         ) : (
           l.data.map((r) => (
             <div key={r.id} className="stack smallgap">
               <strong>
-                {r.kind === 'copy' ? 'Data copy' : 'Account deletion'} ·{' '}
+                {r.kind === 'copy' ? 'Data copy' : words('Account deletion')} ·{' '}
                 {new Date(r.created).toLocaleDateString()}
               </strong>
               {owner ? (
@@ -79,15 +84,15 @@ export function Privacy({ owner = false }: { owner?: boolean }) {
                         disabled={a.busy}
                         onClick={() => submit({ complete: r.id })}
                       >
-                        Confirm handled
+                        {words('Confirm handled')}
                       </button>
                       <button className="link" onClick={() => choose('')}>
-                        Cancel
+                        {words('Cancel')}
                       </button>
                     </div>
                   ) : (
                     <button className="link" onClick={() => choose(r.id)}>
-                      Mark handled
+                      {words('Mark handled')}
                     </button>
                   )}
                 </>

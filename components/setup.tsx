@@ -1,4 +1,5 @@
 'use client'
+import { useWords } from '@/components/words'
 import { useState } from 'react'
 import { currencies, offsets, defaults, type Business } from '@/lib/business'
 import type { Shop } from '@/lib/model'
@@ -6,6 +7,8 @@ import { api, useAction } from './ui'
 
 const steps = ['Shop details', 'Appearance', 'Homepage', 'Policies', 'Review']
 export function Setup({ shop }: { shop: Shop }) {
+  const words = useWords()
+
   const original = shop
   const [draft, set] = useState(original.profile)
   const [step, go] = useState(0)
@@ -77,7 +80,7 @@ export function Setup({ shop }: { shop: Shop }) {
               {field('location', 'City or neighborhood', 60)}
             </div>
             <label>
-              Customer navigation and booking labels
+              {words('Shop language (reload after saving)')}
               <select
                 value={draft.language}
                 onChange={(e) => set({ ...draft, language: e.target.value })}
@@ -87,7 +90,7 @@ export function Setup({ shop }: { shop: Shop }) {
               </select>
             </label>
             <label>
-              Currency
+              {words('Currency')}
               <select
                 value={draft.currency}
                 onChange={(e) => set({ ...draft, currency: e.target.value })}
@@ -98,7 +101,7 @@ export function Setup({ shop }: { shop: Shop }) {
               </select>
             </label>
             <label>
-              Shop time zone
+              {words('Shop time zone')}
               <select value={draft.zone} onChange={(e) => set({ ...draft, zone: e.target.value })}>
                 {Object.keys(offsets).map((zone) => (
                   <option key={zone}>{zone}</option>
@@ -106,12 +109,15 @@ export function Setup({ shop }: { shop: Shop }) {
               </select>
             </label>
             <p>
-              Choose the time zone before taking bookings. Only regions with year-round offsets are
-              supported.
+              {words(
+                'Choose the time zone before taking bookings. Only regions with year-round offsets are supported.',
+              )}
             </p>
             {draft.branches.map((branch, index) => (
               <fieldset key={index} className="stack">
-                <legend>Other location {index + 1}</legend>
+                <legend>
+                  {words('Other location')} {index + 1}
+                </legend>
                 {(['name', 'url'] as const).map((key) => (
                   <label key={key}>
                     {key === 'name' ? 'Location name' : 'Booking URL (HTTPS)'}
@@ -139,7 +145,7 @@ export function Setup({ shop }: { shop: Shop }) {
                     set({ ...draft, branches: draft.branches.filter((_, i) => index !== i) })
                   }
                 >
-                  Remove location
+                  {words('Remove location')}
                 </button>
               </fieldset>
             ))}
@@ -149,11 +155,13 @@ export function Setup({ shop }: { shop: Shop }) {
                 className="link"
                 onClick={() => set({ ...draft, branches: [...draft.branches, { name: '', url: '' }] })}
               >
-                Add another location
+                {words('Add another location')}
               </button>
             )}
             <small>
-              Link each branch’s own booking site. Each location manages its calendar independently.
+              {words(
+                'Link each branch’s own booking site. Each location manages its calendar independently.',
+              )}
             </small>
             {field('phone', 'Public phone (optional)', 24, true)}
             {(['address', 'facebook', 'directions'] as const).map((k) => (
@@ -182,7 +190,7 @@ export function Setup({ shop }: { shop: Shop }) {
             <div className="fields">
               {(['primary', 'accent'] as const).map((k) => (
                 <label key={k}>
-                  {k === 'primary' ? 'Primary color' : 'Accent color'} · {draft[k]}
+                  {k === 'primary' ? 'Primary color' : words('Accent color')} · {draft[k]}
                   <input
                     type="color"
                     value={draft[k]}
@@ -191,7 +199,7 @@ export function Setup({ shop }: { shop: Shop }) {
                 </label>
               ))}
             </div>
-            <p>Use a dark primary and bright accent. We check text contrast when you save.</p>
+            <p>{words('Use a dark primary and bright accent. We check text contrast when you save.')}</p>
             <div className="flex flex-wrap gap-2">
               {[
                 ['Original', defaults.primary, defaults.accent],
@@ -221,8 +229,8 @@ export function Setup({ shop }: { shop: Shop }) {
             {field('inclusion', 'Included with every service (optional)', 60, true)}
             {field('reminder', 'Reminder introduction (optional)', 250, true)}
             <p>
-              Use {'{shop}'} and {'{service}'} in the introduction. The appointment date and time are
-              always included.
+              {words('Use')} {'{shop}'} {words('and')} {'{service}'}{' '}
+              {words('in the introduction. The appointment date and time are always included.')}
             </p>
             {field('signature', 'Email signature (optional)', 180, true)}
             {field('receipt', 'Receipt footer (optional)', 85, true)}
@@ -233,26 +241,29 @@ export function Setup({ shop }: { shop: Shop }) {
           <>
             {field('payment', 'Payment methods at the shop', 80)}
             <p>
-              Separate choices with commas, for example Cash, Card. GCash deposits are managed separately
-              in booking rules.
+              {words(
+                'Separate choices with commas, for example Cash, Card. GCash deposits are managed separately in booking rules.',
+              )}
             </p>
             {field('cancellation', 'Cancellation policy (optional)', 400, true)}
             <p>
-              Customers can change or cancel up to {shop.cutoff} minutes before the appointment. Edit
-              this deadline under booking rules.
+              {words('Customers can change or cancel up to')} {shop.cutoff}{' '}
+              {words('minutes before the appointment. Edit this deadline under booking rules.')}
             </p>
           </>
         )}
         {step === steps.length - 1 && (
           <>
-            <h3>Review your public details</h3>
+            <h3>{words('Review your public details')}</h3>
             <p>
               {draft.currency} · {draft.zone}
             </p>
             {draft.currency !== original.profile.currency && (
               <label className="check">
-                <input required type="checkbox" />I reviewed my service prices. Amounts stay the same
-                without conversion and GCash will be disabled.
+                <input required type="checkbox" />
+                {words(
+                  'I reviewed my service prices. Amounts stay the same without conversion and GCash will be disabled.',
+                )}
               </label>
             )}
             <p>
@@ -260,11 +271,14 @@ export function Setup({ shop }: { shop: Shop }) {
             </p>
             <p>{draft.story}</p>
             <p>{draft.inclusion}</p>
-            <p>Pay at the shop · {draft.payment}</p>
+            <p>
+              {words('Pay at the shop ·')} {draft.payment}
+            </p>
             <p>{draft.cancellation}</p>
             <p>
-              Saving updates your website immediately. Check services, staff, opening hours and booking
-              rules before accepting reservations.
+              {words(
+                'Saving updates your website immediately. Check services, staff, opening hours and booking rules before accepting reservations.',
+              )}
             </p>
           </>
         )}
@@ -277,7 +291,7 @@ export function Setup({ shop }: { shop: Shop }) {
               disabled={a.busy}
               onClick={() => go(step - 1)}
             >
-              Back
+              {words('Back')}
             </button>
           )}
           <button className="btn" disabled={a.busy}>

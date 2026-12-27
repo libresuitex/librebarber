@@ -1,3 +1,4 @@
+import { useWords } from '@/components/words'
 import { useState } from 'react'
 import { clock, dateLabel, type Dashboard } from '@/lib/model'
 import { api, useAction } from './ui'
@@ -12,6 +13,8 @@ export function Disruptions({
   refresh: () => Promise<void>
   open: (id: string) => void
 }) {
+  const words = useWords()
+
   const action = useAction()
   const [confirm, ask] = useState(false)
   const [staff, select] = useState('')
@@ -26,11 +29,13 @@ export function Disruptions({
   return (
     <details className="floor-group">
       <summary>
-        {d.paused ? 'Closed for new bookings · Review visits' : 'Emergency closure or barber absence'}
+        {d.paused
+          ? 'Closed for new bookings · Review visits'
+          : words('Emergency closure or barber absence')}
       </summary>
       <div className="stack smallgap">
         <label>
-          Pause new bookings for
+          {words('Pause new bookings for')}
           <select
             value={staff}
             onChange={(e) => {
@@ -40,7 +45,7 @@ export function Disruptions({
             }}
             disabled={action.busy}
           >
-            <option value="">Entire shop</option>
+            <option value="">{words('Entire shop')}</option>
             {d.team
               .filter((m) => (m.active && m.barber) || d.absent?.includes(m.id))
               .map((m) => (
@@ -52,9 +57,10 @@ export function Disruptions({
           </select>
         </label>
         <p>
-          {dateLabel(day)} · Stops new reservations and walk ins for this date only. Existing visits and
-          deposits stay in place. Contact each guest yourself. Check pending requests in Requests &amp;
-          deposits.
+          {dateLabel(day)}{' '}
+          {words(
+            '· Stops new reservations and walk ins for this date only. Existing visits and deposits stay in place. Contact each guest yourself. Check pending requests in Requests & deposits.',
+          )}
         </p>
         {affected.map((v) => (
           <div key={v.id} className="stack smallgap">
@@ -78,7 +84,8 @@ export function Disruptions({
                     }, 'Proposal saved. Ask the guest to accept it from their booking.')
                   }
                 >
-                  Propose {suggest.name} · {dateLabel(suggest.time, true)} {clock(suggest.time)}
+                  {words('Propose')} {suggest.name} · {dateLabel(suggest.time, true)}{' '}
+                  {clock(suggest.time)}
                 </button>
               ) : (
                 <button
@@ -94,12 +101,12 @@ export function Disruptions({
                     })
                   }
                 >
-                  Find replacement
+                  {words('Find replacement')}
                 </button>
               ))}
           </div>
         ))}
-        {!affected.length && <p>No protected visits to review.</p>}
+        {!affected.length && <p>{words('No protected visits to review.')}</p>}
         {!confirm ? (
           <button className="btn small secondary" onClick={() => ask(true)}>
             {staff ? (paused ? 'Restore barber' : 'Mark absent') : paused ? 'Reopen date' : 'Close date'}
@@ -120,7 +127,7 @@ export function Disruptions({
               {paused ? 'Resume bookings' : 'Confirm pause'} · {dateLabel(day)}
             </button>
             <button className="link" onClick={() => ask(false)}>
-              Cancel
+              {words('Cancel')}
             </button>
           </div>
         )}

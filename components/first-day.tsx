@@ -1,3 +1,4 @@
+import { useWords } from '@/components/words'
 import { ShiftPanel } from './shift-tools'
 import { useState } from 'react'
 import Link from 'next/link'
@@ -34,6 +35,8 @@ const steps = [
   ],
 ]
 export function FirstDay({ uid }: { uid: string }) {
+  const words = useWords()
+
   const key = 'first-day:' + uid
   const [index, go] = useState(() => {
     try {
@@ -53,10 +56,10 @@ export function FirstDay({ uid }: { uid: string }) {
   }
   return (
     <ShiftPanel
-      title="First day guide"
+      title={words('First day guide')}
       status={
         <>
-          {index} of {steps.length}
+          {index} {words('of')} {steps.length}
         </>
       }
     >
@@ -69,17 +72,17 @@ export function FirstDay({ uid }: { uid: string }) {
               {step[3]}
             </Link>
             <div className="flex gap-4">
-              {index > 0 && <button onClick={() => move(index - 1)}>Previous tip</button>}
+              {index > 0 && <button onClick={() => move(index - 1)}>{words('Previous tip')}</button>}
               <button className="btn small secondary" onClick={() => move(index + 1)}>
-                Mark tip done
+                {words('Mark tip done')}
               </button>
             </div>
           </>
         ) : (
           <>
-            <strong>Guide complete</strong>
+            <strong>{words('Guide complete')}</strong>
             <button className="link" onClick={() => move(0)}>
-              Restart guide
+              {words('Restart guide')}
             </button>
           </>
         )}

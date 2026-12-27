@@ -1,4 +1,5 @@
 'use client'
+import { useWords } from '@/components/words'
 import { House } from '@phosphor-icons/react/dist/ssr/House'
 import { CalendarCheck } from '@phosphor-icons/react/dist/ssr/CalendarCheck'
 import { UserCircle } from '@phosphor-icons/react/dist/ssr/UserCircle'
@@ -125,6 +126,7 @@ export function useLoad<T>(
   return { data, error, refresh, loading }
 }
 export function useAction() {
+  const words = useWords()
   const [busy, set] = useState(false),
     [error, fail] = useState(''),
     [notice, say] = useState(''),
@@ -154,7 +156,7 @@ export function useAction() {
     say,
     feedback: busy ? (
       <p className="caption action-progress" role="status">
-        Working…
+        {words('Working…')}
       </p>
     ) : (
       <Feedback error={error} notice={notice} />
@@ -170,33 +172,36 @@ export function Feedback({
   notice?: string
   retry?: () => void
 }) {
+  const words = useWords()
+
   return (
     <div aria-live="polite" className="feedback">
       {error ? (
         <div role="alert" className="alert">
-          {error}{' '}
+          {words(error)}{' '}
           {/Invalid request origin|connection and retry|Server configuration incomplete/i.test(
             error,
           ) && (
             <a className="link" href={/origin/i.test(error) ? '/help#origin' : '/help#connection'}>
-              Troubleshooting steps
+              {words('Troubleshooting steps')}
             </a>
           )}
           {retry && (
             <button className="link" onClick={retry}>
-              Retry
+              {words('Retry')}
             </button>
           )}
         </div>
       ) : notice ? (
-        <div className="success">{notice}</div>
+        <div className="success">{words(notice)}</div>
       ) : null}
     </div>
   )
 }
 export function Loading() {
+  const words = useWords()
   return (
-    <div className="skeleton stack" aria-busy="true" role="status" aria-label="Loading">
+    <div className="skeleton stack" aria-busy="true" role="status" aria-label={words('Loading')}>
       <i />
       <i />
       <i />
@@ -232,6 +237,8 @@ export function Logo() {
   )
 }
 export function Header({ home = false }: { home?: boolean }) {
+  const words = useWords()
+
   const [open, toggle] = useState(false)
   const t = labels(useBusiness().language)
   const pathname = usePathname()
@@ -278,7 +285,7 @@ export function Header({ home = false }: { home?: boolean }) {
             {t('About')}
           </Link>
           <Link href="/journal" aria-current={current('/journal') ? 'page' : undefined}>
-            Journal
+            {words('Journal')}
           </Link>
           <a href={section('visit')}>{t('Visit')}</a>
           <Link
@@ -312,20 +319,22 @@ export function Header({ home = false }: { home?: boolean }) {
   )
 }
 export function SiteFooter({ demo = false }: { demo?: boolean }) {
+  const words = useWords()
+
   return (
     <footer className="editorial-footer">
       <div className="wrap">
         <Logo />
         <div className="footer-links">
           <InstallButton />
-          <a href="/about">About</a>
-          <a href="/journal">Journal</a>
-          <a href="/bookings">My bookings</a>
-          <a href="/account">Customer account</a>
-          <a href="/staff/login">Staff sign-in</a>
+          <a href="/about">{words('About')}</a>
+          <a href="/journal">{words('Journal')}</a>
+          <a href="/bookings">{words('My bookings')}</a>
+          <a href="/account">{words('Customer account')}</a>
+          <a href="/staff/login">{words('Staff sign-in')}</a>
         </div>
       </div>
-      {demo && <p className="wrap">Local demo · Fictional staff · No real payments</p>}
+      {demo && <p className="wrap">{words('Local demo · Fictional staff · No real payments')}</p>}
     </footer>
   )
 }
@@ -341,6 +350,8 @@ export function Dialog({
   close: () => void
   children: ReactNode
 }) {
+  const words = useWords()
+
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current!
@@ -358,7 +369,7 @@ export function Dialog({
     >
       <div className="row">
         <h2>{title}</h2>
-        <button className="icon" onClick={close} aria-label="Close">
+        <button className="icon" onClick={close} aria-label={words('Close')}>
           <X size={22} />
         </button>
       </div>
@@ -367,33 +378,38 @@ export function Dialog({
   )
 }
 export function Terms({ shop }: { shop: Shop }) {
+  const words = useWords()
+
   const [show, set] = useState(false)
   return (
     <>
       <button type="button" className="link" onClick={() => set(true)}>
-        Booking policy and privacy
+        {words('Booking policy and privacy')}
       </button>
       {show && (
-        <Dialog title="Booking policy and privacy" close={() => set(false)}>
+        <Dialog title={words('Booking policy and privacy')} close={() => set(false)}>
           <div className="stack">
             <p>
-              Your name and mobile number help the shop manage your visit and contact you about changes.
-              For a child, use a parent or guardian’s details. Keep your link private.
+              {words(
+                'Your name and mobile number help the shop manage your visit and contact you about changes. For a child, use a parent or guardian’s details. Keep your link private.',
+              )}
             </p>
             <p>
-              An unpaid request needs staff approval.
+              {words('An unpaid request needs staff approval.')}
               {shop.deposits &&
                 ' A GCash reference protects your time during review. Only a matched payment confirms a deposit.'}
             </p>
             <p>
-              Change or cancel a confirmed visit at least {shop.cutoff} minutes before the start. After
-              that, contact the shop.
+              {words('Change or cancel a confirmed visit at least')} {shop.cutoff}{' '}
+              {words('minutes before the start. After that, contact the shop.')}
             </p>
-            <p>Pay at the shop · {shop.profile.payment}</p>
+            <p>
+              {words('Pay at the shop ·')} {shop.profile.payment}
+            </p>
             <p>{shop.profile.cancellation}</p>
             <p>{shop.policy || 'Contact the shop about cancellations and refunds.'}</p>
             <a className="link" href={shop.facebook}>
-              Contact the shop about your data
+              {words('Contact the shop about your data')}
             </a>
           </div>
         </Dialog>
@@ -439,6 +455,8 @@ export function hoursText(c: Catalog) {
     : 'See opening hours'
 }
 export function Shell({ children, narrow = false }: { children: ReactNode; narrow?: boolean }) {
+  const words = useWords()
+
   const path = usePathname()
   return (
     <>
@@ -454,11 +472,11 @@ export function Shell({ children, narrow = false }: { children: ReactNode; narro
           </Link>
           <Link href="/book">
             <Scissors aria-hidden size={20} />
-            Book
+            {words('Book')}
           </Link>
           <Link href="/bookings" aria-current={path === '/bookings' ? 'page' : undefined}>
             <CalendarCheck aria-hidden size={20} />
-            Visits
+            {words('Visits')}
           </Link>
           <Link href="/account" aria-current={path === '/account' ? 'page' : undefined}>
             <UserCircle aria-hidden size={20} />

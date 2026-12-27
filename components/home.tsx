@@ -1,4 +1,5 @@
 'use client'
+import { useWords } from '@/components/words'
 import { hasDirections } from '@/lib/model'
 import { labels } from '@/lib/language'
 
@@ -30,6 +31,8 @@ function CutLines() {
 }
 
 export function Home({ initial }: { initial?: Catalog }) {
+  const words = useWords()
+
   const l = useLoad<Catalog>('catalog', {}, 0, !initial)
   const c = initial || l.data
   if (!c)
@@ -37,7 +40,7 @@ export function Home({ initial }: { initial?: Catalog }) {
       <>
         <Header home />
         <main id="main" className="narrow">
-          <h1>Loading shop</h1>
+          <h1>{words('Loading shop')}</h1>
           <LoadState {...l} />
         </main>
       </>
@@ -92,7 +95,7 @@ export function Home({ initial }: { initial?: Catalog }) {
             <p>{b.intro || 'Reserve your chair at ' + b.name + '.'}</p>
             {!!b.branches.length && (
               <details className="branch-links">
-                <summary>Choose another location</summary>
+                <summary>{words('Choose another location')}</summary>
                 {b.branches.map((branch) => (
                   <a key={branch.url} href={branch.url} rel="noreferrer">
                     {branch.name} <ArrowUpRight size={16} />
@@ -120,7 +123,7 @@ export function Home({ initial }: { initial?: Catalog }) {
             />
             {!b.hero && (
               <div className="photo-caption">
-                <span>Style reference</span>
+                <span>{words('Style reference')}</span>
                 <strong>Sculpted quiff</strong>
               </div>
             )}
@@ -152,7 +155,7 @@ export function Home({ initial }: { initial?: Catalog }) {
         <section id="styles" className="feature-section wrap">
           <div className="section-intro">
             <h2>{t('Haircut highlights')}</h2>
-            <p>Find a look to bring to your next appointment.</p>
+            <p>{words('Find a look to bring to your next appointment.')}</p>
           </div>
           <div className="style-gallery">
             {haircutStyles.map((style) => (
@@ -171,7 +174,7 @@ export function Home({ initial }: { initial?: Catalog }) {
               </figure>
             ))}
           </div>
-          <p className="image-note">Style inspiration · Stock photography</p>
+          <p className="image-note">{words('Style inspiration · Stock photography')}</p>
         </section>
         <section id="prices" className="service-section">
           <div className="wrap service-layout">
@@ -184,7 +187,9 @@ export function Home({ initial }: { initial?: Catalog }) {
                 <a key={s.id} href={'/book?service=' + s.id}>
                   <span>
                     <strong>{s.name}</strong>
-                    <small>{s.chair === 'adult' ? 'Adult' : 'Kids’'} chair</small>
+                    <small>
+                      {s.chair === 'adult' ? words('Adult') : words('Kids’')} {words('chair')}
+                    </small>
                   </span>
                   <b>{money(s.price, b.currency)}</b>
                   <Arrow />
@@ -195,8 +200,8 @@ export function Home({ initial }: { initial?: Catalog }) {
         </section>
         <section id="barbers" className="wrap feature-section team-section">
           <div className="section-intro">
-            <h2>Choose your barber</h2>
-            <p>Pick a name or see all available times.</p>
+            <h2>{words('Choose your barber')}</h2>
+            <p>{words('Pick a name or see all available times.')}</p>
           </div>
           <div className="team-list">
             {team.map((m) => (
@@ -205,10 +210,10 @@ export function Home({ initial }: { initial?: Catalog }) {
                 <Arrow />
               </a>
             ))}
-            {!team.length && <p>Contact the shop for the current roster.</p>}
+            {!team.length && <p>{words('Contact the shop for the current roster.')}</p>}
           </div>
           <Link className="text-action" href="/book">
-            See all available times <Arrow />
+            {words('See all available times')} <Arrow />
           </Link>
         </section>
         <section className="story-band">
@@ -227,16 +232,16 @@ export function Home({ initial }: { initial?: Catalog }) {
                 b.name + ' is a neighborhood barbershop. Choose your barber and reserve a time.'}
             </p>
             <a className="text-action" href="/about">
-              Meet the studio <Arrow />
+              {words('Meet the studio')} <Arrow />
             </a>
-            <small>Illustrative photography</small>
+            <small>{words('Illustrative photography')}</small>
           </div>
         </section>
         <section className="wrap feature-section journal-preview">
           <div className="section-intro">
-            <h2>From the journal</h2>
+            <h2>{words('From the journal')}</h2>
             <a className="text-action" href="/journal">
-              All articles <Arrow />
+              {words('All articles')} <Arrow />
             </a>
           </div>
           <div className="journal-grid">
@@ -250,7 +255,7 @@ export function Home({ initial }: { initial?: Catalog }) {
                   <h3>{article.title}</h3>
                   <p>{article.summary}</p>
                   <span>
-                    Read article <ArrowUpRight size={18} />
+                    {words('Read article')} <ArrowUpRight size={18} />
                   </span>
                 </div>
               </a>
@@ -260,7 +265,7 @@ export function Home({ initial }: { initial?: Catalog }) {
         <section id="visit" className="visit-section">
           <div className="wrap visit-layout">
             <div>
-              <h2>Visit the shop</h2>
+              <h2>{words('Visit the shop')}</h2>
               <p>{shop.address}</p>
               <p>{hoursText(c)}</p>
               {hoursText(c).startsWith('See') &&
@@ -273,7 +278,7 @@ export function Home({ initial }: { initial?: Catalog }) {
                     }{' '}
                     ·{' '}
                     {h.closed
-                      ? 'Closed'
+                      ? words('Closed')
                       : [h.opens, h.closes]
                           .map((n) => clock(midnight(c.today) + n * minute))
                           .join(' – ')}
@@ -288,7 +293,7 @@ export function Home({ initial }: { initial?: Catalog }) {
               )}
               {b.phone && <a href={'tel:' + b.phone}>{b.phone}</a>}
               <a href={shop.facebook}>
-                Contact {b.name} <ArrowUpRight size={18} />
+                {words('Contact')} {b.name} <ArrowUpRight size={18} />
               </a>
             </div>
           </div>

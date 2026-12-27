@@ -1,3 +1,4 @@
+import { useWords } from '@/components/words'
 import { CalendarCheck } from '@phosphor-icons/react/dist/ssr/CalendarCheck'
 import { Clock } from '@phosphor-icons/react/dist/ssr/Clock'
 import { CheckCircle } from '@phosphor-icons/react/dist/ssr/CheckCircle'
@@ -22,6 +23,8 @@ function preferences(key: string): Layout {
   return { order, hidden: [] }
 }
 export function DayOverview({ visits, now, owner }: { visits: Visit[]; now: number; owner?: string }) {
+  const words = useWords()
+
   const key = 'librebarber:overview:' + owner
   const [layout, set] = useState<Layout>(() => (owner ? preferences(key) : { order, hidden: [] }))
   const [edit, show] = useState(false)
@@ -62,13 +65,13 @@ export function DayOverview({ visits, now, owner }: { visits: Visit[]; now: numb
     <>
       {owner && (
         <button className="link self-end" onClick={() => show(true)}>
-          Customize overview
+          {words('Customize overview')}
         </button>
       )}
       {edit && (
-        <Dialog title="Customize overview" close={() => show(false)}>
+        <Dialog title={words('Customize overview')} close={() => show(false)}>
           <div className="stack smallgap">
-            <p>Choose and arrange the daily totals on this device.</p>
+            <p>{words('Choose and arrange the daily totals on this device.')}</p>
             {items.map(({ label, id }, i) => (
               <div key={id} className="row">
                 <label className="flex items-center gap-2">
@@ -84,7 +87,7 @@ export function DayOverview({ visits, now, owner }: { visits: Visit[]; now: numb
                       })
                     }
                   />
-                  {label}
+                  {words(label)}
                 </label>
                 <div className="flex">
                   <button
@@ -107,14 +110,16 @@ export function DayOverview({ visits, now, owner }: { visits: Visit[]; now: numb
               </div>
             ))}
             {warning && (
-              <p role="alert">Browser storage is unavailable. This layout lasts until reload.</p>
+              <p role="alert">
+                {words('Browser storage is unavailable. This layout lasts until reload.')}
+              </p>
             )}
             <div className="row">
               <button className="link" onClick={() => update({ order, hidden: [] })}>
-                Restore defaults
+                {words('Restore defaults')}
               </button>
               <button className="btn" onClick={() => show(false)}>
-                Done
+                {words('Done')}
               </button>
             </div>
           </div>
@@ -128,7 +133,7 @@ export function DayOverview({ visits, now, owner }: { visits: Visit[]; now: numb
               <div key={label}>
                 <dt className="body-5">
                   <Icon size={22} weight="duotone" aria-hidden />
-                  {label}
+                  {words(label)}
                 </dt>
                 <dd>{value}</dd>
               </div>

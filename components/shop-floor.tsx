@@ -1,3 +1,4 @@
+import { useWords } from '@/components/words'
 import { waitForecast } from '@/lib/wait-forecast'
 import { clock, dateLabel, minute, type Dashboard, type FloorVisit } from '@/lib/model'
 import { useState } from 'react'
@@ -6,9 +7,11 @@ import { ServiceTimer } from './service-timer'
 import { delayRisks, lateMinutes } from '@/lib/staff-ops'
 
 export function CheckoutLink({ id, day }: { id: string; day: string }) {
+  const words = useWords()
+
   return (
     <a className="btn small" href={'/staff/pos?visit=' + encodeURIComponent(id) + '&day=' + day}>
-      Review bill
+      {words('Review bill')}
     </a>
   )
 }
@@ -22,6 +25,8 @@ export function ShopFloor({
   open: (id: string) => void
   refresh: () => Promise<void>
 }) {
+  const words = useWords()
+
   const action = useAction()
   const [finished, finish] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -70,7 +75,11 @@ export function ShopFloor({
           <div key={v.id} className="stack smallgap">
             <button className="floor-visit" onClick={() => open(v.id)}>
               <b>{v.name}</b>
-              {v.ticket && <span className="caption">Ticket {v.ticket}</span>}
+              {v.ticket && (
+                <span className="caption">
+                  {words('Ticket')} {v.ticket}
+                </span>
+              )}
               <span>
                 {clock(v.starts_at)} · {v.assigned || v.title}
               </span>
@@ -79,7 +88,7 @@ export function ShopFloor({
                   {positions.get(v.id) === 1
                     ? 'Next for ' + v.assigned
                     : 'In line · #' + positions.get(v.id)}{' '}
-                  · ~{estimatedWait.get(v.id)} min · around{' '}
+                  · ~{estimatedWait.get(v.id)} {words('min · around')}{' '}
                   {clock(d.now + (estimatedWait.get(v.id) ?? 0) * minute)}
                 </span>
               )}
@@ -97,7 +106,7 @@ export function ShopFloor({
                 aria-label={'Start service for ' + v.name}
                 onClick={() => advance(v.id, 'in-service')}
               >
-                Start service
+                {words('Start service')}
               </button>
             )}
             {v.attendance === 'in-service' &&
@@ -108,10 +117,11 @@ export function ShopFloor({
                     disabled={action.busy}
                     onClick={() => advance(v.id, 'completed')}
                   >
-                    Finish {v.name}’s visit
+                    {words('Finish')} {v.name}
+                    {words('’s visit')}
                   </button>
                   <button className="link" disabled={action.busy} onClick={() => setConfirm('')}>
-                    Keep open
+                    {words('Keep open')}
                   </button>
                 </div>
               ) : (
@@ -121,7 +131,7 @@ export function ShopFloor({
                   aria-label={'Complete visit for ' + v.name}
                   onClick={() => setConfirm(v.id)}
                 >
-                  Complete visit
+                  {words('Complete visit')}
                 </button>
               ))}
           </div>
@@ -134,12 +144,13 @@ export function ShopFloor({
   return (
     <section id="shop-floor" className="shop-floor stack smallgap" aria-label="Live shop overview">
       <div className="row flex-wrap">
-        <h2>Shop floor</h2>
+        <h2>{words('Shop floor')}</h2>
         <span className="caption" role="status">
-          {waiting.length} waiting · {service.length} in service · Updated {clock(d.now)}
+          {waiting.length} {words('waiting ·')} {service.length} {words('in service · Updated')}{' '}
+          {clock(d.now)}
         </span>
       </div>
-      <h3>Chairs right now</h3>
+      <h3>{words('Chairs right now')}</h3>
       <div className="chairs">
         {d.chairs.map((c) => {
           const occupant = service.find((v) => v.chair === c.id)
@@ -147,7 +158,14 @@ export function ShopFloor({
             <div key={c.id} className={c.active && !c.busy ? 'success' : 'info'}>
               <b>{c.name}</b>
               <div>
-                ● {!c.active ? 'Closed' : occupant ? 'In service' : c.busy ? 'Booked' : 'Available'}
+                ●{' '}
+                {!c.active
+                  ? words('Closed')
+                  : occupant
+                    ? words('In service')
+                    : c.busy
+                      ? 'Booked'
+                      : 'Available'}
               </div>
               {occupant && <span className="caption">{occupant.name}</span>}
             </div>
@@ -157,7 +175,7 @@ export function ShopFloor({
       {action.feedback}
       {finished && d.role !== 'barber' && (
         <div className="info row flex-wrap">
-          Visit complete · {visits.find((v) => v.id === finished)?.name}{' '}
+          {words('Visit complete ·')} {visits.find((v) => v.id === finished)?.name}{' '}
           <CheckoutLink id={finished} day={d.today} />
         </div>
       )}
@@ -166,7 +184,7 @@ export function ShopFloor({
           <button className="link" onClick={() => open(visit.id)}>
             {clock(visit.starts_at)} · {visit.name}
           </button>{' '}
-          may start {minutes} min late. Barber or chair still in use.
+          {words('may start')} {minutes} {words('min late. Barber or chair still in use.')}
         </div>
       ))}
       <div className="floor-groups">
@@ -176,9 +194,11 @@ export function ShopFloor({
       </div>
       <div className="floor-group">
         <h3>
-          Walk-in queue <span>{walkIns.length}</span>
+          {words('Walk-in queue')} <span>{walkIns.length}</span>
         </h3>
-        <p className="caption">Wait estimates use recent barber and haircut times when available.</p>
+        <p className="caption">
+          {words('Wait estimates use recent barber and haircut times when available.')}
+        </p>
         {walkIns.length ? (
           walkIns.map((v, i) => (
             <button key={v.id} className="floor-visit" onClick={() => open(v.id)}>
@@ -186,23 +206,29 @@ export function ShopFloor({
                 {i + 1}. {v.name}
               </b>
               <span>
-                {v.title} · Planned {clock(v.starts_at)}
+                {v.title} {words('· Planned')} {clock(v.starts_at)}
               </span>
-              <span className="caption">Estimated wait · {estimatedWait.get(v.id) ?? 0} min</span>
+              <span className="caption">
+                {words('Estimated wait ·')} {estimatedWait.get(v.id) ?? 0} min
+              </span>
             </button>
           ))
         ) : (
-          <p className="caption">No walk-ins are waiting.</p>
+          <p className="caption">{words('No walk-ins are waiting.')}</p>
         )}
       </div>
       <div className="floor-group">
-        <h3>Quick check-in</h3>
+        <h3>{words('Quick check-in')}</h3>
         {arrivals.length ? (
           arrivals.map((v) => (
             <div key={v.id} className="row flex-wrap">
               <button className="floor-visit" onClick={() => open(v.id)}>
                 <b>{v.name}</b>
-                {v.ticket && <span className="caption">Ticket {v.ticket}</span>}
+                {v.ticket && (
+                  <span className="caption">
+                    {words('Ticket')} {v.ticket}
+                  </span>
+                )}
                 <span>
                   {clock(v.starts_at)} · {v.title}
                 </span>
@@ -213,30 +239,35 @@ export function ShopFloor({
                 aria-label={'Check in ' + v.name}
                 onClick={() => advance(v.id, 'checked-in')}
               >
-                Check in
+                {words('Check in')}
               </button>
             </div>
           ))
         ) : (
-          <p className="caption">No arrivals expected within an hour.</p>
+          <p className="caption">{words('No arrivals expected within an hour.')}</p>
         )}
       </div>
       {!!late.length && (
         <div className="floor-group">
-          <h3>Late arrivals</h3>
+          <h3>{words('Late arrivals')}</h3>
           {late.map((v) => (
             <button key={v.id} className="floor-visit late-visit" onClick={() => open(v.id)}>
               <b>{v.name}</b>
-              {v.ticket && <span className="caption">Ticket {v.ticket}</span>}
+              {v.ticket && (
+                <span className="caption">
+                  {words('Ticket')} {v.ticket}
+                </span>
+              )}
               <span>
-                {lateMinutes(v.starts_at, v.attendance, d.now)} min late · {clock(v.starts_at)}
+                {lateMinutes(v.starts_at, v.attendance, d.now)} {words('min late ·')}{' '}
+                {clock(v.starts_at)}
               </span>
             </button>
           ))}
         </div>
       )}
       <div className="floor-group">
-        <h3>Barber workload today</h3>
+        <h3>{words('Barber workload today')}</h3>
         {(d.workload || []).map((m) => {
           const percent = m.capacity ? Math.min(100, Math.round((m.reserved / m.capacity) * 100)) : 0
           return (
@@ -266,8 +297,8 @@ export function ShopFloor({
         })}
       </div>
       <details className="floor-group">
-        <summary>Next seven days capacity</summary>
-        <p className="caption">Reserved time compared with available barber shift time.</p>
+        <summary>{words('Next seven days capacity')}</summary>
+        <p className="caption">{words('Reserved time compared with available barber shift time.')}</p>
         {(d.weeklyWorkload || []).map((day) => {
           const percent = day.capacity
             ? Math.min(100, Math.round((day.reserved / day.capacity) * 100))

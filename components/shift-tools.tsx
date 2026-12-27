@@ -1,3 +1,4 @@
+import { useWords } from './words'
 import { createContext, useContext, useId, useState, type ReactNode } from 'react'
 const Expanded = createContext<{ id: string; toggle: (id: string) => void }>({
   id: '',
@@ -22,6 +23,7 @@ export function ShiftPanel({
 }) {
   const { id, toggle } = useContext(Expanded)
   const panel = useId()
+  const words = useWords()
   return (
     <>
       <button
@@ -30,10 +32,10 @@ export function ShiftPanel({
         aria-controls={panel}
         onClick={() => toggle(panel)}
       >
-        {title}
+        {words(title)}
         <span>{status}</span>
       </button>
-      <div id={panel} hidden={id !== panel} role="region" aria-label={title}>
+      <div id={panel} hidden={id !== panel} role="region" aria-label={words(title)}>
         {children}
       </div>
     </>

@@ -1,3 +1,4 @@
+import { useWords } from '@/components/words'
 import { sampleContact } from '@/lib/setup-checks'
 import { useState, type ReactNode } from 'react'
 import { api, useAction } from '../ui'
@@ -35,6 +36,8 @@ export function ProfileForm({
   fields: PublicKey[]
   children: (state: FormState) => ReactNode
 }) {
+  const words = useWords()
+
   const { d, next, refresh } = stage
   const [shop] = useState(d.shop)
   const key = 'librebarber:public-draft:' + d.uid + ':' + fields[0]
@@ -110,19 +113,23 @@ export function ProfileForm({
       {hint && <p className="setup-note">{hint}</p>}
       {a.feedback}
       <button disabled={a.busy} className="btn">
-        {a.busy ? 'Saving…' : 'Save and continue'}
+        {a.busy ? 'Saving…' : words('Save and continue')}
       </button>
     </form>
   )
 }
 export function ShopIntro(stage: StageProps) {
+  const words = useWords()
+
   return (
     <ProfileForm stage={stage} fields={['name', 'intro', 'story', 'inclusion']}>
       {({ values: v, update }) => (
         <>
-          <p>Use the name customers see on your sign. Saved details appear on your public site.</p>
+          <p>
+            {words('Use the name customers see on your sign. Saved details appear on your public site.')}
+          </p>
           <label>
-            Shop name
+            {words('Shop name')}
             <input
               autoComplete="organization"
               maxLength={48}
@@ -132,7 +139,7 @@ export function ShopIntro(stage: StageProps) {
             />
           </label>
           <label>
-            Short introduction (optional)
+            {words('Short introduction (optional)')}
             <input
               maxLength={155}
               value={v.intro}
@@ -141,7 +148,7 @@ export function ShopIntro(stage: StageProps) {
             />
           </label>
           <label>
-            About your shop (optional)
+            {words('About your shop (optional)')}
             <textarea
               rows={3}
               maxLength={450}
@@ -150,7 +157,7 @@ export function ShopIntro(stage: StageProps) {
             />
           </label>
           <label>
-            Included with every cut (optional)
+            {words('Included with every cut (optional)')}
             <input
               maxLength={60}
               value={v.inclusion}

@@ -1,15 +1,19 @@
+import { useWords } from '@/components/words'
 import { useState } from 'react'
 import { api, useAction } from './ui'
 export function OnlinePause({ paused, refresh }: { paused: boolean; refresh: () => Promise<void> }) {
+  const words = useWords()
+
   const a = useAction()
   const [confirm, set] = useState(false)
   return (
     <details className="panel" open={paused || undefined}>
-      <summary>{paused ? 'Online bookings paused' : 'Online booking controls'}</summary>
+      <summary>{paused ? 'Online bookings paused' : words('Online booking controls')}</summary>
       <div className="stack smallgap">
         <p>
-          Walk-ins and existing visits continue. This stops new website bookings and waitlist entries.
-          Lifting the pause keeps your normal booking settings.
+          {words(
+            'Walk-ins and existing visits continue. This stops new website bookings and waitlist entries. Lifting the pause keeps your normal booking settings.',
+          )}
         </p>
         {a.feedback}
         {confirm ? (
@@ -25,10 +29,10 @@ export function OnlinePause({ paused, refresh }: { paused: boolean; refresh: () 
                 })
               }
             >
-              Confirm {paused ? 'resume' : 'online pause'}
+              {words('Confirm')} {paused ? 'resume' : 'online pause'}
             </button>
             <button className="link" disabled={a.busy} onClick={() => set(false)}>
-              Cancel
+              {words('Cancel')}
             </button>
           </div>
         ) : (

@@ -1,4 +1,5 @@
 'use client'
+import { useWords } from '@/components/words'
 import { useState } from 'react'
 import { clock, dateLabel, midnight } from '@/lib/model'
 import { api, LoadState, useAction, useLoad } from './ui'
@@ -14,27 +15,29 @@ export function WaitlistJoin({
   service: string
   barber: string
 }) {
+  const words = useWords()
+
   const a = useAction()
   const [joined, setJoined] = useState(false)
   const [email, setEmail] = useState('')
   return (
     <div className="stack smallgap">
-      <b>Wait for a time on this date</b>
+      <b>{words('Wait for a time on this date')}</b>
       <span className="caption">
-        Join the waitlist for this haircut and date. A place is not reserved yet.
+        {words('Join the waitlist for this haircut and date. A place is not reserved yet.')}
       </span>
       {!user ? (
         <a className="link" href="/account">
-          Sign in to join the waitlist
+          {words('Sign in to join the waitlist')}
         </a>
       ) : joined ? (
         <span className="success" role="status">
-          Added to your waitlist. View it in Account.
+          {words('Added to your waitlist. View it in Account.')}
         </span>
       ) : (
         <>
           <label>
-            Email for an opening alert (optional)
+            {words('Email for an opening alert (optional)')}
             <input
               type="email"
               maxLength={254}
@@ -52,9 +55,11 @@ export function WaitlistJoin({
               })
             }
           >
-            Join waitlist
+            {words('Join waitlist')}
           </button>
-          <span className="caption">Email alerts require the shop’s email delivery setup.</span>
+          <span className="caption">
+            {words('Email alerts require the shop’s email delivery setup.')}
+          </span>
         </>
       )}
       {a.feedback}
@@ -79,20 +84,23 @@ type Alert = {
   title: string
 }
 export function WaitlistEntries() {
+  const words = useWords()
+
   const l = useLoad<{ entries: Entry[]; alerts: Alert[] }>('waitlist', {}, 30000),
     a = useAction()
   return (
     <section className="panel stack">
-      <h2>My waitlist</h2>
+      <h2>{words('My waitlist')}</h2>
       {l.data?.alerts.map((alert) => (
         <div className="info stack smallgap" key={alert.id}>
-          <b>A time opened up</b>
+          <b>{words('A time opened up')}</b>
           <span>
-            {alert.title} · {dateLabel(alert.starts_at, true)} at {clock(alert.starts_at)}
+            {alert.title} · {dateLabel(alert.starts_at, true)} {words('at')} {clock(alert.starts_at)}
           </span>
           <p className="caption">
-            Book by {dateLabel(alert.expires_at, true)} at {clock(alert.expires_at)}. The time is
-            confirmed through the usual booking flow.
+            {words('Book by')} {dateLabel(alert.expires_at, true)} {words('at')}{' '}
+            {clock(alert.expires_at)}
+            {words('. The time is confirmed through the usual booking flow.')}
           </p>
           <a
             className="btn small"
@@ -106,7 +114,7 @@ export function WaitlistEntries() {
               })
             }
           >
-            Book this time
+            {words('Book this time')}
           </a>
           <button
             className="link"
@@ -118,14 +126,14 @@ export function WaitlistEntries() {
               })
             }
           >
-            Dismiss alert
+            {words('Dismiss alert')}
           </button>
         </div>
       ))}
       {!l.data ? (
         <LoadState {...l} />
       ) : !l.data.entries.length ? (
-        <p className="caption">You have no upcoming waitlist entries.</p>
+        <p className="caption">{words('You have no upcoming waitlist entries.')}</p>
       ) : (
         l.data.entries.map((entry) => (
           <div className="row flex-wrap" key={entry.id}>
@@ -133,7 +141,9 @@ export function WaitlistEntries() {
               <b>{entry.title}</b> · {dateLabel(midnight(entry.day), true)}
               {entry.barber && <span className="caption block">{entry.barber}</span>}
               {entry.closed && (
-                <span className="caption block">The shop is closed that day. Choose another date.</span>
+                <span className="caption block">
+                  {words('The shop is closed that day. Choose another date.')}
+                </span>
               )}
             </span>
             {entry.closed && (
@@ -147,7 +157,7 @@ export function WaitlistEntries() {
                   })
                 }
               >
-                Find another time
+                {words('Find another time')}
               </a>
             )}
             <button
@@ -160,7 +170,7 @@ export function WaitlistEntries() {
                 })
               }
             >
-              Leave waitlist
+              {words('Leave waitlist')}
             </button>
           </div>
         ))

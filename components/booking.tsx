@@ -1,4 +1,5 @@
 'use client'
+import { useWords } from '@/components/words'
 import { haircutStyles } from '@/content/styles'
 import { bookingProof } from '@/lib/booking-proof'
 import { pendingBooking, trackBooking, loadChoices, saveChoices } from './booking-draft'
@@ -60,6 +61,8 @@ export function Times({
   offer,
   onCoverage,
 }: TimeProps) {
+  const words = useWords()
+
   const max = addDay(c.today, c.shop.days - 1)
   const duration = visit?.duration ?? c.services.find((s) => s.id === service)?.duration ?? 0
   const { data, error, refresh } = useLoad<Times>(
@@ -133,7 +136,7 @@ export function Times({
           })}
           <input
             className="picker"
-            aria-label="Calendar date"
+            aria-label={words('Calendar date')}
             type="date"
             ref={date}
             min={c.today}
@@ -152,7 +155,7 @@ export function Times({
         <div className="flex">
           <button
             className="icon"
-            aria-label="Previous dates"
+            aria-label={words('Previous dates')}
             disabled={day <= c.today}
             onClick={() => select(addDay(day, -5) < c.today ? c.today : addDay(day, -5))}
           >
@@ -160,7 +163,7 @@ export function Times({
           </button>
           <button
             className="icon"
-            aria-label="Next dates"
+            aria-label={words('Next dates')}
             disabled={day >= max}
             onClick={() => select(addDay(day, 5) > max ? max : addDay(day, 5))}
           >
@@ -184,15 +187,15 @@ export function Times({
       </div>
       <div className="row">
         <span className="caption" role="status">
-          {data ? 'Availability checked at ' + clock(data.now) : 'Checking availability'}
+          {data ? words('Availability checked at ') + clock(data.now) : words('Checking availability')}
         </span>
         <button className="link" disabled={manual.busy} onClick={() => void manual.run(refresh)}>
-          {manual.busy ? 'Refreshing…' : 'Refresh times'}
+          {manual.busy ? words('Refreshing…') : words('Refresh times')}
         </button>
       </div>
       {changed && (
         <p className="alert" role="status">
-          Your selected time became unavailable. Please choose another.
+          {words('Your selected time became unavailable. Please choose another.')}
         </p>
       )}
       {error ? (
@@ -203,14 +206,14 @@ export function Times({
         <div className="info stack">
           <b>
             {data.closed
-              ? 'The shop is closed on this date.'
+              ? words('The shop is closed on this date.')
               : visit
-                ? 'No other times on this date.'
-                : 'No times left for this selection.'}
+                ? words('No other times on this date.')
+                : words('No times left for this selection.')}
           </b>
           {!!data.suggestions.length && (
             <div className="stack smallgap">
-              <span className="caption">Next available options</span>
+              <span className="caption">{words('Next available options')}</span>
               {data.suggestions.map((option) => (
                 <button
                   key={option}
@@ -228,18 +231,18 @@ export function Times({
           )}
           {data.next ? (
             <button className="link" onClick={() => select(data.next)}>
-              Next free date · {dateLabel(data.next, true)}
+              {words('Next free date ·')} {dateLabel(data.next, true)}
             </button>
           ) : visit && day < max ? (
             <button className="link" onClick={() => select(addDay(day, 1))}>
-              Try next date
+              {words('Try next date')}
             </button>
           ) : (
-            <span>Try another barber or date.</span>
+            <span>{words('Try another barber or date.')}</span>
           )}
           {!data.next && day !== c.today && (
             <button className="link" onClick={() => select(c.today)}>
-              Check from today
+              {words('Check from today')}
             </button>
           )}
           {!visit && c.shop.reservations && (
@@ -257,7 +260,7 @@ export function Times({
           {!value && !visit && (
             <div className="info row flex-wrap">
               <span>
-                <b>Earliest available</b> · {clock(data.times[0])}
+                <b>{words('Earliest available')}</b> · {clock(data.times[0])}
               </span>
               <button
                 className="btn small"
@@ -266,7 +269,7 @@ export function Times({
                   pick(data.times[0])
                 }}
               >
-                Choose this time
+                {words('Choose this time')}
               </button>
             </div>
           )}
@@ -278,13 +281,15 @@ export function Times({
                 pick(data.compact!)
               }}
             >
-              Choose {clock(data.compact)} · helps avoid a gap in the schedule
+              {words('Choose')} {clock(data.compact)} {words('· helps avoid a gap in the schedule')}
             </button>
           )}
           {!!alternatives.length && (visit || !value) && (
             <div className="info stack smallgap">
               <b>
-                {visit ? 'Closest alternatives' : 'Closest to your previous time · ' + clock(target)}
+                {visit
+                  ? words('Closest alternatives')
+                  : words('Closest to your previous time · ') + clock(target)}
               </b>
               <div className="times">
                 {alternatives.map((t) => (
@@ -305,7 +310,7 @@ export function Times({
                   <div className="row">
                     <b>{labels(c.shop.profile.language)(i ? 'Afternoon' : 'Morning')}</b>
                     <span className="caption">
-                      {zoneLabel() === 'Manila' ? 'Philippine' : zoneLabel()} time
+                      {zoneLabel() === 'Manila' ? 'Philippine' : zoneLabel()} {words('time')}
                     </span>
                   </div>
                   <div className="times">
@@ -333,7 +338,8 @@ export function Times({
                         expand((old) => (old.includes(i) ? old.filter((n) => n !== i) : [...old, i]))
                       }
                     >
-                      {expanded.includes(i) ? 'Fewer' : 'More'} {i ? 'afternoon' : 'morning'} times
+                      {expanded.includes(i) ? 'Fewer' : 'More'} {i ? 'afternoon' : 'morning'}{' '}
+                      {words('times')}
                     </button>
                   )}
                 </div>
@@ -346,12 +352,12 @@ export function Times({
                   {clock(value)} – {clock(Date.parse(value) + duration * minute)}
                 </b>
                 <span className="caption block">
-                  {duration} minute haircut · {zoneLabel() === 'Manila' ? 'Philippine' : zoneLabel()}{' '}
-                  time
+                  {duration} {words('minute haircut ·')}{' '}
+                  {zoneLabel() === 'Manila' ? 'Philippine' : zoneLabel()} {words('time')}
                 </span>
               </span>
               <button className="link" onClick={() => pick('')}>
-                Clear
+                {words('Clear')}
               </button>
             </div>
           )}
@@ -375,6 +381,8 @@ export function Barber({
   all?: boolean
   review?: (id: string, next: string) => void
 }) {
+  const words = useWords()
+
   const team = c.team.filter(
     (m) => m.skills.includes(service) && m.active !== false && m.barber !== false,
   )
@@ -390,7 +398,9 @@ export function Barber({
       <label>
         {labels(c.shop.profile.language)('Barber')}
         {team.length === 1 && !all ? (
-          <span className="info mt-2 block">{team[0].name} · Only eligible barber</span>
+          <span className="info mt-2 block">
+            {team[0].name} {words('· Only eligible barber')}
+          </span>
         ) : (
           <select value={value} onChange={(e) => pick(e.target.value)}>
             <option value="">{labels(c.shop.profile.language)('Any available barber')}</option>
@@ -404,7 +414,7 @@ export function Barber({
       </label>
       {!!team.length && (
         <details onToggle={(e) => setShow(e.currentTarget.open)}>
-          <summary className="link">Explore barber availability</summary>
+          <summary className="link">{words('Explore barber availability')}</summary>
           {show &&
             (!preview.data ? (
               <LoadState {...preview} />
@@ -430,7 +440,7 @@ export function Barber({
                         <b>{m.name}</b>
                       </div>
                       <span className="caption">
-                        Services ·{' '}
+                        {words('Services ·')}{' '}
                         {c.services
                           .filter((s) => m.skills.includes(s.id))
                           .map((s) => s.name)
@@ -438,11 +448,11 @@ export function Barber({
                       </span>
                       <span>
                         {next
-                          ? 'Next available · ' + dateLabel(next, true) + ' at ' + clock(next)
+                          ? words('Next available · ') + dateLabel(next, true) + ' at ' + clock(next)
                           : 'No times in the next 7 days'}
                       </span>
                       <button type="button" className="link self-start" onClick={() => pick(m.id)}>
-                        {value === m.id ? 'Selected' : 'Choose ' + m.name}
+                        {value === m.id ? words('Selected') : words('Choose ') + m.name}
                       </button>
                       {review && next && (
                         <button
@@ -450,7 +460,8 @@ export function Barber({
                           className="btn secondary small"
                           onClick={() => review(m.id, next)}
                         >
-                          Review {m.name}’s next slot
+                          {words('Review')} {m.name}
+                          {words('’s next slot')}
                         </button>
                       )}
                     </div>
@@ -474,6 +485,7 @@ export function Move({
   propose?: boolean
   done: () => Promise<void>
 }) {
+  const words = useWords()
   const [day, setDay] = useState(dayOf(v.starts_at) < c.today ? c.today : dayOf(v.starts_at)),
     [time, pick] = useState(''),
     [barber, set] = useState(v.preferred || ''),
@@ -514,21 +526,25 @@ export function Move({
           })
         }
       >
-        {propose ? 'Propose for customer approval' : 'Save new time'}
+        {propose ? words('Propose for customer approval') : words('Save new time')}
       </button>
     </div>
   )
 }
 export function Book() {
+  const words = useWords()
+
   const [pending, set] = useState(pendingBooking)
   const a = useAction()
   const l = useLoad<Catalog>('catalog')
   if (pending)
     return (
       <Shell narrow>
-        <h1>Check your last booking</h1>
+        <h1>{words('Check your last booking')}</h1>
         <p>
-          Your browser missed the result. Check before booking again. This won’t send another request.
+          {words(
+            'Your browser missed the result. Check before booking again. This won’t send another request.',
+          )}
         </p>
         {a.feedback}
         <button
@@ -546,10 +562,10 @@ export function Book() {
             })
           }
         >
-          Check booking status
+          {words('Check booking status')}
         </button>
         <a className="link" href="/bookings">
-          My bookings
+          {words('My bookings')}
         </a>
         <button
           className="link"
@@ -559,7 +575,7 @@ export function Book() {
             set(null)
           }}
         >
-          I checked already. Start over
+          {words('I checked already. Start over')}
         </button>
       </Shell>
     )
@@ -569,13 +585,17 @@ export function Book() {
         <LoadState {...l} />
       ) : !l.data.shop.reservations || !l.data.services.length ? (
         <div className="narrow stack">
-          <h1>{l.data.shop.reservations ? 'No haircuts listed yet' : 'Reservations are paused'}</h1>
-          <p>Contact the shop to ask about walk-ins or check an existing booking below.</p>
+          <h1>
+            {l.data.shop.reservations
+              ? words('No haircuts listed yet')
+              : words('Reservations are paused')}
+          </h1>
+          <p>{words('Contact the shop to ask about walk-ins or check an existing booking below.')}</p>
           <a className="btn secondary" href="/bookings">
-            View my bookings
+            {words('View my bookings')}
           </a>
           <a className="link" href={l.data.shop.facebook}>
-            Contact the shop
+            {words('Contact the shop')}
           </a>
         </div>
       ) : (
@@ -585,6 +605,8 @@ export function Book() {
   )
 }
 function Wizard({ c }: { c: Catalog }) {
+  const words = useWords()
+
   const t = labels(c.shop.profile.language)
   const router = useRouter()
   const [navigating, transition] = useTransition()
@@ -773,10 +795,10 @@ function Wizard({ c }: { c: Catalog }) {
         </h1>
         {draft && step === 1 && !a.busy && (
           <div className="info stack smallgap">
-            <strong>Resume your selection?</strong>
+            <strong>{words('Resume your selection?')}</strong>
             <p>
-              {c.services.find((item) => item.id === draft.service)?.name} · {dateLabel(draft.day)}.
-              Choose a time from the latest availability.
+              {c.services.find((item) => item.id === draft.service)?.name} · {dateLabel(draft.day)}
+              {words('. Choose a time from the latest availability.')}
             </p>
             <div className="row">
               <button
@@ -789,7 +811,7 @@ function Wizard({ c }: { c: Catalog }) {
                   go(2)
                 }}
               >
-                Resume
+                {words('Resume')}
               </button>
               <button
                 className="link"
@@ -798,7 +820,7 @@ function Wizard({ c }: { c: Catalog }) {
                   offerDraft(null)
                 }}
               >
-                Discard
+                {words('Discard')}
               </button>
             </div>
           </div>
@@ -807,17 +829,19 @@ function Wizard({ c }: { c: Catalog }) {
           <fieldset className="stack min-w-0" disabled={a.busy}>
             {!!c.shop.profile.branches.length && (
               <details className="info stack">
-                <summary>Booking at {c.shop.profile.location}</summary>
+                <summary>
+                  {words('Booking at')} {c.shop.profile.location}
+                </summary>
                 {c.shop.profile.branches.map((branch) => (
                   <a key={branch.url} className="link block" href={branch.url} rel="noreferrer">
-                    Book at {branch.name}
+                    {words('Book at')} {branch.name}
                   </a>
                 ))}
               </details>
             )}
             {params.get('repeat') === '1' && !repeat && (
               <p className="info">
-                Your previous service is no longer listed. Choose a new haircut below.
+                {words('Your previous service is no longer listed. Choose a new haircut below.')}
               </p>
             )}
             <p>{c.shop.profile.inclusion}</p>
@@ -845,7 +869,8 @@ function Wizard({ c }: { c: Catalog }) {
                   <span className="grow">
                     <b>{item.name}</b>
                     <span className="caption block">
-                      {item.chair === 'adult' ? 'Adult' : 'Kids’'} chair　·　{item.duration} min
+                      {item.chair === 'adult' ? words('Adult') : words('Kids’')} {words('chair ·')}　
+                      {item.duration} min
                     </span>
                   </span>
                   <strong>{money(item.price)}</strong>
@@ -853,7 +878,7 @@ function Wizard({ c }: { c: Catalog }) {
               ))}
             </div>
             <details className="style-examples">
-              <summary>Browse haircut ideas</summary>
+              <summary>{words('Browse haircut ideas')}</summary>
               <div>
                 {haircutStyles.map((style) => (
                   <a
@@ -899,12 +924,12 @@ function Wizard({ c }: { c: Catalog }) {
               <div className="row flex-wrap">
                 {barber && barber !== favorite && (
                   <button type="button" className="link" onClick={() => saveFavorite(barber)}>
-                    Save {preferred} as favorite on this device
+                    {words('Save')} {preferred} {words('as favorite on this device')}
                   </button>
                 )}
                 {favorite && (
                   <button type="button" className="link" onClick={() => saveFavorite('')}>
-                    Remove favorite · {c.team.find((m) => m.id === favorite)?.name}
+                    {words('Remove favorite ·')} {c.team.find((m) => m.id === favorite)?.name}
                   </button>
                 )}
               </div>
@@ -931,9 +956,9 @@ function Wizard({ c }: { c: Catalog }) {
             {a.feedback}
             {!c.user && (
               <p className="caption text-center">
-                Continue as a guest or{' '}
+                {words('Continue as a guest or')}{' '}
                 <a href="/account" className="underline">
-                  sign in
+                  {words('sign in')}
                 </a>
                 .
               </p>
@@ -957,7 +982,7 @@ function Wizard({ c }: { c: Catalog }) {
             </div>
             {step === 2 && repeat && (
               <p className="info">
-                Your previous haircut is selected.{' '}
+                {words('Your previous haircut is selected.')}{' '}
                 {params.get('barber') && params.get('barber') !== barber
                   ? 'Your previous barber is unavailable for this service. Check the new selection above.'
                   : 'Choose a new time or change the haircut and barber.'}
@@ -967,9 +992,9 @@ function Wizard({ c }: { c: Catalog }) {
               <>
                 {needsOfferSignIn && (
                   <p className="info">
-                    Sign in to the account that received this offer before booking this time.{' '}
+                    {words('Sign in to the account that received this offer before booking this time.')}{' '}
                     <a className="link" href="/account">
-                      Go to account
+                      {words('Go to account')}
                     </a>
                   </p>
                 )}
@@ -1045,11 +1070,11 @@ function Wizard({ c }: { c: Catalog }) {
                           checked={remind}
                           onChange={(e) => setRemind(e.target.checked)}
                         />
-                        Email me booking updates and a reminder before my visit
+                        {words('Email me booking updates and a reminder before my visit')}
                       </label>
                       {remind && (
                         <label>
-                          Reminder email
+                          {words('Reminder email')}
                           <input
                             type="email"
                             required
@@ -1058,7 +1083,7 @@ function Wizard({ c }: { c: Catalog }) {
                             onChange={(e) => setEmail(e.target.value)}
                           />
                           {c.shop.demo && (
-                            <span className="caption">Demo only. No email will be sent.</span>
+                            <span className="caption">{words('Demo only. No email will be sent.')}</span>
                           )}
                         </label>
                       )}
@@ -1070,19 +1095,23 @@ function Wizard({ c }: { c: Catalog }) {
                       <span className="grow stack smallgap">
                         <span className="row flex-wrap">
                           <b>{t('GCash deposit')}</b>
-                          <small>Recommended</small>
+                          <small>{words('Recommended')}</small>
                         </span>
                         <strong>
-                          {money(s.deposit)} now · {money(s.price - s.deposit)} at the shop
+                          {money(s.deposit)} {words('now ·')} {money(s.price - s.deposit)}{' '}
+                          {words('at the shop')}
                         </strong>
-                        <span className="caption">Get priority while staff check your payment.</span>
+                        <span className="caption">
+                          {words('Get priority while staff check your payment.')}
+                        </span>
                       </span>
                     </label>
                   ) : (
                     c.shop.deposits && (
                       <p className="info">
-                        GCash review is unavailable for this checkout. Staff can review requests during
-                        shop hours.
+                        {words(
+                          'GCash review is unavailable for this checkout. Staff can review requests during shop hours.',
+                        )}
                       </p>
                     )
                   )}
@@ -1096,17 +1125,18 @@ function Wizard({ c }: { c: Catalog }) {
                     <span>
                       <b>{t('Request without a deposit')}</b>
                       <span className="block caption">
-                        No hold. Pay {money(s.price)} at the shop. Staff approval is required.
+                        {words('No hold. Pay')} {money(s.price)}{' '}
+                        {words('at the shop. Staff approval is required.')}
                       </span>
                     </span>
                   </label>
                   <p className="caption">
-                    Change by {dateLabel(Date.parse(time) - c.shop.cutoff * minute, true)} at{' '}
-                    {clock(Date.parse(time) - c.shop.cutoff * minute)}. We use your details to manage
-                    this visit.
+                    {words('Change by')} {dateLabel(Date.parse(time) - c.shop.cutoff * minute, true)}{' '}
+                    {words('at')} {clock(Date.parse(time) - c.shop.cutoff * minute)}
+                    {words('. We use your details to manage this visit.')}
                   </p>
                   <div className="info stack smallgap">
-                    <b>What happens next</b>
+                    <b>{words('What happens next')}</b>
                     <span>
                       {hold
                         ? 'Your slot is held temporarily. Submit your GCash reference for staff review before the hold ends.'
@@ -1141,27 +1171,27 @@ function Wizard({ c }: { c: Catalog }) {
         )}
       </div>
       <aside className="panel stack">
-        <div className="eyebrow">Your visit</div>
+        <div className="eyebrow">{words('Your visit')}</div>
         <h2>{s.name}</h2>
         <p>
           {preferred}
           <br />
-          {s.duration} minutes
+          {s.duration} {words('minutes')}
         </p>
         {time && <b>{date}</b>}
         <hr />
         <div className="row">
-          <b>Full price</b>
+          <b>{words('Full price')}</b>
           <b>{money(s.price)}</b>
         </div>
         {step === 3 && hold && (
           <>
             <div className="row">
-              <span>Deposit now</span>
+              <span>{words('Deposit now')}</span>
               <b>{money(s.deposit)}</b>
             </div>
             <div className="row">
-              <span>At the shop</span>
+              <span>{words('At the shop')}</span>
               <b>{money(s.price - s.deposit)}</b>
             </div>
           </>

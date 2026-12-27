@@ -1,9 +1,12 @@
+import { useWords } from '@/components/words'
 import { useState } from 'react'
 import { ticket } from '@/lib/ticket'
 import { money, type Service } from '@/lib/model'
 
 // Deliberately has no network or persistent storage. Use the same cent math as checkout.
 export function Rehearsal({ services }: { services: Service[] }) {
+  const words = useWords()
+
   const [stage, advance] = useState(0)
   const [service, choose] = useState(services[0]?.id)
   const [product, add] = useState(true)
@@ -35,11 +38,12 @@ export function Rehearsal({ services }: { services: Service[] }) {
   }
   return (
     <details className="panel">
-      <summary>Practice a full shift</summary>
+      <summary>{words('Practice a full shift')}</summary>
       <div className="stack mt-4">
         <p>
-          Practice only. Start with an empty drawer and three jars of clay. Leaving this step discards
-          the exercise.
+          {words(
+            'Practice only. Start with an empty drawer and three jars of clay. Leaving this step discards the exercise.',
+          )}
         </p>
         <progress aria-label="Practice shift" max={7} value={closed ? 7 : stage} />
         <strong aria-live="polite">
@@ -58,7 +62,7 @@ export function Rehearsal({ services }: { services: Service[] }) {
         </strong>
         {stage === 1 ? (
           <label>
-            Sample haircut
+            {words('Sample haircut')}
             <select value={service} onChange={(e) => choose(e.target.value)}>
               {services.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -77,14 +81,16 @@ export function Rehearsal({ services }: { services: Service[] }) {
         {stage === 5 && (
           <>
             <label className="check">
-              <input type="checkbox" checked={product} onChange={(e) => add(e.target.checked)} /> Sell
-              one clay · {money(10000)}
+              <input type="checkbox" checked={product} onChange={(e) => add(e.target.checked)} />{' '}
+              {words('Sell one clay ·')} {money(10000)}
             </label>
             <label className="check">
-              <input type="checkbox" checked={wallet} onChange={(e) => pay(e.target.checked)} /> Simulate
-              verified digital payment instead of cash
+              <input type="checkbox" checked={wallet} onChange={(e) => pay(e.target.checked)} />{' '}
+              {words('Simulate verified digital payment instead of cash')}
             </label>
-            <b>Due {money(bill.due)}</b>
+            <b>
+              {words('Due')} {money(bill.due)}
+            </b>
           </>
         )}
         {stage < 6 ? (
@@ -94,8 +100,8 @@ export function Rehearsal({ services }: { services: Service[] }) {
         ) : (
           <>
             <p>
-              One visit · Cash {money(bill.cash)} · Digital {money(bill.gcash)} · {product ? 2 : 3} jars
-              left
+              {words('One visit · Cash')} {money(bill.cash)} · Digital {money(bill.gcash)} ·{' '}
+              {product ? 2 : 3} {words('jars left')}
             </p>
             {closed ? (
               <strong role="status">
@@ -104,7 +110,7 @@ export function Rehearsal({ services }: { services: Service[] }) {
             ) : (
               <>
                 <label>
-                  Practice cash count
+                  {words('Practice cash count')}
                   <input
                     type="number"
                     min="0"
@@ -118,7 +124,7 @@ export function Rehearsal({ services }: { services: Service[] }) {
                   disabled={!count || Number(count) < 0 || !Number.isSafeInteger(difference)}
                   onClick={() => close(true)}
                 >
-                  Close practice shift
+                  {words('Close practice shift')}
                 </button>
               </>
             )}
@@ -126,7 +132,7 @@ export function Rehearsal({ services }: { services: Service[] }) {
         )}
         {stage > 0 && (
           <button className="link" onClick={restart}>
-            Restart exercise
+            {words('Restart exercise')}
           </button>
         )}
       </div>

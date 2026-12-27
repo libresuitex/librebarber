@@ -1,3 +1,4 @@
+import { useWords } from '@/components/words'
 import { useState, useLayoutEffect, useEffect, useRef } from 'react'
 import { MagnifyingGlass } from '@phosphor-icons/react/dist/ssr/MagnifyingGlass'
 import type { staffSearch } from '@/lib/staff-search'
@@ -6,12 +7,14 @@ import { Dialog, useLoad, LoadState } from './ui'
 
 type Results = Awaited<ReturnType<typeof staffSearch>>
 function Matches({ q }: { q: string }) {
+  const words = useWords()
+
   const load = useLoad<Results>('staff-search', { q })
   if (!load.data) return <LoadState {...load} />
   const { visits, customers, products } = load.data
   return (
     <div className="stack smallgap" aria-live="polite">
-      {!visits.length && !customers.length && !products.length && <p>No matching records.</p>}
+      {!visits.length && !customers.length && !products.length && <p>{words('No matching records.')}</p>}
       {visits.map((v) => (
         <a
           key={v.id}
@@ -50,6 +53,8 @@ export function StaffSearch({
   actions: { href: string; label: string }[]
   owner: boolean
 }) {
+  const words = useWords()
+
   const [open, setOpen] = useState(false),
     [query, setQuery] = useState(''),
     [term, setTerm] = useState('')
@@ -80,15 +85,15 @@ export function StaffSearch({
     <>
       <button
         className="quick-find"
-        aria-label="Quick search"
+        aria-label={words('Quick search')}
         aria-keyshortcuts="Control+k Meta+k"
         onClick={() => setOpen(true)}
       >
-        <MagnifyingGlass size={18} /> Find <kbd>Ctrl K</kbd>
+        <MagnifyingGlass size={18} /> {words('Find')} <kbd>Ctrl K</kbd>
       </button>
       {open && (
         <Dialog
-          title="Quick search"
+          title={words('Quick search')}
           close={() => {
             setOpen(false)
             setQuery('')
@@ -97,7 +102,7 @@ export function StaffSearch({
         >
           <div className="stack smallgap">
             <label>
-              {owner ? 'Booking, customer or product' : 'Booking code or guest name'}
+              {owner ? words('Booking, customer or product') : words('Booking code or guest name')}
               <input
                 ref={input}
                 type="search"

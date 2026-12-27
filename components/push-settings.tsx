@@ -1,9 +1,12 @@
 'use client'
+import { useWords } from '@/components/words'
 import { useEffect, useState } from 'react'
 import { api, useAction } from './ui'
 
 type Status = { key: string; enabled: boolean }
 export function PushSettings() {
+  const words = useWords()
+
   const [status, set] = useState<Status>()
   const action = useAction()
   useEffect(() => {
@@ -48,10 +51,11 @@ export function PushSettings() {
   }
   return (
     <section className="panel stack smallgap">
-      <h2>Visit reminders</h2>
+      <h2>{words('Visit reminders')}</h2>
       <p>
-        Get a private reminder on this device within an hour of a confirmed visit. It stays on after
-        sign-out. Use a personal device.
+        {words(
+          'Get a private reminder on this device within an hour of a confirmed visit. It stays on after sign-out. Use a personal device.',
+        )}
       </p>
       <button className="btn secondary" disabled={action.busy} onClick={() => action.run(toggle)}>
         {status.enabled ? 'Turn off reminders' : 'Enable reminders'}

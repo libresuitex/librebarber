@@ -1,9 +1,13 @@
+import { useWords } from '@/components/words'
 import { api, useAction } from '../ui'
 import type { StageProps } from './stages'
 export function OwnerIdentity({ d, next, refresh }: StageProps) {
+  const words = useWords()
+
   const self = d.team.find((m) => m.id === d.uid)
   const a = useAction()
-  if (!self?.owner || !self.active) return <p>Sign in with the verified owner account to continue.</p>
+  if (!self?.owner || !self.active)
+    return <p>{words('Sign in with the verified owner account to continue.')}</p>
   return (
     <form
       className="stack"
@@ -21,21 +25,24 @@ export function OwnerIdentity({ d, next, refresh }: StageProps) {
       }}
     >
       <p>
-        You’re signed in as the shop owner. This name appears in your staff workspace and on the booking
-        page if you also cut hair.
+        {words(
+          'You’re signed in as the shop owner. This name appears in your staff workspace and on the booking page if you also cut hair.',
+        )}
       </p>
       <label>
-        Your display name
+        {words('Your display name')}
         <input name="name" required autoComplete="name" defaultValue={self.name} maxLength={80} />
       </label>
       <div className="panel stack">
-        <b>Keep your account private</b>
+        <b>{words('Keep your account private')}</b>
         <p>
-          Use your own email and a unique password. Invite barbers separately in the team step. Anyone
-          with your owner login can change payments and staff access.
+          {words(
+            'Use your own email and a unique password. Invite barbers separately in the team step. Anyone with your owner login can change payments and staff access.',
+          )}
         </p>
         <label className="check">
-          <input type="checkbox" required />I control this account and its recovery email.
+          <input type="checkbox" required />
+          {words('I control this account and its recovery email.')}
         </label>
       </div>
       {a.feedback}

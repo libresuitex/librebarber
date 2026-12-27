@@ -1,3 +1,4 @@
+import { useWords } from '@/components/words'
 import { defaults, readableBrand } from '@/lib/business'
 import { ProfileForm } from './profile'
 import type { StageProps } from './stages'
@@ -8,6 +9,8 @@ const palettes = [
   ['Midnight', '#172132', '#a9def9'],
 ]
 export function Appearance(stage: StageProps) {
+  const words = useWords()
+
   return (
     <ProfileForm stage={stage} fields={['primary', 'accent', 'headline', 'secondLine']}>
       {({ values: v, update }) => (
@@ -35,7 +38,7 @@ export function Appearance(stage: StageProps) {
           </div>
           <div className="fields">
             <label>
-              Main color
+              {words('Main color')}
               <input
                 type="color"
                 value={v.primary}
@@ -43,7 +46,7 @@ export function Appearance(stage: StageProps) {
               />
             </label>
             <label>
-              Accent color
+              {words('Accent color')}
               <input
                 type="color"
                 value={v.accent}
@@ -57,7 +60,7 @@ export function Appearance(stage: StageProps) {
               : 'Choose a darker main color or a brighter accent before saving.'}
           </p>
           <label>
-            Homepage headline
+            {words('Homepage headline')}
             <input
               required
               maxLength={20}
@@ -66,7 +69,7 @@ export function Appearance(stage: StageProps) {
             />
           </label>
           <label>
-            Second line
+            {words('Second line')}
             <input
               required
               maxLength={20}

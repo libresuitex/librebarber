@@ -1,7 +1,10 @@
+import { useWords } from '@/components/words'
 import { minute, money, type Visit } from '@/lib/model'
 import { dailyOperations } from '@/lib/staff-ops'
 
 export function DailyOperations({ visits, owner }: { visits: Visit[]; owner: boolean }) {
+  const words = useWords()
+
   const s = dailyOperations(visits)
   const timed = visits.flatMap((v) => {
     if (v.attendance !== 'completed' || !v.service_started_at || !v.completed_at) return []
@@ -23,7 +26,7 @@ export function DailyOperations({ visits, owner }: { visits: Visit[]; owner: boo
           : 'on plan'
   return (
     <details className="floor-group daily-operations">
-      <summary>Daily operations summary</summary>
+      <summary>{words('Daily operations summary')}</summary>
       <div className="operations-grid">
         {[
           ['Completed', s.completed],
@@ -50,16 +53,16 @@ export function DailyOperations({ visits, owner }: { visits: Visit[]; owner: boo
       </p>
       {!!timed.length && (
         <p className="caption">
-          {timed.filter((v) => v.actual - v.planned >= 5).length} of {timed.length} timed visits ran at
-          least 5 min over plan.
+          {timed.filter((v) => v.actual - v.planned >= 5).length} {words('of')} {timed.length}{' '}
+          {words('timed visits ran at least 5 min over plan.')}
         </p>
       )}
       <p className="caption">
-        Service value uses completed visit prices. It does not measure cash collected.
+        {words('Service value uses completed visit prices. It does not measure cash collected.')}
       </p>
       {owner && (
         <a className="link" href="/staff/settings">
-          Open payment reports
+          {words('Open payment reports')}
         </a>
       )}
     </details>

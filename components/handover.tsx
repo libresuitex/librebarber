@@ -1,7 +1,10 @@
+import { useWords } from '@/components/words'
 import { ShiftPanel } from './shift-tools'
 import { dateLabel, clock, type Dashboard } from '@/lib/model'
 import { api, useAction } from './ui'
 export function Handover({ d, refresh }: { d: Dashboard; refresh: () => Promise<void> }) {
+  const words = useWords()
+
   const action = useAction()
   if (!d.notes) return null
   const save = (body: object, form?: HTMLFormElement) =>
@@ -11,7 +14,14 @@ export function Handover({ d, refresh }: { d: Dashboard; refresh: () => Promise<
       await refresh()
     })
   return (
-    <ShiftPanel title="Shift handover" status={<>{d.notes.length > 20 ? '20+' : d.notes.length} open</>}>
+    <ShiftPanel
+      title={words('Shift handover')}
+      status={
+        <>
+          {d.notes.length > 20 ? '20+' : d.notes.length} {words('open')}
+        </>
+      }
+    >
       <div className="stack">
         {d.notes.slice(0, 20).map((n) => (
           <div key={n.id} className="stack smallgap">
@@ -28,7 +38,7 @@ export function Handover({ d, refresh }: { d: Dashboard; refresh: () => Promise<
             </button>
           </div>
         ))}
-        {d.notes.length > 20 && <small>Close earlier items to see more.</small>}
+        {d.notes.length > 20 && <small>{words('Close earlier items to see more.')}</small>}
         <form
           className="stack smallgap"
           onSubmit={(e) => {
@@ -38,21 +48,23 @@ export function Handover({ d, refresh }: { d: Dashboard; refresh: () => Promise<
           }}
         >
           <label>
-            For the next shift
+            {words('For the next shift')}
             <select name="kind" disabled={action.busy}>
-              <option value="note">Note</option>
-              <option value="task">Task</option>
+              <option value="note">{words('Note')}</option>
+              <option value="task">{words('Task')}</option>
             </select>
           </label>
           <label>
-            Message
+            {words('Message')}
             <input name="text" required maxLength={240} disabled={action.busy} />
           </label>
           <small>
-            Owners and shift leads can read this. Saved in the audit log. Leave out customer details.
+            {words(
+              'Owners and shift leads can read this. Saved in the audit log. Leave out customer details.',
+            )}
           </small>
           <button className="btn small" disabled={action.busy}>
-            Add to handover
+            {words('Add to handover')}
           </button>
         </form>
         {action.feedback}

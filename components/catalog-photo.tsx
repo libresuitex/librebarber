@@ -1,3 +1,4 @@
+import { useWords } from '@/components/words'
 import { api, useAction } from './ui'
 import { useState } from 'react'
 export function CatalogPhoto({
@@ -11,6 +12,8 @@ export function CatalogPhoto({
   refresh: () => Promise<void>
   kind?: 'portrait' | 'service'
 }) {
+  const words = useWords()
+
   const a = useAction()
   const [image, set] = useState('')
   function save(data: string | null) {
@@ -25,10 +28,11 @@ export function CatalogPhoto({
   }
   return (
     <details className="catalog-photo">
-      <summary>{kind === 'portrait' ? 'Barber portrait' : 'Haircut example'}</summary>
+      <summary>{kind === 'portrait' ? words('Barber portrait') : words('Haircut example')}</summary>
       <div className="stack smallgap">
         <p>
-          Public photo for {item.name}. Publish only with permission. Use a PNG, JPEG or WebP up to 2 MB.
+          {words('Public photo for')} {item.name}
+          {words('. Publish only with permission. Use a PNG, JPEG or WebP up to 2 MB.')}
         </p>
         {(image || item.photo) && (
           <img
@@ -39,7 +43,7 @@ export function CatalogPhoto({
           />
         )}
         <label>
-          Choose photo
+          {words('Choose photo')}
           <input
             key={item.photo || 'empty'}
             type="file"
@@ -67,12 +71,12 @@ export function CatalogPhoto({
         <div className="row flex-wrap">
           {image && (
             <button type="button" className="btn small" disabled={a.busy} onClick={() => save(image)}>
-              Publish photo
+              {words('Publish photo')}
             </button>
           )}
           {item.photo && (
             <button type="button" className="link" disabled={a.busy} onClick={() => save(null)}>
-              Remove published photo
+              {words('Remove published photo')}
             </button>
           )}
         </div>

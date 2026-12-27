@@ -1,9 +1,12 @@
+import { useWords } from '@/components/words'
 import { LinkSimple } from '@phosphor-icons/react/dist/ssr/LinkSimple'
 import { QrCode } from '@phosphor-icons/react/dist/ssr/QrCode'
 import { Receipt } from '@phosphor-icons/react/dist/ssr/Receipt'
 import { Clock } from '@phosphor-icons/react/dist/ssr/Clock'
 
 export function PaymentGuide({ demo, expanded = false }: { demo: boolean; expanded?: boolean }) {
+  const words = useWords()
+
   const steps = [
     {
       icon: LinkSimple,
@@ -30,7 +33,7 @@ export function PaymentGuide({ demo, expanded = false }: { demo: boolean; expand
   ]
   return (
     <details className="payment-guide" open={expanded || undefined}>
-      <summary>How GCash payment works</summary>
+      <summary>{words('How GCash payment works')}</summary>
       <ol>
         {steps.map(({ icon: Icon, title, text }, index) => (
           <li key={title}>

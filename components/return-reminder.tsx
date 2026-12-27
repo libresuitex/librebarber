@@ -1,21 +1,36 @@
+import { useWords } from '@/components/words'
 import { api, useLoad, useAction } from './ui'
 import { dateLabel } from '@/lib/model'
-export function ReturnReminder({ email }: { email: boolean }) {
+export function ReturnReminder({ email, demo }: { email: boolean; demo: boolean }) {
+  const words = useWords()
+
   const l = useLoad<{ enabled: boolean; date: string | null }>('return-preference')
   const a = useAction()
   if (!l.data) return null
   const { date, enabled } = l.data
   return (
     <section className="panel stack smallgap">
-      <h2>Next haircut reminder</h2>
+      <h2>{words('Next haircut reminder')}</h2>
       <p>
         {date
-          ? 'Your usual interval suggests ' + dateLabel(date) + '.'
-          : 'After three completed visits we can suggest a return date when you have no upcoming bookings.'}
+          ? words('Your usual interval suggests ') + dateLabel(date) + '.'
+          : words(
+              'After three completed visits we can suggest a return date when you have no upcoming bookings.',
+            )}
       </p>
-      {email && (
+      {demo || !email ? (
         <p>
-          Includes one reminder per visit cycle at your verified account email. Turn it off here anytime.
+          {words(
+            demo
+              ? 'Demo only. No email will be sent.'
+              : 'Email delivery is off. You can still see a suggested return date here.',
+          )}
+        </p>
+      ) : (
+        <p>
+          {words(
+            'Includes one reminder per visit cycle at your verified account email. Turn it off here anytime.',
+          )}
         </p>
       )}
       <button
@@ -28,7 +43,7 @@ export function ReturnReminder({ email }: { email: boolean }) {
           })
         }
       >
-        {enabled ? 'Turn off haircut reminders' : 'Turn on haircut reminders'}
+        {enabled ? words('Turn off haircut reminders') : words('Turn on haircut reminders')}
       </button>
       {a.feedback}
     </section>

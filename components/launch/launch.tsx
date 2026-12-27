@@ -1,9 +1,12 @@
+import { useWords } from '@/components/words'
 import { useState } from 'react'
 import type { StageProps } from './stages'
 import { useLoad, useAction, api, LoadState, Feedback } from '../ui'
 import type { launch } from '@/lib/launch'
 type Report = Awaited<ReturnType<typeof launch>>
 export function Launch({ d, proof, move }: StageProps) {
+  const words = useWords()
+
   const l = useLoad<Report>('setup-launch', { proof }, 0, true, true)
   const a = useAction()
   const [deposits, enable] = useState(false)
@@ -17,13 +20,14 @@ export function Launch({ d, proof, move }: StageProps) {
       {open ? (
         <div className="panel" role="status">
           <b>{r.demo ? 'The demo is open for practice.' : 'Online reservations are open.'}</b>
-          <p>Use Settings to pause bookings or change deposit options.</p>
-          <a href="/staff/calendar">Go to calendar</a>
+          <p>{words('Use Settings to pause bookings or change deposit options.')}</p>
+          <a href="/staff/calendar">{words('Go to calendar')}</a>
         </div>
       ) : (
         <p>
-          Online booking is paused. Review every item before opening. You can leave and return through
-          Settings.
+          {words(
+            'Online booking is paused. Review every item before opening. You can leave and return through Settings.',
+          )}
         </p>
       )}
       <Feedback error={l.error} retry={l.refresh} />
@@ -32,10 +36,10 @@ export function Launch({ d, proof, move }: StageProps) {
         .slice(0, 1)
         .map((c) => (
           <div key={c.text} className="panel stack">
-            <strong>Next step</strong>
+            <strong>{words('Next step')}</strong>
             <p>{c.hint}</p>
             <button className="btn secondary" onClick={() => move(c.step)}>
-              Fix {c.text.toLowerCase()}
+              {words('Fix')} {c.text.toLowerCase()}
             </button>
           </div>
         ))}
@@ -43,11 +47,11 @@ export function Launch({ d, proof, move }: StageProps) {
         {r.checks.map((c) => (
           <li key={c.text}>
             <span>
-              <strong>{c.ok ? '✓ Checked' : 'Review'}</strong> {c.text}
+              <strong>{c.ok ? '✓ Checked' : words('Review')}</strong> {c.text}
             </span>
             {!c.ok && (
               <button onClick={() => move(c.step)} aria-label={'Review ' + c.text}>
-                Review
+                {words('Review')}
               </button>
             )}
           </li>
@@ -55,14 +59,15 @@ export function Launch({ d, proof, move }: StageProps) {
       </ul>
       {!r.canOpen && (
         <div className="panel stack">
-          <b>Hosting approval needed</b>
+          <b>{words('Hosting approval needed')}</b>
           {r.diagnostics.map((hint) => (
             <p key={hint}>{hint}</p>
           ))}
           {r.configured && (
             <p>
-              Bookings are already enabled in Settings. Pause them there before updating the host to
-              avoid opening automatically.
+              {words(
+                'Bookings are already enabled in Settings. Pause them there before updating the host to avoid opening automatically.',
+              )}
             </p>
           )}
           <a
@@ -70,7 +75,7 @@ export function Launch({ d, proof, move }: StageProps) {
             target="_blank"
             rel="noreferrer"
           >
-            Find host settings ↗
+            {words('Find host settings ↗')}
           </a>
         </div>
       )}
@@ -100,24 +105,31 @@ export function Launch({ d, proof, move }: StageProps) {
             <>
               <label className="check">
                 <input type="checkbox" checked={deposits} onChange={(e) => enable(e.target.checked)} />
-                Also offer {r.demo ? 'simulated ' : ''}GCash deposits during payment review coverage
+                {words('Also offer')} {r.demo ? 'simulated ' : ''}
+                {words('GCash deposits during payment review coverage')}
               </label>
               {deposits && (
                 <label className="check">
-                  <input required type="checkbox" />I verified {d.shop.merchant} and approve its QR and
-                  refund policy.
+                  <input required type="checkbox" />
+                  {words('I verified')} {d.shop.merchant}{' '}
+                  {words('and approve its QR and refund policy.')}
                 </label>
               )}
             </>
           ) : (
             <p>
-              Payment is at the shop. GCash requires a PHP deposit, a merchant QR, a policy, payment
-              review coverage and permission from your host.
+              {words(
+                'Payment is at the shop. GCash requires a PHP deposit, a merchant QR, a policy, payment review coverage and permission from your host.',
+              )}
             </p>
           )}
           <label className="check">
-            <input required type="checkbox" />I reviewed the public details, prices, hours and
-            cancellation rules. I am ready to take {r.demo ? 'demo ' : 'customer '}bookings.
+            <input required type="checkbox" />
+            {words(
+              'I reviewed the public details, prices, hours and cancellation rules. I am ready to take',
+            )}{' '}
+            {r.demo ? 'demo ' : 'customer '}
+            {words('bookings.')}
           </label>
           {a.feedback}
           <button className="btn" disabled={!ready || a.busy || !!l.error}>
@@ -127,10 +139,10 @@ export function Launch({ d, proof, move }: StageProps) {
       )}
       {!done && (
         <button className="btn secondary" onClick={() => void l.refresh()}>
-          Check again
+          {words('Check again')}
         </button>
       )}
-      <a href="/">View my website</a>
+      <a href="/">{words('View my website')}</a>
     </>
   )
 }

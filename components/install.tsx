@@ -1,4 +1,5 @@
 'use client'
+import { useWords } from '@/components/words'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { DownloadSimple } from '@phosphor-icons/react/dist/ssr/DownloadSimple'
 import { useBusiness } from './business-context'
@@ -6,15 +7,19 @@ import { useBusiness } from './business-context'
 type InstallEvent = Event & { prompt: () => Promise<{ outcome: string }> }
 const InstallContext = createContext<null | (() => void)>(null)
 export function InstallButton() {
+  const words = useWords()
+
   const install = useContext(InstallContext)
   return install ? (
     <button className="install-action" type="button" onClick={install}>
       <DownloadSimple size={20} aria-hidden />
-      Install app
+      {words('Install app')}
     </button>
   ) : null
 }
 export function InstallProvider({ children }: { children: ReactNode }) {
+  const words = useWords()
+
   const shop = useBusiness()
   const [available, setAvailable] = useState(false)
   const pending = useRef<InstallEvent | null>(null)
@@ -71,14 +76,20 @@ export function InstallProvider({ children }: { children: ReactNode }) {
       {help && (
         <dialog onClose={() => showHelp(false)} ref={ref} aria-labelledby="install-title">
           <form method="dialog" className="stack">
-            <h2 id="install-title">Install {shop.name}</h2>
+            <h2 id="install-title">
+              {words('Install')} {shop.name}
+            </h2>
             <p>
               {apple
                 ? 'Open this page in Safari. Tap Share, then Add to Home Screen and Add.'
                 : 'Look for Install app or Add to Home screen in your browser menu. On Safari for Mac, choose File → Add to Dock.'}
             </p>
-            <p>If the option is missing, bookmark this page. Bookings still work in your browser.</p>
-            <button className="btn">Close</button>
+            <p>
+              {words(
+                'If the option is missing, bookmark this page. Bookings still work in your browser.',
+              )}
+            </p>
+            <button className="btn">{words('Close')}</button>
           </form>
         </dialog>
       )}

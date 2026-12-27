@@ -1,6 +1,6 @@
-import { version } from '../package.json'
+import metadata from '../package.json'
 
-export const installed = version
+export const installed = metadata.version
 export function newer(tag: string, base = installed) {
   const parts = (s: string) =>
     /^v?(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/.exec(s)?.slice(1).map(Number)

@@ -1,4 +1,5 @@
 'use client'
+import { useWords } from '@/components/words'
 import { Empty } from './empty'
 import { Barcode } from './barcode'
 import { useState } from 'react'
@@ -29,6 +30,8 @@ function readPending(key: string): Pending | undefined {
   }
 }
 export default function Pos({ today, uid }: { today: string; uid: string }) {
+  const words = useWords()
+
   const storage = 'register:pending:' + uid
   const [pending, hold] = useState(() => readPending(storage))
   const [checked, check] = useState(false)
@@ -76,10 +79,10 @@ export default function Pos({ today, uid }: { today: string; uid: string }) {
   if (pending)
     return (
       <section className="panel stack">
-        <h2>Payment interrupted</h2>
+        <h2>{words('Payment interrupted')}</h2>
         <p>
-          {money(pending.input.due, pending.input.currency)} · Do not collect payment again. Check for a
-          receipt first.
+          {money(pending.input.due, pending.input.currency)}{' '}
+          {words('· Do not collect payment again. Check for a receipt first.')}
         </p>
         <button
           className="btn"
@@ -93,12 +96,14 @@ export default function Pos({ today, uid }: { today: string; uid: string }) {
             })
           }
         >
-          Check payment
+          {words('Check payment')}
         </button>
         {checked && (
           <>
             <p role="status">
-              No receipt found. If you already collected the money, retry saving the same payment.
+              {words(
+                'No receipt found. If you already collected the money, retry saving the same payment.',
+              )}
             </p>
             <button
               className="btn secondary"
@@ -110,10 +115,10 @@ export default function Pos({ today, uid }: { today: string; uid: string }) {
                 })
               }
             >
-              Retry saving payment
+              {words('Retry saving payment')}
             </button>
             <button className="link" disabled={recovery.busy} onClick={() => resume()}>
-              Discard unsaved payment
+              {words('Discard unsaved payment')}
             </button>
           </>
         )}
@@ -125,7 +130,7 @@ export default function Pos({ today, uid }: { today: string; uid: string }) {
       <section className="panel stack">
         <Receipt sale={receipt} />
         <button className="btn" onClick={() => showReceipt(undefined)}>
-          Return to checkout
+          {words('Return to checkout')}
         </button>
       </section>
     )
@@ -133,20 +138,20 @@ export default function Pos({ today, uid }: { today: string; uid: string }) {
     <div className="register">
       <header className="pos-row">
         <div>
-          <div className="eyebrow">Front desk</div>
-          <h1>Checkout</h1>
+          <div className="eyebrow">{words('Front desk')}</div>
+          <h1>{words('Checkout')}</h1>
         </div>
         <button className="btn secondary small" onClick={() => browse(!history)}>
           {history ? 'New sale' : 'Transaction history'}
         </button>
         {!history && (
           <label>
-            Visit date
+            {words('Visit date')}
             <input type="date" value={day} onChange={(e) => setDay(e.target.value || today)} />
           </label>
         )}
         <button className="btn secondary small" onClick={() => void l.refresh()}>
-          Refresh list
+          {words('Refresh list')}
         </button>
       </header>
       {l.data && !l.error && <Drawer d={l.data} refresh={l.refresh} />}
@@ -160,10 +165,10 @@ export default function Pos({ today, uid }: { today: string; uid: string }) {
           }}
         >
           <label>
-            Receipt ID or booking code
+            {words('Receipt ID or booking code')}
             <input defaultValue={search} name="q" maxLength={100} />
           </label>
-          <button className="btn small">Search</button>
+          <button className="btn small">{words('Search')}</button>
         </form>
       )}
       {l.data && !l.error && l.data.day === day ? (
@@ -178,7 +183,7 @@ export default function Pos({ today, uid }: { today: string; uid: string }) {
             refresh={l.refresh}
           />
         ) : (
-          <p>Open your shift to take payments. You can still look up receipts.</p>
+          <p>{words('Open your shift to take payments. You can still look up receipts.')}</p>
         )
       ) : (
         <LoadState {...l} />
@@ -227,6 +232,8 @@ function Counter({
   d: Register
   refresh: () => Promise<void>
 }) {
+  const words = useWords()
+
   const [id, pick] = useState(initial)
   const visit = d.visits.find((v) => v.id === id)
   const [sale, show] = useState<Sale>()
@@ -296,11 +303,12 @@ function Counter({
   return (
     <div className="pos-grid">
       <section className="panel stack">
-        <h2>Start a sale</h2>
+        <h2>{words('Start a sale')}</h2>
         {id && id !== 'retail' && !visit && (
           <p role="status">
-            This visit is no longer waiting for checkout. Check transaction history before taking
-            payment.
+            {words(
+              'This visit is no longer waiting for checkout. Check transaction history before taking payment.',
+            )}
           </p>
         )}
         <label>
@@ -310,8 +318,8 @@ function Counter({
             value={id === 'retail' ? id : (visit?.id ?? '')}
             onChange={(e) => reset(e.target.value)}
           >
-            <option value="">Choose a visit</option>
-            <option value="retail">Product sale only</option>
+            <option value="">{words('Choose a visit')}</option>
+            <option value="retail">{words('Product sale only')}</option>
             {d.visits.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.code} · {v.assigned} · {v.title}
@@ -321,15 +329,15 @@ function Counter({
         </label>
         {!id && !d.visits.length && (
           <Empty title="No visits waiting">
-            <p>Mark a cut completed on the calendar first.</p>
+            <p>{words('Mark a cut completed on the calendar first.')}</p>
             <a className="link" href="/staff/calendar">
-              Open calendar
+              {words('Open calendar')}
             </a>
           </Empty>
         )}
         {(visit || id === 'retail') && (
           <>
-            <h2>Add items</h2>
+            <h2>{words('Add items')}</h2>
             {d.catalog.some((x) => x.barcode) && (
               <Barcode
                 lookup={(code) => {
@@ -377,9 +385,9 @@ function Counter({
         {d.owner && <Products d={d} refresh={refresh} />}
       </section>
       <section className="panel stack">
-        <h2>Current ticket</h2>
+        <h2>{words('Current ticket')}</h2>
         {!items.length && !sale && (
-          <p>Choose a completed visit or select Product sale only and add an item.</p>
+          <p>{words('Choose a completed visit or select Product sale only and add an item.')}</p>
         )}
         {action.feedback}
         {sale && <Receipt sale={sale} />}{' '}
@@ -393,7 +401,7 @@ function Counter({
                 disabled={action.busy}
                 onClick={() => setExtras(extras.filter((_, index) => index !== i - (visit ? 1 : 0)))}
               >
-                Remove
+                {words('Remove')}
               </button>
             )}
           </div>
@@ -401,11 +409,12 @@ function Counter({
         {(visit || id === 'retail') && items.length > 0 && (
           <>
             <div className="ticket-line">
-              Verified deposit<b>−{cash(bill.credit)}</b>
+              {words('Verified deposit')}
+              <b>−{cash(bill.credit)}</b>
             </div>
             {!!visit?.offers.length && (
               <label>
-                Customer reward
+                {words('Customer reward')}
                 <select
                   value={perk}
                   onChange={(e) => {
@@ -414,7 +423,7 @@ function Counter({
                     toggle(false)
                   }}
                 >
-                  <option value="">Keep rewards</option>
+                  <option value="">{words('Keep rewards')}</option>
                   {visit.offers.map((x) => (
                     <option key={x.key} value={x.key}>
                       {x.label} · −{cash(x.amount)}
@@ -425,9 +434,11 @@ function Counter({
             )}
             {d.owner && !perk && (
               <details>
-                <summary>Discount · {cash(bill.discount)}</summary>
+                <summary>
+                  {words('Discount ·')} {cash(bill.discount)}
+                </summary>
                 <label>
-                  Discount type
+                  {words('Discount type')}
                   <select
                     value={percent ? 'percent' : 'fixed'}
                     onChange={(e) => {
@@ -435,19 +446,19 @@ function Counter({
                       toggle(e.target.value === 'percent')
                     }}
                   >
-                    <option value="fixed">Fixed amount</option>
-                    <option value="percent">Percentage</option>
+                    <option value="fixed">{words('Fixed amount')}</option>
+                    <option value="percent">{words('Percentage')}</option>
                   </select>
                 </label>
                 <Amount label={percent ? 'Percent off' : 'Amount off'} value={discount} set={reprice} />
               </details>
             )}
             {bill.due < bill.tip && (
-              <p role="alert">Reduce the discount to keep the verified deposit covered.</p>
+              <p role="alert">{words('Reduce the discount to keep the verified deposit covered.')}</p>
             )}
             {visit && <Amount label={'Tip for ' + visit.assigned} value={tip} set={setTip} />}
             <div className="pos-row total">
-              Due <span>{cash(bill.due)}</span>
+              {words('Due')} <span>{cash(bill.due)}</span>
             </div>
             {d.currency === 'PHP' && (
               <>
@@ -468,7 +479,7 @@ function Counter({
                           checked={verified}
                           onChange={(e) => verify(e.target.checked)}
                         />{' '}
-                        I verified this payment in the wallet
+                        {words('I verified this payment in the wallet')}
                       </span>
                     </label>
                     <p>
@@ -501,7 +512,7 @@ function Counter({
               }
               onClick={pay}
             >
-              Complete payment
+              {words('Complete payment')}
             </button>
           </>
         )}
@@ -511,16 +522,18 @@ function Counter({
 }
 
 function Products({ d, refresh }: { d: Register; refresh: () => Promise<void> }) {
+  const words = useWords()
+
   const a = useAction()
   return (
     <details>
-      <summary>Manage products</summary>
+      <summary>{words('Manage products')}</summary>
       <p>
-        Add untracked products here. Open{' '}
+        {words('Add untracked products here. Open')}{' '}
         <a href="/staff/inventory" className="link">
-          Inventory
+          {words('Inventory')}
         </a>{' '}
-        for stock counts and barcodes.
+        {words('for stock counts and barcodes.')}
       </p>
       <form
         className="stack"
@@ -540,15 +553,15 @@ function Products({ d, refresh }: { d: Register; refresh: () => Promise<void> })
         }}
       >
         <label>
-          Product name
+          {words('Product name')}
           <input name="name" required maxLength={80} />
         </label>
         <label>
-          Unit price
+          {words('Unit price')}
           <input name="price" required type="number" step="0.01" min="0.01" />
         </label>
         <button className="btn small" disabled={a.busy}>
-          Add product
+          {words('Add product')}
         </button>
       </form>
       {a.feedback}
@@ -567,7 +580,7 @@ function Products({ d, refresh }: { d: Register; refresh: () => Promise<void> })
                 })
               }
             >
-              Retire
+              {words('Retire')}
             </button>
           </div>
         ))}
@@ -576,6 +589,8 @@ function Products({ d, refresh }: { d: Register; refresh: () => Promise<void> })
 }
 
 function Receipt({ sale }: { sale: Sale }) {
+  const words = useWords()
+
   const text = receiptText(sale)
   const [width, setWidth] = useState('standard')
   return (
@@ -595,18 +610,18 @@ function Receipt({ sale }: { sale: Sale }) {
         download={'receipt-' + sale.id + '.txt'}
         href={'data:text/plain;charset=utf-8,' + encodeURIComponent(text)}
       >
-        Download receipt
+        {words('Download receipt')}
       </a>
       <label>
-        Paper size
+        {words('Paper size')}
         <select value={width} onChange={(e) => setWidth(e.target.value)}>
-          <option value="standard">Standard</option>
-          <option value="80">80 mm roll</option>
-          <option value="58">58 mm roll</option>
+          <option value="standard">{words('Standard')}</option>
+          <option value="80">{words('80 mm roll')}</option>
+          <option value="58">{words('58 mm roll')}</option>
         </select>
       </label>
       <button className="btn secondary small" onClick={() => window.print()}>
-        Print receipt
+        {words('Print receipt')}
       </button>
     </article>
   )
@@ -623,13 +638,15 @@ function History({
   turn: (n: number) => void
   refresh: () => Promise<void>
 }) {
+  const words = useWords()
+
   const [id, pick] = useState('')
   const selected = d.history.find((s) => s.id === id)
   return (
     <div className="pos-grid">
       <section className="panel stack">
         <h2>{d.owner ? 'All transactions' : 'My transactions'}</h2>
-        {!d.history.length && <p>No matching transactions.</p>}
+        {!d.history.length && <p>{words('No matching transactions.')}</p>}
         {d.history.slice(0, 20).map((s) => (
           <button
             className="ticket-line"
@@ -647,15 +664,15 @@ function History({
         ))}
         <div className="pos-row">
           <button className="link" disabled={!page} onClick={() => turn(page - 1)}>
-            Previous
+            {words('Previous')}
           </button>
-          Page {page + 1}
+          {words('Page')} {page + 1}
           <button className="link" disabled={d.history.length <= 20} onClick={() => turn(page + 1)}>
-            Next
+            {words('Next')}
           </button>
         </div>
         <button className="link" onClick={() => void refresh()}>
-          Reload transactions
+          {words('Reload transactions')}
         </button>
       </section>
       <section className="panel stack">
@@ -663,7 +680,9 @@ function History({
           <>
             <Receipt sale={selected} />
             {selected.correction ? (
-              <p>Reason · {selected.reason}</p>
+              <p>
+                {words('Reason ·')} {selected.reason}
+              </p>
             ) : (
               d.owner &&
               d.drawer && (
@@ -672,7 +691,7 @@ function History({
             )}
           </>
         ) : (
-          <p>Select a payment to view or reprint its receipt.</p>
+          <p>{words('Select a payment to view or reprint its receipt.')}</p>
         )}
       </section>
     </div>
@@ -688,11 +707,13 @@ function Correction({
   sale: Sale
   refresh: () => Promise<void>
 }) {
+  const words = useWords()
+
   const a = useAction()
   const [kind, choose] = useState('')
   return (
     <details>
-      <summary>Correct payment</summary>
+      <summary>{words('Correct payment')}</summary>
       <form
         className="stack"
         onSubmit={(e) => {
@@ -714,11 +735,13 @@ function Correction({
         }}
       >
         <label>
-          Action
+          {words('Action')}
           <select required value={kind} onChange={(e) => choose(e.target.value)}>
-            <option value="">Select correction</option>
-            <option value="void">Void entry made by mistake</option>
-            {sale.receipt.due > 0 && <option value="refund">Record full counter refund</option>}
+            <option value="">{words('Select correction')}</option>
+            <option value="void">{words('Void entry made by mistake')}</option>
+            {sale.receipt.due > 0 && (
+              <option value="refund">{words('Record full counter refund')}</option>
+            )}
           </select>
         </label>
         {kind && (
@@ -727,17 +750,17 @@ function Correction({
               {kind === 'void'
                 ? 'This reopens a linked booking for checkout.'
                 : 'Return the counter payment and tip using the original methods first.'}{' '}
-              No money moves automatically. The verified deposit stays separate.
+              {words('No money moves automatically. The verified deposit stays separate.')}
             </p>
             <label>
-              Reason
+              {words('Reason')}
               <input required name="reason" maxLength={200} />
             </label>
             {kind === 'refund' && sale.receipt.items.some((x) => x.available != null) && (
               <label>
                 <span>
-                  <input type="checkbox" name="restock" /> All tracked products returned in sellable
-                  condition
+                  <input type="checkbox" name="restock" />{' '}
+                  {words('All tracked products returned in sellable condition')}
                 </span>
               </label>
             )}
@@ -748,7 +771,7 @@ function Correction({
               </span>
             </label>
             <button className="btn" disabled={a.busy}>
-              Confirm {kind}
+              {words('Confirm')} {kind}
             </button>
           </>
         )}
@@ -759,6 +782,8 @@ function Correction({
 }
 
 function Drawer({ d, refresh }: { d: Register; refresh: () => Promise<void> }) {
+  const words = useWords()
+
   const a = useAction(),
     cash = (n: number) => money(n, d.currency)
   function form(id?: string) {
@@ -798,15 +823,19 @@ function Drawer({ d, refresh }: { d: Register; refresh: () => Promise<void> }) {
       {a.feedback}
       <details>
         <summary>{d.drawer ? 'Shift open · Close or review' : 'Review shifts'}</summary>
-        <p>Open drawers and shifts closed on {d.day}. Counts include opening cash.</p>
+        <p>
+          {words('Open drawers and shifts closed on')} {d.day}
+          {words('. Counts include opening cash.')}
+        </p>
         {d.shifts.map((s) => (
           <div key={s.id} className="stack">
             <b>
-              {s.name} · Opening {cash(s.opening)}
+              {s.name} {words('· Opening')} {cash(s.opening)}
             </b>
             {s.closed ? (
               <p>
-                Expected {cash(Number(s.expected))} · Counted {cash(Number(s.counted))} · Difference{' '}
+                {words('Expected')} {cash(Number(s.expected))} {words('· Counted')}{' '}
+                {cash(Number(s.counted))} {words('· Difference')}{' '}
                 {cash(Number(s.counted) - Number(s.expected))}
               </p>
             ) : (

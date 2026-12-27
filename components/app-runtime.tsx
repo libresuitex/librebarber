@@ -1,6 +1,9 @@
 'use client'
+import { useWords } from '@/components/words'
 import { useEffect, useState } from 'react'
 export function AppRuntime() {
+  const words = useWords()
+
   const [waiting, setWaiting] = useState<ServiceWorker | null>(null)
   const [offline, setOffline] = useState(false)
   useEffect(() => {
@@ -51,7 +54,7 @@ export function AppRuntime() {
   if (waiting && !offline)
     return (
       <div className="connection-note" role="status">
-        Update available. Finish any changes before reloading.{' '}
+        {words('Update available. Finish any changes before reloading.')}{' '}
         <button
           className="link"
           onClick={() => {
@@ -65,16 +68,16 @@ export function AppRuntime() {
             waiting.postMessage('activate-update')
           }}
         >
-          Reload now
+          {words('Reload now')}
         </button>{' '}
         <button className="link" onClick={() => setWaiting(null)}>
-          Later
+          {words('Later')}
         </button>
       </div>
     )
   return offline ? (
     <div role="status" className="connection-note">
-      Offline · Check your connection before booking. Times may have changed.
+      {words('Offline · Check your connection before booking. Times may have changed.')}
     </div>
   ) : null
 }

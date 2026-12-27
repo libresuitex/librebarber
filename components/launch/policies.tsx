@@ -1,3 +1,4 @@
+import { useWords } from '@/components/words'
 import { starters } from '@/lib/starters'
 import { useState } from 'react'
 import { api, useAction } from '../ui'
@@ -11,6 +12,8 @@ const limits = [
   ['review', 'Minutes to review a deposit', 1, 120],
 ] as const
 export function Policies({ starter, d, next, refresh }: StageProps) {
+  const words = useWords()
+
   const [shop] = useState(d.shop)
   const [apply, setApply] = useState(false)
   const preset = starter ? starters[starter] : undefined
@@ -35,13 +38,16 @@ export function Policies({ starter, d, next, refresh }: StageProps) {
       }}
     >
       <p>
-        These rules apply to new bookings. Existing appointments keep their original cancellation terms.
+        {words(
+          'These rules apply to new bookings. Existing appointments keep their original cancellation terms.',
+        )}
       </p>
       {preset && (
         <button type="button" className="btn secondary" onClick={() => setApply(!apply)}>
-          {apply ? 'Restore saved rules' : 'Use ' + preset.title + ' defaults'} · {preset.days} days
-          ahead, {preset.grid} min intervals, {preset.lead} min notice · {preset.cutoff} min change
-          cutoff · {preset.hold} min deposit window · {preset.review} min review
+          {apply ? 'Restore saved rules' : 'Use ' + preset.title + ' defaults'} · {preset.days}{' '}
+          {words('days ahead,')} {preset.grid} {words('min intervals,')} {preset.lead}{' '}
+          {words('min notice ·')} {preset.cutoff} {words('min change cutoff ·')} {preset.hold}{' '}
+          {words('min deposit window ·')} {preset.review} {words('min review')}
         </button>
       )}
       <div className="fields">
@@ -61,10 +67,12 @@ export function Policies({ starter, d, next, refresh }: StageProps) {
         ))}
       </div>
       <p>
-        A change cutoff of 120 minutes lets customers change or cancel until two hours before the visit.
+        {words(
+          'A change cutoff of 120 minutes lets customers change or cancel until two hours before the visit.',
+        )}
       </p>
       <label>
-        Cancellation instructions (optional)
+        {words('Cancellation instructions (optional)')}
         <textarea
           name="cancellation"
           maxLength={400}
@@ -73,13 +81,13 @@ export function Policies({ starter, d, next, refresh }: StageProps) {
         />
       </label>
       <label>
-        Deposit and refund policy (required for GCash)
+        {words('Deposit and refund policy (required for GCash)')}
         <textarea name="policy" maxLength={2000} rows={4} defaultValue={shop.policy} />
       </label>
-      <p>Explain what happens if a customer cancels, arrives late or misses a visit.</p>
+      <p>{words('Explain what happens if a customer cancels, arrives late or misses a visit.')}</p>
       {a.feedback}
       <button className="btn" disabled={a.busy}>
-        Save booking rules
+        {words('Save booking rules')}
       </button>
     </form>
   )
