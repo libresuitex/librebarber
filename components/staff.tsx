@@ -22,6 +22,7 @@ import { Move } from './booking'
 import { ShiftTools } from './shift-tools'
 import { Briefing } from './briefing'
 import { Devices } from './devices'
+import { Disruptions } from './disruptions'
 import { ClosingChecklist, DayCenter } from './day-center'
 import { Handover } from './handover'
 import { FirstDay } from './first-day'
@@ -300,6 +301,24 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
     <div className={'workspace ' + (focus ? '' : 'wide')}>
       <section className="stack">
         {heading}
+        {d.paused && (
+          <p className="alert" role="status">
+            Closed for new bookings on {dateLabel(day)}. Review existing visits.
+          </p>
+        )}
+        {d.role === 'owner' && day >= d.today && day <= addDay(d.today, 60) && (
+          <Disruptions
+            key={day + String(d.paused)}
+            d={d}
+            day={day}
+            refresh={refresh}
+            open={(id) => {
+              setFilter('')
+              showNoShows(false)
+              open(id)
+            }}
+          />
+        )}
         {day === d.today && d.notices && (
           <ShiftTools>
             {d.role === 'owner' && <FirstDay key={d.uid} uid={d.uid} />}

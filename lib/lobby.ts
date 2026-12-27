@@ -117,6 +117,9 @@ export async function arrival(b: Input, who: Identity) {
     const [shop] = await t`select profile from shop`
     const { zone } = profile(shop.profile)
     const day = dayOf(Date.now(), zone)
+    const [closure] =
+      await t`select detail from audit where action=${'Pause ' + day + ' shop'} order by id desc limit 1`
+    check(closure?.detail !== 'Paused', 'Check in is paused. Please speak to the front desk.', 409)
     const visits = await t<
       { id: string; title: string; starts_at: string; attendance: string }[]
     >`select id,title,starts_at,attendance from bookings

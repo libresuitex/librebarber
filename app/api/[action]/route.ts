@@ -1,3 +1,4 @@
+import { interrupt } from '@/lib/interruptions'
 import { pair, screen, kiosk, arrival } from '@/lib/lobby'
 import { handover } from '@/lib/day'
 import { directory, configureClub, cutPhoto, details } from '@/lib/customers'
@@ -56,6 +57,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
     await throttle(ip && isIP(ip) ? ip : 'local', action)
     if (action === 'screen') return json(await screen(b))
     const who = await identity()
+    if (action === 'interrupt') return json(await interrupt(who.uid, b))
     if (action === 'arrival') return json(await arrival(b, who))
     if (action === 'kiosk') {
       check(!who.uid, 'Use a signed out browser for the kiosk.')

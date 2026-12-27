@@ -103,6 +103,7 @@ async function loadPlan(t: Tx, catalogOnly: boolean): Promise<Plan> {
     services,
     busy,
     waitlistHolds,
+    pauses,
     [time],
   ] = await Promise.all([
     t`select * from shop`,
@@ -120,6 +121,11 @@ async function loadPlan(t: Tx, catalogOnly: boolean): Promise<Plan> {
       ? []
       : t`select id,barber,chair,starts_at,blocked_until from waitlist_alerts
         where expires_at>clock_timestamp() and barber is not null and chair is not null and blocked_until is not null`,
+    catalogOnly
+      ? []
+      : t`select substr(action,7) as key from (
+    select distinct on(action) action,detail from audit where action like 'Pause %' and at>now()-interval '65 days' order by action,id desc
+    ) latest where detail='Paused'`,
     t`select clock_timestamp() as now`,
   ])
   shop.profile = profile(shop.profile)
@@ -142,6 +148,7 @@ async function loadPlan(t: Tx, catalogOnly: boolean): Promise<Plan> {
     services,
     busy,
     waitlistHolds,
+    pauses: pauses.map((row) => row.key),
     now: Date.parse(time.now),
   } as unknown as Plan
 }

@@ -152,6 +152,7 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
       ...(action === 'calendar'
         ? {
             workload,
+            paused: p.pauses?.includes(day + ' shop'),
             ...(lead && day === today
               ? {
                   closing: await closing(t, day, from, to, p.shop.profile.currency, uid, owner),
@@ -300,7 +301,14 @@ async function schedulePreview(before: Awaited<ReturnType<typeof plan>>, b: Inpu
   }
   const conflicts = before.busy.filter((v) => {
     if (Date.parse(v.blocked_until) <= before.now) return false
-    const slotConflict = !choose(after, quote(v), Date.parse(v.starts_at), v.barber, v.id, v.chair)
+    const slotConflict = !choose(
+      { ...after, pauses: [] },
+      quote(v),
+      Date.parse(v.starts_at),
+      v.barber,
+      v.id,
+      v.chair,
+    )
     const coverageConflict =
       v.state === 'hold' &&
       covered(before, Date.parse(v.hold_until) + before.shop.review * minute) &&
@@ -523,7 +531,7 @@ export async function configure(action: string, b: Input, uid: string | null) {
     for (const v of after.busy.filter((v) => Date.parse(v.blocked_until) > after.now)) {
       const start = Date.parse(v.starts_at)
       check(
-        choose(after, quote(v), start, v.barber, v.id, v.chair),
+        choose({ ...after, pauses: [] }, quote(v), start, v.barber, v.id, v.chair),
         'This change conflicts with a protected visit on ' +
           dayOf(start, after.shop.profile?.zone) +
           '. Coordinate a move first.',

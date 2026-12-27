@@ -119,6 +119,7 @@ export type Visit = {
   linked: boolean
 }
 export type Plan = {
+  pauses?: string[]
   shop: Shop
   hours: Hours[]
   overrides: Hours[]
@@ -148,6 +149,7 @@ export type Dashboard = Catalog & { regionLocked?: boolean } & Pick<
     events: { at: string; actor: string; action: string; detail: string; code: string }[]
     reportDay?: string
     unresolvedPayments?: number
+    paused?: boolean
     notices?: Awaited<ReturnType<typeof import('./day').notices>>
     closing?: Awaited<ReturnType<typeof import('./day').closing>>
     notes?: Awaited<ReturnType<typeof import('./day').pendingNotes>>

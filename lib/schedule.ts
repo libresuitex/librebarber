@@ -1,7 +1,9 @@
 import { dayOf, minute, midnight, weekday, addDay, type Plan, type Visit, type Service } from './model'
 export const overlaps = (a: number, b: number, c: number, d: number) => a < d && c < b
 export const hoursFor = (p: Plan, day: string) =>
-  p.overrides.find((o) => o.day === day) ?? p.hours.find((h) => h.dow === weekday(day))!
+  p.pauses?.includes(day + ' shop')
+    ? { day, opens: 0, closes: 0, closed: true }
+    : (p.overrides.find((o) => o.day === day) ?? p.hours.find((h) => h.dow === weekday(day))!)
 export function role(p: Plan, id: string | null) {
   const s = p.team.find((m) => m.id === id && m.active)
   if (!s) return 'customer'
