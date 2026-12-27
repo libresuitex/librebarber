@@ -102,7 +102,7 @@ export function Staff({ section }: { section: Section }) {
     )
   const d = l.data,
     a = useAction()
-  useScheduleSync(d?.cursor, l.refresh)
+  const stale = useScheduleSync(d?.cursor, l.refresh)
   const nav = (Object.keys(navigation) as Section[]).filter(
     (key) =>
       key === 'calendar' ||
@@ -181,6 +181,12 @@ export function Staff({ section }: { section: Section }) {
         </nav>
       )}
       <main id="main" className="staffbody">
+        {stale && (
+          <div className="alert" role="status">
+            Schedule updates interrupted. We’ll refresh when connected. Check the visit before repeating
+            a change.
+          </div>
+        )}
         {a.feedback}
         {!d ? (
           <div className="narrow stack">

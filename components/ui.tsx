@@ -23,6 +23,8 @@ export async function api<T = Record<string, never>>(
   body: object = {},
   signal?: AbortSignal,
 ): Promise<T> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false)
+    throw new ApiError('Offline. No request sent. Reconnect and refresh before continuing.', 0)
   let res
   try {
     res = await fetch('/api/' + action, {

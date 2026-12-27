@@ -519,7 +519,7 @@ test('full day, next free date, invalid link and offline retry', async ({ page: 
   await expect(p.locator('.time').first()).toBeVisible()
   await p.context().setOffline(true)
   await button(p, 'Next dates').click()
-  await expect(p.getByText(/Connection lost/)).toBeVisible()
+  await expect(p.getByText(/Offline\. No request sent/)).toBeVisible()
   await p.context().setOffline(false)
   await expect(p.locator('.time').first()).toBeVisible()
   await p.goto('/bookings#invalid-link')
