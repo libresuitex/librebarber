@@ -38,6 +38,7 @@ import {
   covered,
   hoursFor,
   inWindow,
+  compactOpening,
   nextAvailable,
   quote,
   role,
@@ -620,6 +621,7 @@ export async function reserve(action: string, b: Input, who: Identity) {
       const match = walk && !v && first ? choose(p, service, Date.parse(first), pref) : undefined
       return {
         ...open,
+        compact: !walk && !v && !offerId ? compactOpening(p, service, open.times, pref) : undefined,
         ...(match
           ? {
               suggestion: {

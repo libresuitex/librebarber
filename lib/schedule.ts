@@ -300,3 +300,32 @@ export function openingAdvice(p: Plan, s: Service) {
     ' minutes including cleanup. Check the booking window too.'
   )
 }
+
+// Only rank already available slots. A two-sided fit closes a gap completely.
+export function compactOpening(p: Plan, s: Service, times: string[], preferred: string | null) {
+  const block = (s.duration + s.cleanup) * minute
+  const before = new Map<number, Set<string>>(),
+    after = new Map<number, Set<string>>()
+  function add(map: Map<number, Set<string>>, at: number, barber: string) {
+    const ids = map.get(at) ?? new Set<string>()
+    ids.add(barber)
+    map.set(at, ids)
+  }
+  for (const v of p.busy) {
+    if (!v.barber || v.state !== 'confirmed') continue
+    add(before, Date.parse(v.blocked_until), v.barber)
+    add(after, Date.parse(v.starts_at) - block, v.barber)
+  }
+  let best: string | undefined
+  for (const time of times) {
+    const ms = Date.parse(time)
+    if (!before.has(ms) && !after.has(ms)) continue
+    const id = choose(p, s, ms, preferred)?.barber
+    if (!id) continue
+    const left = before.get(ms)?.has(id),
+      right = after.get(ms)?.has(id)
+    if (left && right) return time
+    if (left || right) best ??= time
+  }
+  return best
+}

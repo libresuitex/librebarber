@@ -25,6 +25,7 @@ import { api, ApiError, Arrow, Feedback, LoadState, Shell, Terms, useAction, use
 import { WaitlistJoin } from './waitlist'
 import { PaymentGuide } from './payment-guide'
 type Times = {
+  compact?: string
   times: string[]
   next: string
   suggestions: string[]
@@ -268,6 +269,17 @@ export function Times({
                 Choose this time
               </button>
             </div>
+          )}
+          {!value && !visit && data.compact && data.compact !== data.times[0] && (
+            <button
+              className="link self-start"
+              onClick={() => {
+                setChanged(false)
+                pick(data.compact!)
+              }}
+            >
+              Choose {clock(data.compact)} · helps avoid a gap in the schedule
+            </button>
           )}
           {!!alternatives.length && (visit || !value) && (
             <div className="info stack smallgap">
