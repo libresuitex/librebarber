@@ -142,6 +142,15 @@ export default function Inventory() {
                 {selected === i.id && (
                   <section>
                     {!i.supply && <p>Price · {cash(i.price)}</p>}
+                    {i.quantity > 0 && (
+                      <p>
+                        Average cost per {i.unit} · {cash(Math.round(Number(i.worth) / i.quantity))}
+                        {!i.supply &&
+                          ' · Estimated margin ' +
+                            (100 * (1 - Number(i.worth) / i.quantity / i.price)).toFixed(1) +
+                            '%'}
+                      </p>
+                    )}
                     {i.tracked && <Adjust key={i.revision} item={i} refresh={l.refresh} />}
                     <details>
                       <summary>Edit item</summary>

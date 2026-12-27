@@ -178,6 +178,26 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
           <div className="metric">
             Products<b>{cash(r.register.products)}</b>
           </div>
+          <details>
+            <summary>Tracked product margin</summary>
+            <div className="metric">
+              Net retail revenue<b>{cash(r.register.trackedRevenue)}</b>
+            </div>
+            <div className="metric">
+              Cost of goods sold<b>{cash(r.register.productCost)}</b>
+            </div>
+            <div className="metric">
+              Gross profit
+              <b>
+                {cash(r.register.productProfit)}{' '}
+                {r.register.trackedRevenue > 0 &&
+                  ' · ' +
+                    ((100 * r.register.productProfit) / r.register.trackedRevenue).toFixed(1) +
+                    '%'}
+              </b>
+            </div>
+            <p>Only products tracked at checkout. Includes line discounts and refunds.</p>
+          </details>
           <div className="metric">
             Discounts<b>−{cash(r.register.discounts)}</b>
           </div>

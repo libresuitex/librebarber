@@ -128,3 +128,17 @@ test('loss removes weighted value without negative quantities', async () => {
   await run({ ...loss, qty: 2 })
   assert.equal(+(await stock(item.id)).worth, 33)
 })
+
+test('gross profit uses cost at sale and allocated discounts', async () => {
+  const { finance } = await import('../lib/finance')
+  const x = await create('Oil')
+  await receive(x, 2, 18000)
+  const b = payment(x, 2)
+  await pos(owner, { ...b, input: { ...b.input, discount: 1000, due: 29000 } })
+  const report = (await finance(owner)).register
+  assert.equal(report.productProfit, 11000)
+  assert.equal(report.productCost, 18000)
+  await correct(b.input.id, 'refund', true)
+  assert.equal((await finance(owner)).register.productProfit, 0)
+  assert.equal(+(await stock(x.id)).worth, 18000)
+})

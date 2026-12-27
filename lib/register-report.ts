@@ -1,3 +1,4 @@
+import { inventoryReady } from './stock'
 import type { Tx } from './db'
 import type { Receipt } from './ticket'
 import { dayOf } from './model'
@@ -23,6 +24,24 @@ export async function registerReport(
     discounts: 0,
     refunds: 0,
     transactions: 0,
+    trackedRevenue: 0,
+    productCost: 0,
+    productProfit: 0,
+  }
+  if (await inventoryReady(t)) {
+    // Revenue follows the original line discount. Costs reverse only on physical returns.
+    const [row] = await t`with flows as (
+select m.revenue,-m.cost cost from uc.stock_moves m join uc.sales s on s.id=m.sale
+left join uc.sale_corrections c on c.sale=s.id
+where m.kind='sold' and c.kind is distinct from 'void' and s.created>=${from} and s.created<${to}
+union all
+select -m.revenue,coalesce(-r.cost,0) from uc.sale_corrections c join uc.stock_moves m on m.sale=c.sale and m.kind='sold'
+left join uc.stock_moves r on r.sale=c.sale and r.product=m.product and r.kind='refund'
+where c.kind='refund' and c.created>=${from} and c.created<${to}
+) select coalesce(sum(revenue),0) revenue,coalesce(sum(cost),0) cost from flows`
+    totals.trackedRevenue = Number(row.revenue)
+    totals.productCost = Number(row.cost)
+    totals.productProfit = totals.trackedRevenue - totals.productCost
   }
   const tips = new Map<string, { name: string; amount: number }>()
   if (await installed(t)) {
