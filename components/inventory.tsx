@@ -75,13 +75,20 @@ export default function Inventory() {
       {tab === 'Stock' && (
         <>
           <div className="inv-head">
-            <button className="btn small" onClick={() => select('new')}>
+            <button
+              className="btn small"
+              onClick={() => {
+                filter('')
+                find('')
+                select('new')
+              }}
+            >
               Add item
             </button>
           </div>
           {low.length > 0 && (
             <details className="panel">
-              <summary role="status">{low.length} low or empty · Review stock</summary>
+              <summary>{low.length} low or empty · Review stock</summary>
               {low.map((i) => (
                 <div className="inv-row" key={i.id}>
                   {i.name} · {i.quantity} {i.unit} left

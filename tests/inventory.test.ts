@@ -213,3 +213,56 @@ test('report includes batch costs and excludes voided retail revenue', async () 
   assert.equal(+(await report()).revenue, 0)
   assert.equal(+(await report()).cogs, 0)
 })
+test('two purchases competing for the last unit commit one complete transaction', async () => {
+  const x = await create('Last jar')
+  await receive(x, 1, 8000)
+  const requests = [payment(x), payment(x)]
+  const results = await Promise.allSettled(requests.map((b) => pos(owner, b)))
+  assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1)
+  const sales = await db`select id from uc.sales where id in ${db(requests.map((b) => b.input.id))}`
+  assert.equal(sales.length, 1)
+  assert.equal((await stock(x.id)).quantity, 0)
+  await correct(sales[0].id, 'refund')
+  assert.equal((await stock(x.id)).quantity, 0)
+})
+test('multi-item shortage rolls back every stock change', async () => {
+  const a = await create('First line'),
+    b = await create('Out of stock')
+  await receive(a, 2, 900)
+  const sale = payment(a)
+  sale.input.extras.push(...payment(b).input.extras)
+  sale.input.due += b.price
+  await assert.rejects(pos(owner, sale), /Check stock/)
+  assert.equal((await stock(a.id)).quantity, 2)
+  assert.equal((await db`select id from uc.sales where id=${sale.input.id}`).length, 0)
+})
+test('product photos remain private and invalid images are rejected', async () => {
+  const { inventoryPhoto } = await import('../lib/inventory')
+  const { default: sharp } = await import('sharp')
+  const jpeg = await sharp({ create: { width: 400, height: 400, channels: 3, background: '#2448ed' } })
+    .jpeg()
+    .toBuffer()
+  const x = await create('Photo item', { photo: 'data:image/jpeg;base64,' + jpeg.toString('base64') })
+  const photo = await inventoryPhoto(owner, { id: x.id })
+  assert.ok(photo.photo?.startsWith('data:image/webp;base64,'))
+  await assert.rejects(inventoryPhoto(null, { id: x.id }))
+  await assert.rejects(create('Invalid image', { photo: 'data:image/jpeg;base64,invalid' }))
+})
+test('staff cannot change counts, see costs or rewrite history', async () => {
+  const [user] = await db`select id from uc.staff where active and not owner limit 1`
+  const x = await create('Private')
+  await assert.rejects(
+    inventory(user.id, { command: 'receive', id: x.id, revision: 0, qty: 1, total: 100 }),
+  )
+  const { stockReport, movements } = await import('../lib/inventory')
+  await assert.rejects(stockReport(user.id))
+  await assert.rejects(movements(user.id, {}))
+  assert.equal((await stock(x.id)).quantity, 0)
+  await assert.rejects(
+    db.begin(async (t) => {
+      await t`set local role urban_runtime`
+      await t`delete from uc.stock_moves where false`
+    }),
+    { code: '42501' },
+  )
+})

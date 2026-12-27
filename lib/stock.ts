@@ -46,6 +46,8 @@ values(${id},${actor},${m.kind},${m.delta},${balance},${cost},${m.revenue ?? 0},
 
 // Allocate ticket discounts cumulatively so rounding never loses a cent.
 export async function sellStock(t: Tx, actor: string, sale: string, bill: ReturnType<typeof ticket>) {
+  if (!bill.items.some((i) => i.kind === 'product' && i.available != null)) return
+  check(bill.subtotal > 0, 'Check product prices.', 422)
   const products = new Map<string, { qty: number; revenue: number }>()
   let gross = 0,
     allocated = 0
@@ -78,7 +80,7 @@ export async function reverseStock(t: Tx, actor: string, sale: string, kind: str
   }
 }
 
-export async function useSupplies(
+export async function consumeSupplies(
   t: Tx,
   actor: string,
   services: string[],

@@ -44,7 +44,9 @@ const itemSchema = z.object({
 })
 async function thumbnail(value: string) {
   if (!value) return ''
+  check(value.startsWith('data:image/jpeg;base64,/9j/'), 'Choose a valid product photo.', 422)
   const raw = Buffer.from(value.split(',')[1] ?? '', 'base64')
+  check(raw.length >= 4, 'Choose a valid product photo.', 422)
   const out = await sharp(raw, { limitInputPixels: 2000000 })
     .rotate()
     .resize(240, 240, { fit: 'inside' })

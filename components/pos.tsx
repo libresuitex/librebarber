@@ -337,6 +337,13 @@ function Products({ d, refresh }: { d: Register; refresh: () => Promise<void> })
   return (
     <details>
       <summary>Manage products</summary>
+      <p>
+        Add untracked products here. Open{' '}
+        <a href="/staff/inventory" className="link">
+          Inventory
+        </a>{' '}
+        for stock counts and barcodes.
+      </p>
       <form
         className="stack"
         onSubmit={(e) => {
@@ -368,7 +375,7 @@ function Products({ d, refresh }: { d: Register; refresh: () => Promise<void> })
       </form>
       {a.feedback}
       {d.catalog
-        .filter((x) => x.kind === 'product')
+        .filter((x) => x.kind === 'product' && x.available == null)
         .map((item) => (
           <div className="ticket-line" key={item.id}>
             {item.name} · {money(item.price, d.currency)}

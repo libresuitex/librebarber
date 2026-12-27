@@ -1,4 +1,4 @@
-import { useSupplies } from './stock'
+import { consumeSupplies } from './stock'
 import { z } from 'zod'
 import {
   audit,
@@ -747,7 +747,7 @@ and (chair=${v.chair} or barber=${v.barber}) limit 1`
           await t`update bookings set attendance=${next},service_started_at=clock_timestamp() where id=${v.id}`
         } else {
           check(uid)
-          await useSupplies(t, uid, [v.service], { booking: v.id })
+          await consumeSupplies(t, uid, [v.service], { booking: v.id })
           await t`update bookings set attendance=${next},completed_at=clock_timestamp() where id=${v.id}`
         }
       }

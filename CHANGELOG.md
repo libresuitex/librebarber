@@ -6,6 +6,12 @@
 
 These changes are on `main`. The project has no published release yet. Use a commit SHA to identify the code you tested.
 
+### Inventory · Phase 8
+
+- Added optional stock counts, product photos, categories, low-stock alerts, supplier orders and usage rules per service.
+- Checkout reads barcodes, deducts tracked products and protects the last unit when two cashiers sell it at once.
+- Owners can record losses, review stock movements and download an Excel report. See [inventory setup and upgrade steps](docs/inventory.md).
+
 ### Checkout · Phase 7
 
 - Owners and active shift leads can open a drawer, collect the remaining balance after a verified deposit, add services or products, split payments and record barber tips.
