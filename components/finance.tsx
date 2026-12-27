@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import type { Report } from '@/lib/finance'
 import { money } from '@/lib/model'
-import { useLoad, LoadState } from './ui'
+import { api, useAction, useLoad, LoadState } from './ui'
 export default function Finance({ today }: { today: string }) {
   const [day, setDay] = useState(today)
   const [period, setPeriod] = useState('day')
@@ -38,7 +38,7 @@ export default function Finance({ today }: { today: string }) {
           </button>
         </div>
       </header>
-      {l.data ? <Summary key={day + period} r={l.data} /> : <LoadState {...l} />}
+      {l.data ? <Summary key={day + period} r={l.data} refresh={l.refresh} /> : <LoadState {...l} />}
     </div>
   )
 }
@@ -66,7 +66,49 @@ function Ranking({
     </section>
   )
 }
-function Summary({ r }: { r: Report }) {
+function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
+  const action = useAction()
+  const daily = r.start === r.end
+  function save(value: object, revision?: string) {
+    return action.run(async () => {
+      await api('finance-record', {
+        day: r.start,
+        currency: r.currency,
+        value,
+        revision: revision ?? null,
+      })
+      await refresh()
+    }, 'Saved.')
+  }
+  function entry(label: string, kind: string, initial?: number, revision?: string, extra: object = {}) {
+    return (
+      <form
+        className="tools"
+        key={revision ?? label}
+        onSubmit={(e) => {
+          e.preventDefault()
+          const data = new FormData(e.currentTarget)
+          void save({ kind, ...extra, amount: Math.round(Number(data.get('amount')) * 100) }, revision)
+        }}
+      >
+        <label>
+          {label}
+          <input
+            type="number"
+            required
+            min="0"
+            step="0.01"
+            max={kind === 'rate' ? 100 : 10000000}
+            name="amount"
+            defaultValue={initial === undefined ? '' : initial / 100}
+          />
+        </label>
+        <button className="btn secondary small" disabled={action.busy}>
+          Save
+        </button>
+      </form>
+    )
+  }
   const cash = (n: number) => money(n, r.currency)
   return (
     <>
@@ -93,6 +135,7 @@ function Summary({ r }: { r: Report }) {
           <strong>{cash(r.deposits)}</strong>
         </div>
       </section>
+      {action.feedback}
       <div className="tiles">
         {r.days.length > 1 && (
           <section className="panel">
@@ -136,6 +179,23 @@ function Summary({ r }: { r: Report }) {
             </div>
           ))}
           <p>Listed service value only. Excluded from sales.</p>
+        </section>
+        <section className="panel stack">
+          <h2>Commissions</h2>
+          <p>Set a percentage for each day. Rounded per completed cut on full price. Estimates only.</p>
+          {!r.commissions.length && <p>No completed visits.</p>}
+          {r.commissions.map((row) => (
+            <div key={row.id}>
+              <div className="metric">
+                <b>{row.label}</b>
+                <span>
+                  {cash(row.due)}
+                  {row.missing ? ' · ' + row.missing + ' unrated' : ''}
+                </span>
+              </div>
+              {daily && entry('Rate (%)', 'rate', row.rate, row.revision, { barber: row.id })}
+            </div>
+          ))}
         </section>
       </div>
     </>

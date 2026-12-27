@@ -1,4 +1,4 @@
-import { finance } from '@/lib/finance'
+import { finance, recordFinance } from '@/lib/finance'
 import { launch } from '@/lib/launch'
 import { practice } from '@/lib/setup-preview'
 import { pushPreferences } from '@/lib/push'
@@ -45,6 +45,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
         : null
     await throttle(ip && isIP(ip) ? ip : 'local', action)
     const who = await identity()
+    if (action === 'finance-record') return json(await recordFinance(who.uid, b))
     if (action === 'finance') return json(await finance(who.uid, b))
     if (action === 'setup-launch') return json(await launch(b, who.uid))
     if (action === 'setup-practice') return json(await practice(b, who.uid))

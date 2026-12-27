@@ -8,7 +8,7 @@ Object.assign(process.env, fixture.env)
 const { db, transaction, plan } = await import('../lib/db')
 const { reserve } = await import('../lib/reservations')
 const { dashboard } = await import('../lib/admin')
-const { finance } = await import('../lib/finance')
+const { finance, recordFinance } = await import('../lib/finance')
 after(async () => {
   await db.end()
   await fixture.drop()
@@ -100,5 +100,14 @@ test('opening through close', async () => {
     [1, 1],
   )
   assert.equal(report.losses[1].value, 12000)
+  const record = (value: object, revision: string | null = null, uid = owner.uid) =>
+    recordFinance(uid, { day, currency: 'PHP', value, revision })
+  const rate = { kind: 'rate', barber: marco.uid, amount: 3250 }
+  await assert.rejects(record(rate, null, luis.uid))
+  await assert.rejects(record({ ...rate, amount: 10001 }))
+  await record(rate)
+  await assert.rejects(record(rate))
+  const updated = async () => finance(owner.uid, { day })
+  assert.equal((await updated()).commissions.find((row) => row.id === marco.uid)?.due, 3900)
   assert.equal(+totals.deposits, 5000)
 })

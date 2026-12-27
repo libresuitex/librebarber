@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { addDay, dayOf, midnight, weekday } from './model'
-import { check, db, daySchema, type Input, type Tx } from './db'
+import { check, db, transaction, audit, daySchema, type Input, type Tx } from './db'
 import { profile } from './business'
 
 // Read permissions and report data in the same snapshot, without holding the scheduler lock.
@@ -11,6 +11,47 @@ export async function financialOwner(t: Tx, uid: string | null) {
   check(row)
   return profile(row.profile)
 }
+const amount = z.number().int().min(0).max(1_000_000_000)
+const entrySchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('rate'), barber: z.uuid(), amount: amount.max(10000) }),
+])
+type Entry = z.infer<typeof entrySchema>
+const prefix = 'Business report · '
+// Append-only records share the shop's protected audit trail and backup lifecycle.
+// Latest revision of a key wins. Stale forms cannot overwrite another device's entry.
+function keyOf(e: Entry) {
+  return e.kind === 'rate' ? e.kind + e.barber : e.kind
+}
+async function records(t: Tx, start: string, end: string, currency: string) {
+  const rows = await t<
+    { action: string; detail: string; id: string }[]
+  >`select id::text as id,action,detail from uc.audit where action>=${prefix + start} and action<${prefix + end} and action like 'Business report · %' order by uc.audit.id`
+  const map = new Map<string, { date: string; revision: string; value: Entry }>()
+  for (const row of rows) {
+    const data = JSON.parse(row.detail)
+    if (data.currency !== currency) continue
+    const value = entrySchema.parse(data.value)
+    const date = row.action.slice(prefix.length)
+    map.set(date + keyOf(value), { date, revision: row.id, value })
+  }
+  return [...map.values()]
+}
+export async function recordFinance(uid: string | null, b: Input) {
+  return transaction(async (t) => {
+    const shop = await financialOwner(t, uid)
+    const day = daySchema.parse(b.day)
+    check(shop.currency === b.currency, 'Currency changed. Refresh the report.', 409)
+    const value = entrySchema.parse(b.value)
+    if (value.kind === 'rate') check((await t`select id from staff where id=${value.barber}`).length)
+    const existing = (await records(t, day, addDay(day, 1), shop.currency)).find(
+      (e) => keyOf(e.value) === keyOf(value),
+    )
+    check((existing?.revision ?? null) === b.revision, 'This entry changed. Refresh the report.', 409)
+    await audit(t, uid, prefix + day, null, JSON.stringify({ currency: shop.currency, value }))
+    return {}
+  })
+}
+
 export type Report = Awaited<ReturnType<typeof finance>>
 export async function finance(uid: string | null, b: Input = {}) {
   return db.begin('isolation level repeatable read read only', async (tx) => {
@@ -105,8 +146,27 @@ and b.starts_at<${from} and b.state='confirmed' and b.attendance='completed'))::
       const rows = visits.filter((v) => v.state === state)
       return { state, count: rows.length, value: rows.reduce((sum, v) => sum + v.price, 0) }
     })
+    const entries = await records(t, start, end, shop.currency)
+    const rates = entries.filter((e) => e.value.kind === 'rate')
+    const commissions = barbers.map((row) => {
+      let due = 0,
+        missing = 0
+      for (const visit of done.filter((v) => v.barber === row.id)) {
+        const rate = rates.find(
+          (e) =>
+            e.date === dayOf(visit.starts_at, shop.zone) &&
+            e.value.kind === 'rate' &&
+            e.value.barber === row.id,
+        )
+        if (rate) due += Math.round((visit.price * rate.value.amount) / 10000)
+        else missing++
+      }
+      const entry = rates.find((e) => e.value.kind === 'rate' && e.value.barber === row.id)
+      return { ...row, due, missing, rate: entry?.value.amount, revision: entry?.revision }
+    })
     return {
       start,
+      commissions,
       losses,
       services,
       hours,
