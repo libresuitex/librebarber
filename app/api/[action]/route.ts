@@ -1,3 +1,6 @@
+import { checkRelease } from '@/lib/updates'
+import { financialOwner } from '@/lib/finance'
+import { catalogSnapshot } from '@/lib/db'
 import { installation } from '@/lib/installation'
 import { staffSearch } from '@/lib/staff-search'
 import { incident } from '@/lib/incidents'
@@ -68,6 +71,13 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
     await throttle(ip && isIP(ip) ? ip : 'local', action)
     if (action === 'screen') return json(await screen(b))
     const who = await identity()
+    if (action === 'updates') {
+      const demo = await catalogSnapshot(async (t, p) => {
+        await financialOwner(t, who.uid)
+        return p.shop.demo
+      })
+      return json(demo ? { status: 'demo' } : await checkRelease())
+    }
     if (action === 'installation') return json(await installation(who.uid))
     if (action === 'staff-search') return json(await staffSearch(b, who.uid))
     if (action === 'sessions') return json(await sessions(who.uid, b))

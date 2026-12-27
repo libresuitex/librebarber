@@ -1,3 +1,4 @@
+import { Updates } from './updates'
 import { Doctor } from './doctor'
 import { useState } from 'react'
 import { Privacy } from './privacy'
@@ -32,6 +33,7 @@ export function Operations() {
           <div className="stack smallgap">
             <p>Database connected · Checked at {clock(d.checked)}</p>
             <Doctor />
+            <Updates />
             <Cleanup />
             <h3>Server errors · Last 7 days</h3>
             {!d.incidents.length ? (
