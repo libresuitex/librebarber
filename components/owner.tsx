@@ -1,4 +1,5 @@
 'use client'
+import { CatalogPhoto } from './catalog-photo'
 import { currencyCode, shopInstant, zoneLabel } from '@/lib/business'
 import { DataTools } from './data-tools'
 import { ShopImages } from './shop-images'
@@ -222,6 +223,9 @@ export function Team({ d, refresh, guided = false }: Props & { guided?: boolean 
             {m.name} ·{' '}
             {!m.active ? 'Inactive' : m.owner ? 'Owner' : m.barber ? 'Barber' : 'Invited staff'}
           </summary>
+          {!guided && (m.photo || (m.active && m.barber)) && (
+            <CatalogPhoto item={m} revision={d.shop.revision} refresh={refresh} />
+          )}
           <Editor
             action="member"
             extra={{ id: m.id, ...(guided ? { owner: m.owner } : {}) }}

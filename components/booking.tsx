@@ -396,12 +396,26 @@ export function Barber({
             (!preview.data ? (
               <LoadState {...preview} />
             ) : (
-              <div className="stack smallgap">
+              <div className="barber-grid">
                 {team.map((m) => {
                   const next = preview.data?.previews.find((p) => p.id === m.id)?.next
                   return (
-                    <div className="info stack smallgap" key={m.id}>
-                      <b>{m.name}</b>
+                    <div className="barber-card stack smallgap" key={m.id}>
+                      <div className="barber-identity">
+                        {m.photo ? (
+                          <img alt="" width={56} height={56} src={'/shop-image/' + m.photo} />
+                        ) : (
+                          <span aria-hidden>
+                            {m.name
+                              .split(/\s+/)
+                              .slice(0, 2)
+                              .map((word) => word[0])
+                              .join('')
+                              .toUpperCase()}
+                          </span>
+                        )}
+                        <b>{m.name}</b>
+                      </div>
                       <span className="caption">
                         Services ·{' '}
                         {c.services

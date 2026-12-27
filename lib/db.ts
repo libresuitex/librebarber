@@ -108,7 +108,7 @@ async function loadPlan(t: Tx, catalogOnly: boolean): Promise<Plan> {
     t`select *,clock_timestamp() as plan_time from shop`,
     t`select * from hours order by dow`,
     catalogOnly ? [] : t`select * from overrides order by day`,
-    t`select s.*,array(select service from skills where staff=s.id order by service) skills from staff s order by s.name`,
+    t`select s.*,(select id from shop_images where kind='portrait:'||s.id::text) photo,array(select service from skills where staff=s.id order by service) skills from staff s order by s.name`,
     catalogOnly
       ? t`select kind,staff,starts_at,ends_at from periods where ends_at>now() and kind in ('lead','coverage','leave','break')`
       : t`select * from periods where ends_at>now()-interval '1 day' order by starts_at`,

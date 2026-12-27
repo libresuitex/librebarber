@@ -486,3 +486,45 @@ body dialog {
 .empty-state p {
   max-width: 44ch;
 }
+.barber-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  padding-block: 12px;
+}
+.barber-card,
+.catalog-photo {
+  background: var(--surface);
+  padding: 16px;
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius);
+}
+.barber-identity {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.barber-identity :is(img, span) {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--action);
+  font-weight: 700;
+}
+.barber-card .link {
+  margin-top: auto;
+}
+.catalog-photo {
+  margin-block: 12px;
+}
+.catalog-photo img {
+  border-radius: 12px;
+  aspect-ratio: 1;
+  object-fit: cover;
+}

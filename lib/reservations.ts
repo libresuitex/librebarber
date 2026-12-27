@@ -165,7 +165,7 @@ export function publicInfo(p: Plan) {
     services: p.services.filter((s) => s.visible),
     team: p.team
       .filter((m) => m.active && m.barber)
-      .map(({ id, name, skills }) => ({ id, name, skills })),
+      .map(({ id, name, skills, photo }) => ({ id, name, skills, photo })),
     gcash: covered(p),
     today: dayOf(p.now, p.shop.profile?.zone),
     now: p.now,

@@ -36,6 +36,7 @@ export type Service = {
   eligibility: string
 }
 export type Member = {
+  photo?: string
   id: string
   name: string
   owner: boolean
