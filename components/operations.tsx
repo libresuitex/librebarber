@@ -26,6 +26,19 @@ export function Operations() {
         ) : (
           <div className="stack smallgap">
             <p>Database connected · Checked at {clock(d.checked)}</p>
+            <h3>Server errors · Last 7 days</h3>
+            {!d.incidents.length ? (
+              <p>No errors recorded.</p>
+            ) : (
+              d.incidents.map((i) => (
+                <p key={i.area}>
+                  {i.area} · {i.hits} failed · Last seen {new Date(i.latest).toLocaleString()}
+                </p>
+              ))
+            )}
+            <small>
+              Database outages can prevent logging. Check your host if the site is unreachable.
+            </small>
             <p>Email reminders · {d.email ? 'Configured' : 'Off or missing settings'}</p>
             <p>Device reminders · {d.push ? 'Configured' : 'Off or missing settings'}</p>
             <p>Upcoming visits with failed email reminders · {d.failed}</p>

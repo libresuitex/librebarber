@@ -1,3 +1,4 @@
+import { incident } from '@/lib/incidents'
 import { sessions } from '@/lib/sessions'
 import { reauthenticate } from '@/lib/auth'
 import { factor } from '@/lib/factor'
@@ -132,12 +133,14 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
       await setCookie('guest', data.token, 90)
     return json(data)
   } catch (e) {
+    if (e instanceof Problem && e.status >= 500) await incident((await context.params).action)
     if (e instanceof Problem) return json({ error: e.message }, e.status)
     if (e instanceof ZodError || e instanceof SyntaxError)
       return json({ error: 'Check the required fields and try again.' }, 422)
     const code = (e as { code?: string }).code
     if (code && ['23505', '23P01', '23514', '23503'].includes(code))
       return json({ error: 'That change conflicts with existing records. Refresh and try again.' }, 409)
+    await incident((await context.params).action)
     return json({ error: 'Unable to complete this request. Check your connection and retry.' }, 503)
   }
 }
