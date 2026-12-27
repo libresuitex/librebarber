@@ -1,4 +1,5 @@
 'use client'
+import { ReturnReminder } from './return-reminder'
 
 import { startDesk } from './desk-lock'
 import dynamic from 'next/dynamic'
@@ -759,6 +760,7 @@ export function Account({
           {!staff && (
             <>
               <History compact c={c} />
+              <ReturnReminder email={!!c.reminders} />
               <div id="rewards">
                 <PassportPanel />
               </div>

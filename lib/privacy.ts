@@ -14,6 +14,7 @@ export async function privacy(uid: string | null, b: Input) {
       return t`select r.id,r.kind,r.created,c.name,c.phone,r.requester from privacy_requests r left join customers c on c.id=r.requester where reviewed is null order by created limit 50`
     }
     if (b.kind) {
+      if (b.kind === 'delete') await t`delete from return_reminders where account=${uid}`
       const kind = z.enum(['copy', 'delete']).parse(b.kind)
       await t`insert into privacy_requests(requester,kind) values(${uid},${kind}) on conflict do nothing`
     }

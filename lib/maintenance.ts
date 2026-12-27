@@ -1,3 +1,5 @@
+import { deliverReturns, verifiedAddress } from './returns'
+import { live } from './db'
 import { pushReminders } from './push'
 import { db } from './db'
 import { promoteExpiredWaitlists } from './reservations'
@@ -44,6 +46,10 @@ export async function runMaintenance() {
     offers,
     closures,
     reminders: { enabled: true, ...(await sendDueReminders(db, sendEmail)) },
+    returns:
+      live() && process.env.APP_ORIGIN && process.env.ALLOW_LIVE_RESERVATIONS === 'true'
+        ? await deliverReturns(sendEmail, verifiedAddress)
+        : undefined,
     updates: { enabled: true, ...(await sendDueBookingUpdates(db, sendEmail)) },
   }
 }

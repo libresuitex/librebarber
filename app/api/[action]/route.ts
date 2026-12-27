@@ -1,3 +1,4 @@
+import { returnPreference } from '@/lib/returns'
 import { checkRelease } from '@/lib/updates'
 import { financialOwner } from '@/lib/finance'
 import { catalogSnapshot } from '@/lib/db'
@@ -71,6 +72,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
     await throttle(ip && isIP(ip) ? ip : 'local', action)
     if (action === 'screen') return json(await screen(b))
     const who = await identity()
+    if (action === 'return-preference') return json(await returnPreference(who.uid, b))
     if (action === 'updates') {
       const demo = await catalogSnapshot(async (t, p) => {
         await financialOwner(t, who.uid)
