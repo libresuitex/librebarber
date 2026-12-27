@@ -167,6 +167,14 @@ export function ClientCard({ client, visit }: { client?: string; visit?: string 
               <p>
                 {v.assigned} · {v.state === 'confirmed' ? v.attendance : v.state} · {money(v.paid)}
               </p>
+              {v.attendance === 'completed' && (
+                <Review
+                  booking={v.id}
+                  mine={d.viewer === 'self'}
+                  value={d.feedback.find((x) => x.booking === v.id)}
+                  refresh={l.refresh}
+                />
+              )}
               {d.viewer === 'self' && v.attendance === 'completed' && (
                 <>
                   <Passport
@@ -393,5 +401,71 @@ function Note({
         Save private note
       </button>
     </form>
+  )
+}
+
+function Review({
+  booking,
+  mine,
+  value,
+  refresh,
+}: {
+  booking: string
+  mine: boolean
+  value?: Details['feedback'][number]
+  refresh: Refresh
+}) {
+  const a = useAction()
+  function send(data: object) {
+    void a.run(async () => {
+      await api('client-details', { command: 'feedback', booking, ...data })
+      await refresh()
+    })
+  }
+  return (
+    <>
+      {value ? (
+        <div>
+          <b>{value.stars}/5</b> {value.body}{' '}
+          {mine && (
+            <button className="link" disabled={a.busy} onClick={() => send({ remove: true })}>
+              Delete feedback
+            </button>
+          )}
+        </div>
+      ) : (
+        mine && (
+          <details>
+            <summary>Rate this visit privately</summary>
+            <form
+              className="stack"
+              onSubmit={(e) => {
+                e.preventDefault()
+                const data = new FormData(e.currentTarget)
+                send({ stars: Number(data.get('stars')), body: data.get('body') })
+              }}
+            >
+              <label>
+                Rating
+                <select name="stars" required>
+                  <option value="">Select 1 to 5</option>
+                  {[5, 4, 3, 2, 1].map((n) => (
+                    <option key={n}>{n}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Message for the owner
+                <textarea maxLength={500} name="body" />
+              </label>
+              <button className="btn small" disabled={a.busy}>
+                Send feedback
+              </button>
+            </form>
+          </details>
+        )
+      )}
+      {a.feedback}
+    </>
   )
 }

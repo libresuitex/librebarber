@@ -132,6 +132,17 @@ export async function details(uid: string | null, b: Input) {
           : await t`update client_notes set actor=${uid},body=${body},revision=revision+1 where customer=${id} and revision=${z.number().int().parse(b.revision)} returning revision`
       check(updated, 'Another staff member changed this note. Refresh first.', 409)
       await audit(t, uid, 'Private service note updated', null, id)
+    } else if (b.command === 'feedback') {
+      check(viewer === 'self')
+      const booking = z.uuid().parse(b.booking)
+      await completed(t, id, booking)
+      if (b.remove === true)
+        await t`delete from visit_feedback where booking=${booking} and customer=${id}`
+      else {
+        const [saved] =
+          await t`insert into visit_feedback(booking,customer,stars,body) values(${booking},${id},${z.number().int().min(1).max(5).parse(b.stars)},${z.string().trim().max(500).parse(b.body)}) on conflict do nothing returning booking`
+        check(saved, 'This visit already has a rating.', 409)
+      }
     } else check(!b.command)
     const visits =
       viewer === 'barber'
@@ -164,7 +175,13 @@ where b.customer=${id} order by b.starts_at desc`
         : await t<
             { body: string; revision: number }[]
           >`select body,revision from client_notes where customer=${id}`
-    return { viewer, note, cuts, visits, spent: visits.reduce((n, v) => n + v.paid, 0) }
+    const feedback =
+      viewer === 'barber'
+        ? []
+        : await t<
+            { booking: string; body: string; stars: number }[]
+          >`select booking,stars,body from visit_feedback where customer=${id}`
+    return { viewer, feedback, note, cuts, visits, spent: visits.reduce((n, v) => n + v.paid, 0) }
   }
   return b.command ? transaction(run) : catalogSnapshot(run)
 }

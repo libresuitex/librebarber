@@ -107,3 +107,11 @@ test('private service notes stay with the assigned barber and owner', async () =
   }
   await assert.rejects(details(first.barber, { visit: first.id }))
 })
+
+test('one private rating per completed linked visit', async () => {
+  const b = { command: 'feedback', booking: first.id, stars: 5, body: 'Perfect' }
+  await assert.rejects(details(other, b))
+  await details(client, b)
+  await assert.rejects(details(client, b))
+  assert.equal((await details(owner, { client })).feedback[0].stars, 5)
+})
