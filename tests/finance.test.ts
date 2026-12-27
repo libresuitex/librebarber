@@ -87,5 +87,7 @@ test('opening through close', async () => {
   const leap = await finance(owner.uid, { day: '2024-02-29', period: 'month' })
   assert.equal(leap.days.length, 29)
   assert.equal(leap.end, '2024-02-29')
+  assert.equal(report.barbers.length, 2)
+  assert.equal(report.barbers.find((v) => v.id === marco.uid)?.sales, 12000)
   assert.equal(+totals.deposits, 5000)
 })

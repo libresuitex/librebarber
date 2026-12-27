@@ -42,6 +42,30 @@ export default function Finance({ today }: { today: string }) {
     </div>
   )
 }
+function Ranking({
+  title,
+  rows,
+  currency,
+}: {
+  title: string
+  rows: Report['barbers']
+  currency: string
+}) {
+  return (
+    <section className="panel">
+      <h2>{title}</h2>
+      {!rows.length && <p>Complete a visit to see results.</p>}
+      {rows.map((v) => (
+        <div key={v.id} className="metric">
+          <span>
+            {v.label} · {v.count} {v.count === 1 ? 'cut' : 'cuts'}
+          </span>
+          <b>{money(v.sales, currency)}</b>
+        </div>
+      ))}
+    </section>
+  )
+}
 function Summary({ r }: { r: Report }) {
   const cash = (n: number) => money(n, r.currency)
   return (
@@ -81,6 +105,7 @@ function Summary({ r }: { r: Report }) {
             ))}
           </section>
         )}
+        <Ranking title="Barber performance" rows={r.barbers} currency={r.currency} />
       </div>
     </>
   )

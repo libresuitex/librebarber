@@ -50,6 +50,22 @@ select b.id,b.code,b.starts_at,b.price,coalesce(p.amount,0) credit,b.state,b.att
 from uc.bookings b left join uc.payments p on p.booking=b.id left join uc.staff s on s.id=b.barber
 where b.starts_at>=${from} and b.starts_at<${to} and b.state in ('confirmed','cancelled','no-show') order by b.starts_at,b.id`
     const done = visits.filter((v) => v.state === 'confirmed' && v.attendance === 'completed')
+    function rank(
+      key: (v: (typeof done)[number]) => string,
+      label: (v: (typeof done)[number]) => string,
+    ) {
+      const rows = new Map<string, { id: string; label: string; count: number; sales: number }>()
+      for (const v of done) {
+        const id = key(v)
+        const row = rows.get(id) ?? { id, label: label(v), count: 0, sales: 0 }
+        row.count++
+        row.sales += v.price
+        rows.set(id, row)
+      }
+      return [...rows.values()].sort(
+        (a, b) => b.count - a.count || b.sales - a.sales || a.label.localeCompare(b.label),
+      )
+    }
     const sales = done.reduce((sum, v) => sum + v.price, 0)
     const deposits = done.reduce((sum, v) => sum + v.credit, 0)
     const daily = new Map<string, number>()
@@ -59,8 +75,13 @@ where b.starts_at>=${from} and b.starts_at<${to} and b.state in ('confirmed','ca
     }
     const days = []
     for (let d = start; d < end; d = addDay(d, 1)) days.push({ day: d, sales: daily.get(d) ?? 0 })
+    const barbers = rank(
+      (v) => v.barber,
+      (v) => v.name ?? 'Unassigned',
+    )
     return {
       start,
+      barbers,
       days,
       end: addDay(end, -1),
       sales,
