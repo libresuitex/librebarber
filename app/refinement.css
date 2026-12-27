@@ -471,3 +471,18 @@ body dialog {
     scroll-behavior: auto !important;
   }
 }
+.empty-state {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding: 24px 16px;
+  gap: 8px;
+  background: var(--canvas);
+  border-radius: 12px;
+}
+.empty-state svg {
+  color: var(--action);
+}
+.empty-state p {
+  max-width: 44ch;
+}

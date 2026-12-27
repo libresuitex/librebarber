@@ -1,4 +1,5 @@
 'use client'
+import { Empty } from './empty'
 import Image from 'next/image'
 import { api, useAction, useLoad, LoadState } from './ui'
 import { money, dateLabel } from '@/lib/model'
@@ -30,7 +31,7 @@ export default function Customers() {
         >
           <label>
             Name or mobile number
-            <input name="q" type="search" maxLength={100} />
+            <input key={q} defaultValue={q} name="q" type="search" maxLength={100} />
           </label>
           <label>
             <input
@@ -56,7 +57,25 @@ export default function Customers() {
       ) : (
         <div className="directory">
           <section className="panel">
-            {!l.data.rows.length && <p>No matching accounts. Guest bookings stay separate.</p>}
+            {!l.data.rows.length && (
+              <Empty title="No matching accounts">
+                <p>
+                  Guest bookings stay separate. Linked accounts appear here after customers register.
+                </p>
+                {(q || inactive || page > 0) && (
+                  <button
+                    className="link"
+                    onClick={() => {
+                      search('')
+                      filter(false)
+                      turn(0)
+                    }}
+                  >
+                    Show all customers
+                  </button>
+                )}
+              </Empty>
+            )}
             {l.data.rows.slice(0, 30).map((c) => (
               <button
                 className="record"

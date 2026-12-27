@@ -1,4 +1,5 @@
 'use client'
+import { Empty } from './empty'
 import { Barcode } from './barcode'
 import { useState } from 'react'
 import type { Register } from '@/lib/pos'
@@ -319,7 +320,12 @@ function Counter({
           </select>
         </label>
         {!id && !d.visits.length && (
-          <p>No visits waiting. Mark a cut completed on the calendar first.</p>
+          <Empty title="No visits waiting">
+            <p>Mark a cut completed on the calendar first.</p>
+            <a className="link" href="/staff/calendar">
+              Open calendar
+            </a>
+          </Empty>
         )}
         {(visit || id === 'retail') && (
           <>

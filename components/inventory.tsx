@@ -1,4 +1,5 @@
 'use client'
+import { Empty } from './empty'
 import { Barcode } from './barcode'
 import { useState } from 'react'
 import Image from 'next/image'
@@ -133,9 +134,26 @@ export default function Inventory() {
               ))}
             </datalist>
             {d.items.length > 0 && !visible.length && (
-              <p>No matching items. Clear the filters to see all stock.</p>
+              <Empty title="No matching items">
+                <button
+                  className="link"
+                  onClick={() => {
+                    filter('')
+                    find('')
+                  }}
+                >
+                  Clear filters
+                </button>
+              </Empty>
             )}
-            {!d.items.length && <p>Add a retail product or a supply to begin.</p>}
+            {!d.items.length && selected !== 'new' && (
+              <Empty title="Your stock list is empty">
+                <p>Add a retail product or a supply to begin.</p>
+                <button onClick={() => select('new')} className="link">
+                  Create first item
+                </button>
+              </Empty>
+            )}
             {visible.map((i) => (
               <div id={i.id} key={i.id}>
                 <div className="inv-row">

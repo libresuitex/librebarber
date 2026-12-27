@@ -1,5 +1,6 @@
 'use client'
 
+import { Empty } from './empty'
 import { Appearance } from './appearance'
 import { DayOverview } from './day-overview'
 import { OnlinePause } from './online-pause'
@@ -434,7 +435,7 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
               open={open}
             />
           ) : visits.length === 0 ? (
-            <div className="info stack smallgap">
+            <Empty title={noShowsOnly ? 'All caught up' : 'Open schedule'}>
               <p>
                 {noShowsOnly
                   ? 'No no-shows recorded for this date.'
@@ -456,7 +457,7 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
                   Show all barbers
                 </button>
               )}
-            </div>
+            </Empty>
           ) : (
             <div>
               <div className="visit-row labels">
@@ -1002,11 +1003,15 @@ function Queue({ d, refresh }: Props) {
           ))}
         </div>
         {!v && (
-          <p className="info">
-            {filter === 'all'
-              ? 'You’re up to date. New requests and deposits will appear here.'
-              : 'No items in this view. Choose All to see the full queue.'}
-          </p>
+          <Empty title={filter === 'all' ? 'You’re up to date' : 'No items in this view'}>
+            {filter === 'all' ? (
+              <p>New requests and deposits will appear here.</p>
+            ) : (
+              <button className="link" onClick={() => setFilter('all')}>
+                See all requests
+              </button>
+            )}
+          </Empty>
         )}
         {['GCash priority', 'Payment exceptions', 'Awaiting approval'].map((group, i) => {
           const rows = visible.filter((x) =>
