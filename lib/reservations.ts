@@ -496,6 +496,36 @@ export async function reserve(action: string, b: Input, who: Identity) {
       r = role(p, uid),
       lead = r === 'owner' || r === 'lead',
       staff = lead || r === 'barber'
+    if (action === 'opening') {
+      check(lead)
+      const visit = await one(t, b.id)
+      const start = Date.parse(visit.starts_at)
+      check(visit.state === 'cancelled' && start > p.now, 'Choose a future cancellation.', 409)
+      const current = async () =>
+        (
+          await t`select w.id,c.name,s.name as service,a.expires_at from waitlist_alerts a join waitlist w on a.entry=w.id join customers c on c.id=w.customer join services s on s.id=w.service where a.starts_at=${visit.starts_at} and a.expires_at>${iso(p.now)} limit 1`
+        )[0]
+      const active = await current()
+      if (active) return { active }
+      if (!inWindow(p, start) || !p.shop.reservations || p.shop.online_paused) return {}
+      const candidates =
+        await t`select w.id,c.name,w.service,w.barber from waitlist w join customers c on c.id=w.customer
+      where w.day=${dayOf(start, p.shop.profile.zone)} and not exists(select from waitlist_alerts a where a.entry=w.id and a.starts_at=${visit.starts_at}) order by w.created_at,w.id`
+      for (const entry of candidates) {
+        const s = p.services.find((s) => s.visible && s.id === entry.service)
+        if (!s || !choose(p, s, start, entry.barber)) continue
+        if (!b.entry) return { candidate: { id: entry.id, name: entry.name, service: s.name } }
+        check(
+          b.entry === entry.id && (await offerNextWaitlist(t, p, start)),
+          'The waitlist changed. Refresh to see the next match.',
+          409,
+        )
+        await audit(t, uid, 'waitlist opening offered', visit.id)
+        return { active: await current() }
+      }
+      check(!b.entry, 'That opening is no longer available.', 409)
+      return {}
+    }
     if (action === 'barberpreview') {
       const service = findService(p, b.service)
       return {

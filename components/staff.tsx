@@ -876,6 +876,44 @@ function ServiceHistory({ id }: { id: string }) {
     </details>
   )
 }
+function Opening({ id }: { id: string }) {
+  type Match = { name: string; service: string; id: string; expires_at?: string }
+  const l = useLoad<{ active?: Match; candidate?: Match }>('opening', { id }, 30000)
+  const action = useAction()
+  if (!l.data || l.error) return <LoadState {...l} />
+  const { active, candidate } = l.data
+  return (
+    <section className="panel stack smallgap">
+      <b>Waitlist match</b>
+      {active ? (
+        <p>
+          {active.name || 'Guest'} · {active.service} · offered until {clock(active.expires_at!)}
+        </p>
+      ) : candidate ? (
+        <>
+          <p>
+            Next in line · {candidate.name || 'Guest'} · {candidate.service}
+          </p>
+          <button
+            className="btn"
+            disabled={action.busy}
+            onClick={() =>
+              void action.run(async () => {
+                await api('opening', { id, entry: candidate.id })
+                await l.refresh()
+              })
+            }
+          >
+            Offer this opening
+          </button>
+        </>
+      ) : (
+        <p>No eligible match for this time.</p>
+      )}
+      {action.feedback}
+    </section>
+  )
+}
 function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
   const [reason, set] = useState(''),
     [dialog, show] = useState(''),
@@ -906,6 +944,9 @@ function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
         {v.source} · {stateName(v)}
         {v.balance_method && ' · ' + v.balance_method}
       </p>
+      {v.state === 'cancelled' && d.role !== 'barber' && Date.parse(v.starts_at) > d.now && (
+        <Opening id={v.id} />
+      )}
       {v.state === 'no-show' && (
         <div className="info stack smallgap">
           <b>No-show record</b>
