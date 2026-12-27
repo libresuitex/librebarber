@@ -123,6 +123,15 @@ export async function details(uid: string | null, b: Input) {
         await t`update passports set photo=${image},consented=case when ${!!image} then now() else null end,revision=revision+1 where customer=${id} and booking=${booking} and revision=${revision} returning booking`
       check(updated, 'Reload this cut before updating its photo.', 409)
       await audit(t, uid, image ? 'Haircut photo consent recorded' : 'Haircut photo removed', booking)
+    } else if (b.command === 'note') {
+      check(viewer !== 'self' && uid)
+      const body = z.string().trim().max(800).parse(b.body)
+      const [updated] =
+        b.revision === undefined
+          ? await t`insert into client_notes(customer,actor,body) values(${id},${uid},${body}) on conflict do nothing returning revision`
+          : await t`update client_notes set actor=${uid},body=${body},revision=revision+1 where customer=${id} and revision=${z.number().int().parse(b.revision)} returning revision`
+      check(updated, 'Another staff member changed this note. Refresh first.', 409)
+      await audit(t, uid, 'Private service note updated', null, id)
     } else check(!b.command)
     const visits =
       viewer === 'barber'
@@ -149,7 +158,13 @@ where b.customer=${id} order by b.starts_at desc`
     const cuts = await t<
       Cut[]
     >`select photo is not null hasphoto,(select starts_at from bookings where id=booking) starts_at,booking,style,guard,length,instructions,shared,revision from passports where customer=${id} and (shared or ${viewer === 'self'}) order by (select starts_at from bookings where id=booking) desc`
-    return { viewer, cuts, visits, spent: visits.reduce((n, v) => n + v.paid, 0) }
+    const [note] =
+      viewer === 'self'
+        ? []
+        : await t<
+            { body: string; revision: number }[]
+          >`select body,revision from client_notes where customer=${id}`
+    return { viewer, note, cuts, visits, spent: visits.reduce((n, v) => n + v.paid, 0) }
   }
   return b.command ? transaction(run) : catalogSnapshot(run)
 }

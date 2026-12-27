@@ -93,3 +93,17 @@ test('photo consent, sharing revocation and deletion', async () => {
   await details(client, { ...b, revision: 3, photo: null })
   await assert.rejects(cutPhoto(client, { booking: first.id }))
 })
+
+test('private service notes stay with the assigned barber and owner', async () => {
+  await details(owner, { client, command: 'note', body: 'Keep crown longer' })
+  assert.equal((await details(client, {})).note, undefined)
+  await assert.rejects(details(other, { client }))
+  await db`update uc.bookings set attendance='in-service' where id=${first.id}`
+  try {
+    assert.equal((await details(first.barber, { visit: first.id })).note?.body, 'Keep crown longer')
+    await assert.rejects(details(other, { visit: first.id }))
+  } finally {
+    await db`update uc.bookings set attendance='completed' where id=${first.id}`
+  }
+  await assert.rejects(details(first.barber, { visit: first.id }))
+})

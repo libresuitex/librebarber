@@ -138,6 +138,9 @@ export function ClientCard({ client, visit }: { client?: string; visit?: string 
   const d = l.data
   return (
     <section className="stack">
+      {d.viewer !== 'self' && (
+        <Note key={d.note?.revision} client={client} visit={visit} note={d.note} refresh={l.refresh} />
+      )}
       {d.cuts.map((c) => (
         <div key={c.booking} className="panel stack">
           <b>
@@ -353,5 +356,42 @@ function Photo({
         ))}
       {a.feedback}
     </details>
+  )
+}
+
+function Note({
+  client,
+  visit,
+  note,
+  refresh,
+}: {
+  client?: string
+  visit?: string
+  note?: Details['note']
+  refresh: Refresh
+}) {
+  const a = useAction()
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault()
+        const body = new FormData(e.currentTarget).get('body')
+        void a.run(async () => {
+          await api('client-details', { client, visit, command: 'note', body, revision: note?.revision })
+          await refresh()
+        })
+      }}
+    >
+      <label>
+        Private service note
+        <textarea defaultValue={note?.body} maxLength={800} name="body" />
+      </label>
+      <small>Only the owner and assigned barber can read this. Keep it about the haircut.</small>
+      {a.feedback}
+      <button className="btn small" disabled={a.busy}>
+        Save private note
+      </button>
+    </form>
   )
 }
