@@ -1,15 +1,17 @@
+import { useState } from 'react'
 import { Privacy } from './privacy'
 import { useLoad, LoadState } from './ui'
 import type { operations } from '@/lib/operations'
 import { clock, dateLabel } from '@/lib/model'
 
 export function Operations() {
-  const l = useLoad<Awaited<ReturnType<typeof operations>>>('operations', {}, 60000)
+  const [open, toggle] = useState(false)
+  const l = useLoad<Awaited<ReturnType<typeof operations>>>('operations', {}, 60000, open)
   const d = l.data
   return (
     <>
       <Privacy owner />
-      <details className="panel">
+      <details className="panel" onToggle={(e) => toggle(e.currentTarget.open)}>
         <summary>System health{d?.warning ? ' · Check backups' : ''}</summary>
         <p>
           <a href="/pilot" target="_blank" rel="noreferrer" className="link">

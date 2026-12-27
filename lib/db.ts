@@ -104,13 +104,14 @@ async function loadPlan(t: Tx, catalogOnly: boolean): Promise<Plan> {
     busy,
     waitlistHolds,
     pauses,
-    [time],
   ] = await Promise.all([
-    t`select * from shop`,
+    t`select *,clock_timestamp() as plan_time from shop`,
     t`select * from hours order by dow`,
     catalogOnly ? [] : t`select * from overrides order by day`,
     t`select s.*,array(select service from skills where staff=s.id order by service) skills from staff s order by s.name`,
-    t`select * from periods where ends_at>now()-interval '1 day' order by starts_at`,
+    catalogOnly
+      ? t`select kind,staff,starts_at,ends_at from periods where ends_at>now() and kind in ('lead','coverage','leave','break')`
+      : t`select * from periods where ends_at>now()-interval '1 day' order by starts_at`,
     catalogOnly ? [] : t`select * from shifts order by dow`,
     catalogOnly ? [] : t`select * from chairs order by id`,
     t`select * from services order by case id when 'regular' then 1 when 'student' then 2 else 3 end`,
@@ -126,8 +127,9 @@ async function loadPlan(t: Tx, catalogOnly: boolean): Promise<Plan> {
       : t`select substr(action,7) as key from (
     select distinct on(action) action,detail from audit where action like 'Pause %' and at>now()-interval '65 days' order by action,id desc
     ) latest where detail='Paused'`,
-    t`select clock_timestamp() as now`,
   ])
+  const now = Date.parse(shop.plan_time)
+  delete shop.plan_time
   shop.profile = profile(shop.profile)
   const testing = local() && ['demo', 'development'].includes(process.env.APP_MODE || '') && shop.demo
   check(!shop.demo || testing, 'Demo records cannot be served in this environment.', 503)
@@ -149,7 +151,7 @@ async function loadPlan(t: Tx, catalogOnly: boolean): Promise<Plan> {
     busy,
     waitlistHolds,
     pauses: pauses.map((row) => row.key),
-    now: Date.parse(time.now),
+    now,
   } as unknown as Plan
 }
 export function visitQuery(t: Tx) {

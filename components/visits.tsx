@@ -1,10 +1,11 @@
 'use client'
-import { Privacy } from './privacy'
-import { Access } from './access'
+
 import { startDesk } from './desk-lock'
 import dynamic from 'next/dynamic'
+const PushSettings = dynamic(() => import('./push-settings').then((m) => m.PushSettings))
+const Privacy = dynamic(() => import('./privacy').then((m) => m.Privacy))
+const Access = dynamic(() => import('./access').then((m) => m.Access))
 
-import { PushSettings } from './push-settings'
 import { zoneLabel } from '@/lib/business'
 import { hasDirections } from '@/lib/model'
 import { labels } from '@/lib/language'
