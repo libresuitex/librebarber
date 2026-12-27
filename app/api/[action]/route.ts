@@ -1,3 +1,4 @@
+import { inventory } from '@/lib/inventory'
 import { pos } from '@/lib/pos'
 import { finance, recordFinance } from '@/lib/finance'
 import { launch } from '@/lib/launch'
@@ -46,6 +47,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
         : null
     await throttle(ip && isIP(ip) ? ip : 'local', action)
     const who = await identity()
+    if (action === 'inventory') return json(await inventory(who.uid, b))
     if (action === 'pos') return json(await pos(who.uid, b))
     if (action === 'finance-record') return json(await recordFinance(who.uid, b))
     if (action === 'finance') return json(await finance(who.uid, b))

@@ -1,0 +1,81 @@
+.inventory {
+  max-width: 1100px;
+  margin: auto;
+  display: grid;
+  gap: 24px;
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+}
+.inventory .inv-head,
+.inventory .inv-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.inventory .inv-summary {
+  background: #142349;
+  border-radius: 16px;
+  color: white;
+  padding: 24px;
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.inventory .inv-summary strong {
+  font-size: clamp(22px, 3vw, 32px);
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+.inventory .panel {
+  padding: clamp(16px, 3vw, 28px);
+  min-width: 0;
+}
+.inventory .inv-row {
+  border-bottom: 1px solid var(--line);
+  padding: 16px 0;
+}
+.inventory summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 12px 0;
+}
+.inventory :is(input, select, textarea, button, label) {
+  min-width: 0;
+  max-width: 100%;
+}
+.inventory form {
+  display: grid;
+  gap: 16px;
+  padding: 16px 0;
+}
+.inventory .inv-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 16px;
+}
+.inventory .btn {
+  height: auto;
+  min-height: 44px;
+  white-space: normal;
+}
+.inventory .inv-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.inventory .inv-tabs button {
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+.inventory .inv-tabs button[aria-pressed='true'] {
+  background: #2448ed;
+  color: white;
+}
+.inventory button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
