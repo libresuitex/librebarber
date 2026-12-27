@@ -1,10 +1,13 @@
+import { databaseUrl } from './database-url'
 import { profile } from './business'
 import postgres from 'postgres'
 import { createHash, createHmac, randomBytes } from 'node:crypto'
 import { z } from 'zod'
 import type { Plan, Visit } from './model'
+const databaseAddress = databaseUrl(process.env)
+export const hasDatabase = Boolean(databaseAddress)
 const connect = () =>
-  postgres(process.env.DATABASE_URL || 'postgres://localhost/disabled', {
+  postgres(databaseAddress || 'postgres://localhost/disabled', {
     prepare: false,
     max: 6,
     idle_timeout: 10,
@@ -43,7 +46,8 @@ export const secret = (value: string) => {
 export const local = () =>
   process.env.APP_MODE !== 'production' &&
   !process.env.NETLIFY &&
-  ['localhost', '127.0.0.1'].includes(new URL(process.env.DATABASE_URL!).hostname)
+  !!databaseAddress &&
+  ['localhost', '127.0.0.1'].includes(new URL(databaseAddress).hostname)
 export const demo = () => process.env.APP_MODE === 'demo' && local()
 export const live = () =>
   process.env.APP_MODE === 'production' && (!process.env.NETLIFY || process.env.CONTEXT === 'production')

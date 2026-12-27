@@ -244,3 +244,30 @@ test('calendar exports use UTC and omit private visit details', () => {
   assert.doesNotMatch(url.href, /PRIVATE|customer/)
   assert.ok(calendar(v, undefined, 'Main, West').includes('LOCATION:Main\\, West'))
 })
+
+import { databaseUrl } from '../lib/database-url'
+test('hosted setup builds a restricted pooler connection without editing a password', () => {
+  const parts = {
+    SUPABASE_URL: 'https://abcdefghijklmnopqrst.supabase.co',
+    SUPABASE_POOLER_HOST: 'aws-1-eu-west-2.pooler.supabase.com',
+    APP_DATABASE_PASSWORD: 'd'.repeat(64),
+  }
+  assert.equal(
+    databaseUrl(parts),
+    'postgresql://urban_runtime.abcdefghijklmnopqrst:' +
+      'd'.repeat(64) +
+      '@aws-1-eu-west-2.pooler.supabase.com:6543/postgres?sslmode=require',
+  )
+  assert.equal(
+    databaseUrl({ ...parts, DATABASE_URL: 'postgres://example.test/custom' }),
+    'postgres://example.test/custom',
+  )
+  for (const field of Object.keys(parts)) {
+    assert.equal(databaseUrl({ ...parts, [field]: '' }), undefined)
+    assert.equal(databaseUrl({ ...parts, [field]: 'invalid' }), undefined)
+  }
+  assert.equal(
+    databaseUrl({ ...parts, SUPABASE_POOLER_HOST: parts.SUPABASE_POOLER_HOST + '.invalid' }),
+    undefined,
+  )
+})

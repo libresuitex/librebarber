@@ -1,4 +1,4 @@
-import { db, demo, live } from '@/lib/db'
+import { hasDatabase, db, demo, live } from '@/lib/db'
 
 export const dynamic = 'force-dynamic'
 const status = (code: number) =>
@@ -9,11 +9,7 @@ export async function GET(_request: Request, context: { params: Promise<{ probe:
   if (probe === 'live') return status(204)
   if (probe !== 'ready') return status(404)
   try {
-    if (
-      !process.env.DATABASE_URL ||
-      !process.env.APP_ORIGIN ||
-      (process.env.SESSION_SECRET?.length ?? 0) < 32
-    )
+    if (!hasDatabase || !process.env.APP_ORIGIN || (process.env.SESSION_SECRET?.length ?? 0) < 32)
       return status(503)
     if (
       live() &&
