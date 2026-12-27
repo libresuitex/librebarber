@@ -2,7 +2,7 @@ import { clock, dateLabel, minute, type Dashboard, type FloorVisit } from '@/lib
 import { useState } from 'react'
 import { api, useAction } from './ui'
 import { ServiceTimer } from './service-timer'
-import { lateMinutes } from '@/lib/staff-ops'
+import { delayRisks, lateMinutes } from '@/lib/staff-ops'
 
 export function ShopFloor({
   d,
@@ -158,6 +158,14 @@ export function ShopFloor({
         })}
       </div>
       {action.feedback}
+      {delayRisks(visits, d.now, estimatedDuration).map(({ visit, minutes }) => (
+        <div key={visit.id} className="alert" role="status">
+          <button className="link" onClick={() => open(visit.id)}>
+            {clock(visit.starts_at)} · {visit.name}
+          </button>{' '}
+          may start {minutes} min late. Barber or chair still in use.
+        </div>
+      ))}
       <div className="floor-groups">
         {group('In service', service, 'No active services.')}
         {group('Waiting', waiting, 'No checked-in guests waiting.')}

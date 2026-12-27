@@ -58,3 +58,30 @@ export function dailyOperations(visits: Visit[]) {
     timedVisits: durations.length,
   }
 }
+
+type Slot = Pick<
+  Visit,
+  'id' | 'barber' | 'chair' | 'starts_at' | 'attendance' | 'service_started_at' | 'duration' | 'cleanup'
+>
+export function delayRisks<T extends Slot>(
+  visits: T[],
+  now: number,
+  estimate: (visit: T) => number = (v) => v.duration,
+) {
+  const chairs = new Map<number, number>(),
+    barbers = new Map<string, number>()
+  for (const v of visits) {
+    if (v.attendance !== 'in-service') continue
+    const end =
+      Math.max(now + minute, Date.parse(v.service_started_at || v.starts_at) + estimate(v) * minute) +
+      v.cleanup * minute
+    chairs.set(v.chair, Math.max(end, chairs.get(v.chair) ?? 0))
+    if (v.barber) barbers.set(v.barber, Math.max(end, barbers.get(v.barber) ?? 0))
+  }
+  return visits.flatMap((v) => {
+    if (!['checked-in', 'scheduled'].includes(v.attendance)) return []
+    const ready = Math.max(chairs.get(v.chair) ?? 0, barbers.get(v.barber ?? '') ?? 0)
+    const minutes = Math.ceil((ready - Date.parse(v.starts_at)) / minute)
+    return minutes > 0 ? [{ visit: v, minutes }] : []
+  })
+}

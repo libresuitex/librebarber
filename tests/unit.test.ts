@@ -25,7 +25,7 @@ import {
 import { paymentProgress, reviewTiming } from '../lib/payment'
 import { depositReceipt } from '../lib/receipt-pdf'
 import { PDFDocument } from 'pdf-lib'
-import { barberWorkload, dailyOperations, lateMinutes } from '../lib/staff-ops'
+import { delayRisks, barberWorkload, dailyOperations, lateMinutes } from '../lib/staff-ops'
 const day = '2027-01-09',
   base = midnight(day),
   at = (m: number) => base + m * minute,
@@ -326,4 +326,41 @@ test('availability guidance distinguishes skills, equipment, shifts and notice',
   p.shop.days = 1
   p.shop.lead = 1440
   assert.match(openingAdvice(p, cut), /notice/)
+})
+
+test('late starts and cleanup warn once per affected appointment', () => {
+  const now = Date.parse('2026-01-01T09:00Z')
+  const a = {
+    id: 'a',
+    chair: 1,
+    barber: 'one',
+    starts_at: new Date(now).toISOString(),
+    service_started_at: new Date(now + 10 * minute).toISOString(),
+    attendance: 'in-service',
+    duration: 30,
+    cleanup: 5,
+  }
+  const b = {
+    ...a,
+    id: 'b',
+    attendance: 'scheduled',
+    starts_at: new Date(now + 35 * minute).toISOString(),
+  }
+  const rows = [
+    a,
+    b,
+    { ...b, id: 'c', chair: 2 },
+    { ...b, id: 'd', barber: 'two' },
+    { ...b, id: 'e', chair: 2, barber: 'two' },
+    { ...b, id: 'f', attendance: 'completed' },
+  ]
+  assert.deepEqual(
+    delayRisks(rows, now + 11 * minute).map((x) => [x.visit.id, x.minutes]),
+    [
+      ['b', 10],
+      ['c', 10],
+      ['d', 10],
+    ],
+  )
+  assert.equal(delayRisks(rows, now + 11 * minute, () => 20).length, 0)
 })
