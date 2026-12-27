@@ -142,5 +142,9 @@ test('opening through close', async () => {
   await record({ kind: 'target', amount: 0 }, (await updated()).target.revision)
   assert.equal((await updated()).target.total, 0)
 
+  const { reportRows } = await import('../lib/finance-export')
+  const rows = reportRows(settled)
+  assert.deepEqual(rows[0], ['Sales', 'Completed services', 240, 'PHP'])
+  assert.ok(!JSON.stringify(rows).includes(confirmed.id))
   assert.equal(+totals.deposits, 5000)
 })

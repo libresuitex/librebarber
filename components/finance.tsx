@@ -135,6 +135,23 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
           <strong>{cash(r.deposits)}</strong>
         </div>
       </section>
+      <div className="tools">
+        {(['pdf', 'xlsx'] as const).map((format) => (
+          <button
+            className="btn secondary small"
+            key={format}
+            disabled={action.busy}
+            onClick={() =>
+              void action.run(async () => {
+                const { downloadReport } = await import('@/lib/finance-export')
+                await downloadReport(r, format)
+              })
+            }
+          >
+            {format === 'pdf' ? 'Download PDF' : 'Download Excel'}
+          </button>
+        ))}
+      </div>
       {action.feedback}
       <div className="tiles">
         {r.days.length > 1 && (
