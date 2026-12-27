@@ -27,6 +27,18 @@ export function Launch({ d, proof, move }: StageProps) {
         </p>
       )}
       <Feedback error={l.error} retry={l.refresh} />
+      {r.checks
+        .filter((c) => !c.ok)
+        .slice(0, 1)
+        .map((c) => (
+          <div key={c.text} className="panel stack">
+            <strong>Next step</strong>
+            <p>{c.hint}</p>
+            <button className="btn secondary" onClick={() => move(c.step)}>
+              Fix {c.text.toLowerCase()}
+            </button>
+          </div>
+        ))}
       <ul className="setup-checks">
         {r.checks.map((c) => (
           <li key={c.text}>
@@ -44,11 +56,9 @@ export function Launch({ d, proof, move }: StageProps) {
       {!r.canOpen && (
         <div className="panel stack">
           <b>Hosting approval needed</b>
-          <p>
-            When the checklist is complete, review the production database login and set
-            ALLOW_LIVE_RESERVATIONS to true in your host’s private settings. Deploy the updated settings,
-            then return here.
-          </p>
+          {r.diagnostics.map((hint) => (
+            <p key={hint}>{hint}</p>
+          ))}
           {r.configured && (
             <p>
               Bookings are already enabled in Settings. Pause them there before updating the host to

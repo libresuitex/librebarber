@@ -23,19 +23,45 @@ export async function launch(b: Input, uid: string | null) {
       )
     const visible = p.services.filter((s) => s.visible)
     const test = b.proof === setupStamp(p, uid!)
+    const diagnostics = [
+      [!production, 'Check that this is the production site and the database is out of demo mode.'],
+      [!stored.restricted, 'Connect the site with the app database login created during setup.'],
+      [
+        !process.env.SUPABASE_URL ||
+          !process.env.SUPABASE_ANON_KEY ||
+          !process.env.SUPABASE_SERVICE_ROLE_KEY,
+        'Complete the Supabase project address and both keys in host settings.',
+      ],
+      [
+        process.env.ALLOW_LIVE_RESERVATIONS !== 'true',
+        'When ready, enable ALLOW_LIVE_RESERVATIONS on the host and redeploy.',
+      ],
+    ] as const
     const checks = [
       {
         text: 'Shop name and address',
         step: 6,
+        hint: 'Enter a real address and a public contact link.',
         ok:
           Boolean(s.profile.name.trim() && s.address.trim() && s.facebook && !sampleContact(s)) ||
           s.demo,
       },
-      { text: 'Weekly opening hours', step: 8, ok: p.hours.some((h) => !h.closed) },
-      { text: 'Visible services', step: 9, ok: visible.length > 0 },
+      {
+        text: 'Weekly opening hours',
+        step: 8,
+        hint: 'Set a day with room for a full appointment.',
+        ok: p.hours.some((h) => !h.closed),
+      },
+      {
+        text: 'Visible services',
+        step: 9,
+        hint: 'Show at least one service with a price and duration.',
+        ok: visible.length > 0,
+      },
       {
         text: 'Barbers, shifts and chairs for each service',
         step: 10,
+        hint: 'Assign an active barber, a shift and a matching chair for each visible service.',
         ok:
           visible.length > 0 &&
           visible.every(
@@ -53,10 +79,21 @@ export async function launch(b: Input, uid: string | null) {
       {
         text: 'At least one available appointment',
         step: 8,
+        hint: 'Set a day with room for a full appointment.',
         ok: visible.some((service) => Boolean(firstOpening(p, service.id))),
       },
-      { text: 'A way to pay at the shop', step: 11, ok: paymentChoices(s.profile.payment).length > 0 },
-      { text: 'Practice booking with these settings', step: 13, ok: test },
+      {
+        text: 'A way to pay at the shop',
+        step: 11,
+        hint: 'Add a payment method such as Cash.',
+        ok: paymentChoices(s.profile.payment).length > 0,
+      },
+      {
+        text: 'Practice booking with these settings',
+        step: 13,
+        hint: 'Run a new practice booking after the last edit.',
+        ok: test,
+      },
     ]
     const canOpen = Boolean(s.demo || host)
     const canDeposit = Boolean(
@@ -92,6 +129,7 @@ export async function launch(b: Input, uid: string | null) {
       )
     }
     return {
+      diagnostics: s.demo ? [] : diagnostics.filter(([bad]) => bad).map(([, hint]) => hint),
       checks,
       canOpen,
       canDeposit,
