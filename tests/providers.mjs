@@ -61,6 +61,21 @@ const files = await saveImages(store, dir, [name])
 assert.ifError((await store.remove([name])).error)
 await recoverImages(store, dir, files)
 await recoverImages(store, dir, files)
+assert.ok((await client.storage.from('merchant-private').download(name)).error)
 assert.ifError((await store.remove([name])).error)
+// Restore only this synthetic identity on the disposable CI stack. The provider backup is separate.
+assert.ifError((await client.auth.signOut()).error)
 assert.ifError((await admin.auth.admin.deleteUser(data.user.id)).error)
+const restored = await admin.auth.admin.createUser({
+  id: data.user.id,
+  email,
+  password,
+  email_confirm: true,
+})
+assert.ifError(restored.error)
+const session = await client.auth.signInWithPassword({ email, password })
+assert.ifError(session.error)
+assert.equal(session.data.user.id, data.user.id)
+assert.throws(owner)
+assert.ifError((await admin.auth.admin.deleteUser(session.data.user.id)).error)
 console.log('Confirmed login, single owner bootstrap, denied direct access and verified recovery.')

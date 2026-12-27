@@ -1,3 +1,5 @@
+import { verifyRestore } from '../scripts/verify-restore.mjs'
+import { upgradeCheck } from '../scripts/upgrade-check.mjs'
 import assert from 'node:assert/strict'
 import { appendFile, readFile, writeFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -15,6 +17,12 @@ export async function recoveryFixture(control, url, name) {
   })
   const directory = join(root, id)
   try {
+    const identities = await withDatabase(url.href, async (sql) => {
+      assert.deepEqual(await upgradeCheck(sql, id), [])
+      return new Set(
+        (await sql`select id from uc.staff union select id from uc.customers`).map((row) => row.id),
+      )
+    })
     await control.unsafe('create database ' + target)
     url.pathname = '/' + target
     await withDatabase(url.href, async (db) => {
@@ -27,6 +35,15 @@ export async function recoveryFixture(control, url, name) {
       await writeFile(path, original)
       await restore(db, id, target)
       await assert.rejects(restore(db, id, target), /empty destination/)
+      const auth = {
+        getUserById: async (id) => ({
+          data: { user: identities.has(id) ? { id, email_confirmed_at: 'verified' } : null },
+        }),
+      }
+      const verify = () => verifyRestore(db, id, target, auth, null)
+      assert.equal((await verify()).identities, identities.size)
+      identities.clear()
+      await assert.rejects(verify(), /Missing identity/)
       assert.equal((await db`select count(*)::int n from uc.staff`)[0].n, 4)
     })
   } finally {

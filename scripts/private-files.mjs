@@ -48,6 +48,10 @@ export async function recoverImages(store, dir, files) {
       const result = await store.upload(name, bytes, { contentType: 'image/png', upsert: false })
       if (result.error) throw Error('Private upload failed.')
     }
-    if (digest(await download(store, name)) !== checksum) throw Error('Private file mismatch.')
+    await verifyImage(store, name, checksum)
   }
+}
+export async function verifyImage(store, name, checksum) {
+  validate(name)
+  if (digest(await download(store, name)) !== checksum) throw Error('Private file mismatch.')
 }
