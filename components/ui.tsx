@@ -1,4 +1,5 @@
 'use client'
+import { Appearance } from './appearance'
 import { InstallButton } from './install'
 import { defaults } from '@/lib/business'
 import { labels } from '@/lib/language'
@@ -284,6 +285,7 @@ export function Header({ home = false }: { home?: boolean }) {
             {t('Book a cut')} <Arrow />
           </Link>
         </nav>
+        <Appearance />
         <button
           ref={menu}
           aria-label={open ? 'Close menu' : 'Open menu'}

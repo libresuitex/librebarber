@@ -246,3 +246,178 @@ body dialog {
     gap: 8px;
   }
 }
+.appearance {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+.appearance select[aria-label] {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  cursor: pointer;
+  opacity: 0;
+}
+.appearance:focus-within {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+}
+@media (max-width: 860px) {
+  .public-head .appearance {
+    margin-left: auto;
+    margin-right: 8px;
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --surface: #1f1f1f;
+  --canvas: #181818;
+  --stroke: #424754;
+  --line: var(--stroke);
+  --uc-line: var(--stroke);
+  --action: color-mix(in srgb, var(--uc-blue) 35%, white);
+  --quiet: #bdc4d4;
+  --muted: var(--quiet);
+  --tint: #313131;
+  --soft: #313131;
+  --color-ink: #f7f8ff;
+  --color-green: #7fe0b6;
+}
+[data-theme='dark'] body {
+  background: var(--canvas);
+  color: var(--color-ink);
+}
+[data-theme='dark']
+  :is(
+    .staffbody,
+    .public-content,
+    .public-head,
+    dialog,
+    .narrow,
+    .wrap:not(header .wrap, footer .wrap)
+  ) {
+  --uc-ink: #f7f8ff;
+  --color-bronze: var(--action);
+}
+[data-theme='dark']
+  body
+  :is(
+    .sitehead.public-head,
+    .sitehead.public-head.open nav,
+    .sitehead.public-head.open nav a:not(.nav-book),
+    .sitehead.public-head.open nav button,
+    .timeline-heading,
+    .timeline-grid .timeline-axis,
+    .staffbody .workspace > aside,
+    .staffbody .workspace,
+    .staffbody .agenda-card,
+    .skip,
+    .panel,
+    dialog,
+    select,
+    input:not([type='checkbox'], [type='radio']),
+    textarea
+  ) {
+  background: var(--surface);
+  color: var(--color-ink);
+}
+[data-theme='dark']
+  :is(
+    .public-head .brand svg,
+    .public-head nav a:not(.nav-book):hover,
+    .public-head nav a[aria-current]:not(.nav-book),
+    .link,
+    .eyebrow,
+    .booking-steps li:is(.complete, [aria-current]),
+    .shift-tools button:not([aria-expanded='true']) span,
+    .floor-group h3 span,
+    .staffbody .visit-time,
+    .text-bronze,
+    .day:not([aria-pressed='true']) b
+  ) {
+  color: var(--action);
+}
+[data-theme='dark']
+  :is(.staffbody, .public-content, .wrap, .narrow, dialog)
+  :is(
+    .info,
+    .badge,
+    .operations-grid > div,
+    .floor-visit,
+    .timeline-visit,
+    .payment-guide-icon,
+    .visit-row.selected,
+    .queue-row.selected,
+    .visit-row:not(.labels):hover,
+    .queue-row:hover,
+    .timeline-unavailable,
+    .time-review,
+    .service-next,
+    .workload-track
+  ) {
+  background: var(--tint);
+  color: var(--color-ink);
+}
+[data-theme='dark'] body .btn.secondary {
+  background: var(--surface);
+  color: var(--color-ink);
+  border-color: var(--stroke);
+}
+[data-theme='dark'] body .btn.secondary[aria-pressed='true'] {
+  background: var(--uc-blue);
+  color: white;
+}
+[data-theme='dark']
+  :is(
+    .chairs b,
+    .visit-name,
+    .visit-chair,
+    .visit-barber,
+    .timeline-visit b,
+    .timeline-visit span,
+    .staffbody .record,
+    .timeline-axis span
+  ) {
+  color: inherit;
+}
+[data-theme='dark'] body :is(.success, .badge.green, .alert, .floor-visit.late-visit) {
+  background: #272727;
+  color: #8ae7bb;
+}
+[data-theme='dark'] body :is(.alert, .floor-visit.late-visit, .danger) {
+  color: #ffb89c;
+}
+[data-theme='dark']
+  :is(
+    .shop-preview,
+    .receipt-head.verified > span,
+    .editorial-hero,
+    .editorial-footer,
+    .public-head .nav-book,
+    .shift-switch
+  ) {
+  --uc-ink: #132044;
+}
+[data-theme='dark'] body .public-content .wizard aside.panel {
+  background: #131209;
+}
+[data-theme='dark'] .staff-shell .staffhead {
+  background: #131209;
+}
+[data-theme='dark'] .staffbody .shift-tools > button[aria-expanded='true'] span {
+  color: white;
+}
+[data-theme='dark'] .shop-floor .chairs .success b {
+  color: inherit;
+}
+[data-theme='dark'] .editorial-footer .wrap {
+  --muted: #cbd4eb;
+}

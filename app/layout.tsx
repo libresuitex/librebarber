@@ -36,7 +36,14 @@ export default async function Layout({ children }: { children: React.ReactNode }
     '--color-brass': b.accent,
   } as React.CSSProperties
   return (
-    <html data-currency={b.currency} data-zone={b.zone} lang="en" style={theme}>
+    <html suppressHydrationWarning data-currency={b.currency} data-zone={b.zone} lang="en" style={theme}>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){var root=document.documentElement,mode='auto';try{mode=localStorage.getItem('librebarber:appearance')}catch{}if(mode!=='light'&&mode!=='dark')mode='auto';root.dataset.appearance=mode;root.dataset.theme=mode==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):mode})()`,
+          }}
+        />
+      </head>
       <body>
         <BusinessProvider value={b}>
           <InstallProvider>

@@ -1,5 +1,6 @@
 'use client'
 
+import { Appearance } from './appearance'
 import { DayOverview } from './day-overview'
 import { OnlinePause } from './online-pause'
 import { Access } from './access'
@@ -155,6 +156,7 @@ export function Staff({ section }: { section: Section }) {
             </nav>
           )}
           <div className="staff-account flex gap-4 items-center">
+            <Appearance />
             {d && (
               <span>{d.role === 'lead' ? 'Shift lead' : d.role === 'owner' ? 'Owner' : 'Barber'}</span>
             )}
