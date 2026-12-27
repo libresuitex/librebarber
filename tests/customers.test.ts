@@ -115,3 +115,24 @@ test('one private rating per completed linked visit', async () => {
   await assert.rejects(details(client, b))
   assert.equal((await details(owner, { client })).feedback[0].stars, 5)
 })
+
+async function rules(fields: object) {
+  const { configureClub } = await import('../lib/customers')
+  const d = await directory(owner, {})
+  await configureClub(owner, { revision: d.revision, rules: { ...d.rules, enabled: true, ...fields } })
+}
+const correct = (id: string, kind = 'refund') =>
+  pos(owner, { drawer, command: 'correct', kind, id, reason: 'Test', confirm: true })
+test('reward points earn on paid visits and redeem at checkout', async () => {
+  await rules({ threshold: 10 })
+  await details(client, { command: 'join', joined: true })
+  const b = await cut(client, 3)
+  await pay(b)
+  assert.equal((await details(client, {})).wallet?.points, 10)
+  const next = await cut(client, 4)
+  const result = await pay(next, { perk: 'points', due: 7000 })
+  assert.equal(result.sale?.receipt.discount, 5000)
+  assert.equal((await details(client, {})).wallet?.points, 0)
+  await correct(result.sale!.id)
+  assert.equal((await details(client, {})).wallet?.points, 10)
+})

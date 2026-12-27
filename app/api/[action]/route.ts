@@ -1,3 +1,4 @@
+import { configureClub } from '@/lib/customers'
 import { cutPhoto } from '@/lib/customers'
 import { details } from '@/lib/customers'
 import { directory } from '@/lib/customers'
@@ -57,6 +58,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
     const who = await identity()
     if (action === 'client-details') return json(await details(who.uid, b))
     if (action === 'cut-photo') return json(await cutPhoto(who.uid, b))
+    if (action === 'club') return json(await configureClub(who.uid, b))
     if (action === 'directory') return json(await directory(who.uid, b))
     if (action === 'inventory-report') return json(await stockReport(who.uid))
     if (action === 'inventory-history') return json(await movements(who.uid, b))

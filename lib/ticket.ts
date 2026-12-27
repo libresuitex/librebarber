@@ -26,6 +26,7 @@ export function ticket(items: Line[], credit: number, options: Options = {}) {
   return { tip, items, subtotal, discount, credit, due, gcash, cash, received, change: received - cash }
 }
 export type Receipt = ReturnType<typeof ticket> & {
+  reward?: string
   currency: string
   shop: string
   zone: string
@@ -56,6 +57,7 @@ export function receiptText(sale: Sale) {
     '---------------------------',
     ...r.items.map((x) => x.name + ' · ' + price(x.price)),
     'Subtotal ' + price(r.subtotal),
+    r.reward && 'Reward · ' + r.reward,
     r.discount && 'Discount −' + price(r.discount),
     r.credit && 'Deposit applied −' + price(r.credit),
     r.tip && 'Tip · ' + r.assigned + ' ' + price(r.tip),

@@ -1,3 +1,4 @@
+import { award, rewards } from './rewards'
 import { consumeSupplies, inventoryReady, sellStock, reverseStock } from './stock'
 import { records } from './finance'
 import { audit, digest } from './db'
@@ -13,6 +14,7 @@ const checkout = z
   .object({
     id: z.uuid(),
     booking: z.uuid().optional(),
+    perk: z.string().max(32).default(''),
     currency: z.string(),
     due: cents,
     tip: cents.default(0),
@@ -93,6 +95,7 @@ where (cashier=${uid} or ${owner}) and (closed is null or (closed>=${from} and c
   const completed = await t<
     {
       id: string
+      customer: string | null
       code: string
       title: string
       price: number
@@ -100,7 +103,7 @@ where (cashier=${uid} or ${owner}) and (closed is null or (closed>=${from} and c
       barber: string
       assigned: string
     }[]
-  >`select b.id,b.code,b.title,b.price,coalesce(p.amount,0) credit,b.barber,s.name assigned from bookings b join staff s on s.id=b.barber left join payments p on p.booking=b.id
+  >`select b.customer,b.id,b.code,b.title,b.price,coalesce(p.amount,0) credit,b.barber,s.name assigned from bookings b join staff s on s.id=b.barber left join payments p on p.booking=b.id
 where b.state='confirmed' and b.attendance='completed' and b.starts_at>=${from} and b.starts_at<${to}
 and not exists(select from settlements where booking=b.id) order by b.starts_at`
   const manual = new Set(
@@ -110,7 +113,18 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
         : [],
     ),
   )
-  const visits = completed.filter((v) => !manual.has(v.id))
+  const queue = completed.filter((v) => !manual.has(v.id))
+  const benefits = await rewards(t, queue)
+  const visits = queue.map((v) => ({
+    id: v.id,
+    title: v.title,
+    price: v.price,
+    credit: v.credit,
+    barber: v.barber,
+    assigned: v.assigned,
+    code: v.code,
+    offers: benefits.get(v.id)?.options ?? [],
+  }))
   const catalog: Line[] = p.services
     .filter((s) => s.visible)
     .map(({ id, name, price }) => ({ kind: 'service', id, name, price }))
@@ -178,7 +192,18 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
       }
       check(!input.discount || owner)
       check(!input.percent || input.discount <= 10000, 'Discount cannot exceed 100%.', 422)
-      const bill = ticket(items, visit?.credit ?? 0, input)
+      const member = visit && benefits.get(visit.id)
+      const offer = member?.options.find((x) => x.key === input.perk)
+      check(
+        !input.perk || (offer && !input.discount && !input.percent),
+        'Reward unavailable. Refresh checkout.',
+        409,
+      )
+      const bill = ticket(
+        items,
+        visit?.credit ?? 0,
+        offer ? { ...input, discount: offer.amount } : input,
+      )
       check(
         input.currency === shop.currency && bill.due === input.due && bill.change >= 0,
         'Check the total and cash received. Refresh the ticket if prices changed.',
@@ -196,6 +221,7 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
       )
       check(!bill.gcash || shop.currency === 'PHP', 'GCash requires Philippine pesos.', 422)
       const receipt = {
+        reward: offer?.label ?? '',
         ...bill,
         shop: shop.name,
         currency: shop.currency,
@@ -207,6 +233,7 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
       const [saved] = await t<
         Sale[]
       >`insert into sales(drawer,id,cashier,booking,receipt,fingerprint) values(${drawer},${input.id},${uid},${visit?.id ?? null},${t.json(receipt)},${fingerprint}) returning id,created,receipt`
+      if (member) await award(t, input.id, member, input.perk, bill.subtotal - bill.discount)
       if (hasStock) await sellStock(t, uid, input.id, bill)
       await consumeSupplies(
         t,

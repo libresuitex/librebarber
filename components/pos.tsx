@@ -110,6 +110,8 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
   const [verified, verify] = useState(false)
   const [discount, reprice] = useState('')
   const [percent, toggle] = useState(false)
+  const [perk, redeem] = useState('')
+  const reward = visit?.offers.find((x) => x.key === perk)
   const [tip, setTip] = useState('')
   const options = {
     tip: minor(tip),
@@ -119,9 +121,14 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
     verified,
     received: received === '' ? undefined : minor(received),
   }
-  const bill = ticket(items, visit?.credit ?? 0, options)
+  const bill = ticket(
+    items,
+    visit?.credit ?? 0,
+    reward ? { ...options, discount: reward.amount } : options,
+  )
   function reset(value = '') {
     pick(value)
+    redeem('')
     setTip('')
     reprice('')
     toggle(false)
@@ -138,7 +145,15 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
         day: d.day,
         command: 'pay',
         drawer: d.drawer,
-        input: { ...options, extras, id: key, booking: visit?.id, due: bill.due, currency: d.currency },
+        input: {
+          perk,
+          ...options,
+          extras,
+          id: key,
+          booking: visit?.id,
+          due: bill.due,
+          currency: d.currency,
+        },
       })
       reset()
       show(result.sale)
@@ -245,7 +260,27 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
             <div className="ticket-line">
               Verified deposit<b>−{cash(bill.credit)}</b>
             </div>
-            {d.owner && (
+            {!!visit?.offers.length && (
+              <label>
+                Customer reward
+                <select
+                  value={perk}
+                  onChange={(e) => {
+                    redeem(e.target.value)
+                    reprice('')
+                    toggle(false)
+                  }}
+                >
+                  <option value="">Keep rewards</option>
+                  {visit.offers.map((x) => (
+                    <option key={x.key} value={x.key}>
+                      {x.label} · −{cash(x.amount)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {d.owner && !perk && (
               <details>
                 <summary>Discount · {cash(bill.discount)}</summary>
                 <label>

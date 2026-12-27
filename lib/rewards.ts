@@ -1,0 +1,66 @@
+import { z } from 'zod'
+import { check, type Tx } from './db'
+const count = z.number().int().min(0).max(100000)
+export const program = z.object({
+  enabled: z.boolean().default(false),
+  earn: count.default(10),
+  threshold: count.min(1).default(100),
+  value: count.default(50),
+})
+export type Rules = z.infer<typeof program>
+export async function settings(t: Tx) {
+  const [s] = await t`select rules,revision from club_settings where id=1`
+  return { rules: program.parse(s.rules), revision: s.revision as number }
+}
+export async function wallets(t: Tx, ids: string[]) {
+  if (!ids.length) return []
+  return t<{ customer: string; points: number; stamps: number; visits: number }[]>`
+select m.customer,coalesce(sum(e.points),0)::int points,coalesce(sum(e.stamps),0)::int stamps,
+count(e.sale) filter(where e.perk<>'referral')::int visits
+from members m left join reward_events e on e.customer=m.customer and not exists(select from sale_corrections c where c.sale=e.sale)
+where m.joined and m.customer in ${t(ids)} group by m.customer`
+}
+type Wallet = Awaited<ReturnType<typeof wallets>>[number]
+type Offer = { key: string; label: string; amount: number }
+function offers(w: Wallet, r: Rules, due: number) {
+  const list: Offer[] = []
+  if (due <= 0) return list
+  if (w.points >= r.threshold && r.value)
+    list.push({ key: 'points', label: r.threshold + ' points', amount: Math.min(due, r.value * 100) })
+  return list
+}
+export async function rewards(
+  t: Tx,
+  visits: { id: string; customer: string | null; price: number; credit: number }[],
+) {
+  const result = new Map<string, { customer: string; options: Offer[]; rules: Rules }>()
+  if (!visits.length || !(await t`select to_regclass('uc.club_settings') installed`)[0].installed)
+    return result
+  const { rules } = await settings(t)
+  if (!rules.enabled) return result
+  const accounts = await wallets(
+    t,
+    visits.flatMap((v) => (v.customer ? [v.customer] : [])),
+  )
+  const index = new Map(accounts.map((w) => [w.customer, w]))
+  for (const v of visits) {
+    const w = v.customer && index.get(v.customer)
+    if (w)
+      result.set(v.id, { customer: w.customer, options: offers(w, rules, v.price - v.credit), rules })
+  }
+  return result
+}
+export async function award(
+  t: Tx,
+  sale: string,
+  member: { customer: string; rules: Rules },
+  perk: string,
+  paid: number,
+) {
+  const { customer, rules } = member
+  const earned = paid > 0 && !perk
+  const points = earned ? rules.earn : perk === 'points' ? -rules.threshold : 0
+  const stamps = 0
+  check(Number.isSafeInteger(points))
+  await t`insert into reward_events(sale,customer,points,stamps,perk) values(${sale},${customer},${points},${stamps},${perk})`
+}

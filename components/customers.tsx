@@ -35,6 +35,7 @@ export default function Customers() {
           <button className="btn small">Search</button>
         </form>
       </header>
+      {l.data && <Settings key={l.data.revision} d={l.data} refresh={l.refresh} />}
       {!l.data || l.error ? (
         <LoadState {...l} />
       ) : (
@@ -138,6 +139,7 @@ export function ClientCard({ client, visit }: { client?: string; visit?: string 
   const d = l.data
   return (
     <section className="stack">
+      {d.viewer !== 'barber' && <Wallet d={d} refresh={l.refresh} />}
       {d.viewer !== 'self' && (
         <Note key={d.note?.revision} client={client} visit={visit} note={d.note} refresh={l.refresh} />
       )}
@@ -467,5 +469,87 @@ function Review({
       )}
       {a.feedback}
     </>
+  )
+}
+
+function Settings({ d, refresh }: { d: Directory; refresh: Refresh }) {
+  const a = useAction()
+  const r = d.rules
+  return (
+    <details className="panel">
+      <summary>Reward settings</summary>
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault()
+          const f = new FormData(e.currentTarget)
+          const rules = {
+            enabled: f.has('enabled'),
+            earn: Number(f.get('earn')),
+            threshold: Number(f.get('threshold')),
+            value: Number(f.get('value')),
+          }
+          void a.run(async () => {
+            await api('club', { rules, revision: d.revision })
+            await refresh()
+          })
+        }}
+      >
+        <label>
+          <input type="checkbox" name="enabled" defaultChecked={r.enabled} /> Enable rewards
+        </label>
+        <label>
+          Points per paid visit
+          <input name="earn" type="number" min="0" required defaultValue={r.earn} />
+        </label>
+        <label>
+          Points needed
+          <input name="threshold" type="number" min="1" required defaultValue={r.threshold} />
+        </label>
+        <label>
+          Discount in whole currency units
+          <input name="value" type="number" min="0" required defaultValue={r.value} />
+        </label>
+        {a.feedback}
+        <button className="btn small" disabled={a.busy}>
+          Save rules
+        </button>
+      </form>
+    </details>
+  )
+}
+function Wallet({ d, refresh }: { d: Details; refresh: Refresh }) {
+  const a = useAction()
+  const w = d.wallet,
+    r = d.rules
+  if (!r.enabled && !w) return null
+  return (
+    <section className="panel stack">
+      <h3>Rewards</h3>
+      {!r.enabled ? (
+        <p>Program paused</p>
+      ) : (
+        <p>
+          Earn {r.earn} points per paid visit. Trade {r.threshold} points for up to{' '}
+          {money(r.value * 100)} off a haircut. Reward visits earn no credit.
+        </p>
+      )}
+      {w && <b>{w.points} points</b>}
+      {d.viewer === 'self' && (
+        <button
+          className="btn secondary small"
+          disabled={a.busy}
+          onClick={() =>
+            void a.run(async () => {
+              await api('client-details', { command: 'join', joined: !w })
+              await refresh()
+            })
+          }
+        >
+          {w ? 'Pause membership' : 'Join rewards'}
+        </button>
+      )}
+      {a.feedback}
+    </section>
   )
 }

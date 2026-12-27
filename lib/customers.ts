@@ -1,3 +1,4 @@
+import { program, settings, wallets } from './rewards'
 import sharp from 'sharp'
 import { z } from 'zod'
 import { transaction, audit, type Tx, catalogSnapshot, check, type Input } from './db'
@@ -31,7 +32,7 @@ export async function directory(uid: string | null, b: Input) {
 left join bookings b on b.customer=c.id and b.attendance='completed' and b.state='confirmed'
 where position(lower(${q}) in lower(c.name))>0 or position(${q} in c.phone)>0
 group by c.id order by max(b.starts_at) desc nulls last,c.id limit 31 offset ${page * 30}`
-    return { rows, zone: shop.zone }
+    return { rows, zone: shop.zone, ...(await settings(t)) }
   })
 }
 
@@ -143,6 +144,11 @@ export async function details(uid: string | null, b: Input) {
           await t`insert into visit_feedback(booking,customer,stars,body) values(${booking},${id},${z.number().int().min(1).max(5).parse(b.stars)},${z.string().trim().max(500).parse(b.body)}) on conflict do nothing returning booking`
         check(saved, 'This visit already has a rating.', 409)
       }
+    } else if (b.command === 'join') {
+      check(viewer === 'self' && profile, 'Save your contact details first.', 409)
+      const joined = z.boolean().parse(b.joined)
+      check(!joined || (await settings(t)).rules.enabled)
+      await t`insert into members(customer,joined) values(${id},${joined}) on conflict(customer) do update set joined=excluded.joined`
     } else check(!b.command)
     const visits =
       viewer === 'barber'
@@ -181,7 +187,18 @@ where b.customer=${id} order by b.starts_at desc`
         : await t<
             { booking: string; body: string; stars: number }[]
           >`select booking,stars,body from visit_feedback where customer=${id}`
-    return { viewer, feedback, note, cuts, visits, spent: visits.reduce((n, v) => n + v.paid, 0) }
+    const { rules } = await settings(t)
+    const [wallet] = viewer === 'barber' ? [] : await wallets(t, [id])
+    return {
+      viewer,
+      wallet,
+      rules,
+      feedback,
+      note,
+      cuts,
+      visits,
+      spent: visits.reduce((n, v) => n + v.paid, 0),
+    }
   }
   return b.command ? transaction(run) : catalogSnapshot(run)
 }
@@ -193,5 +210,17 @@ export async function cutPhoto(uid: string | null, b: Input) {
       await t`select photo from passports where booking=${z.uuid().parse(b.booking)} and customer=${id} and (shared or ${viewer === 'self'})`
     check(row?.photo)
     return { photo: row.photo as string }
+  })
+}
+
+export async function configureClub(uid: string | null, b: Input) {
+  return transaction(async (t) => {
+    await financialOwner(t, uid)
+    const rules = program.parse(b.rules)
+    const [row] =
+      await t`update club_settings set rules=${t.json(rules)},revision=revision+1 where id=1 and revision=${z.number().int().parse(b.revision)} returning revision`
+    check(row, 'Settings changed. Refresh before saving.', 409)
+    await audit(t, uid, 'Customer rewards configured')
+    return {}
   })
 }
