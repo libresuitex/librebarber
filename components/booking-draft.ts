@@ -35,3 +35,29 @@ export function loadChoices(c: Catalog): Choices | null {
     return null
   }
 }
+
+const pendingKey = 'librebarber:pending-booking'
+export function pendingBooking() {
+  try {
+    const p = JSON.parse(sessionStorage.getItem(pendingKey) || 'null')
+    if (p?.expires > Date.now() && typeof p.key === 'string' && typeof p.proof === 'string')
+      return { key: p.key, proof: p.proof }
+    sessionStorage.removeItem(pendingKey)
+  } catch {
+    /* Closing private tabs can clear storage. */
+  }
+  return null
+}
+export async function trackBooking(key?: string, payload?: string) {
+  try {
+    if (!key || !payload) {
+      sessionStorage.removeItem(pendingKey)
+      return
+    }
+    const data = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(payload))
+    const proof = Array.from(new Uint8Array(data), (n) => n.toString(16).padStart(2, '0')).join('')
+    sessionStorage.setItem(pendingKey, JSON.stringify({ key, proof, expires: Date.now() + 1800000 }))
+  } catch {
+    /* Same-page retries still reuse the original request key. */
+  }
+}

@@ -1,5 +1,6 @@
 'use client'
-import { loadChoices, saveChoices } from './booking-draft'
+import { bookingProof } from '@/lib/booking-proof'
+import { pendingBooking, trackBooking, loadChoices, saveChoices } from './booking-draft'
 import { useRouter } from 'next/navigation'
 import { useTransition } from 'react'
 import { labels } from '@/lib/language'
@@ -481,7 +482,49 @@ export function Move({
   )
 }
 export function Book() {
+  const [pending, set] = useState(pendingBooking)
+  const a = useAction()
   const l = useLoad<Catalog>('catalog')
+  if (pending)
+    return (
+      <Shell narrow>
+        <h1>Check your last booking</h1>
+        <p>
+          Your browser missed the result. Check before booking again. This won’t send another request.
+        </p>
+        {a.feedback}
+        <button
+          className="btn"
+          disabled={a.busy}
+          onClick={() =>
+            a.run(async () => {
+              const result = await api<{ found: boolean }>('check-booking', pending)
+              if (!result.found)
+                throw Error(
+                  'No matching booking found. Check My bookings or contact the shop before trying again.',
+                )
+              await trackBooking()
+              location.replace('/bookings')
+            })
+          }
+        >
+          Check booking status
+        </button>
+        <a className="link" href="/bookings">
+          My bookings
+        </a>
+        <button
+          className="link"
+          disabled={a.busy}
+          onClick={async () => {
+            await trackBooking()
+            set(null)
+          }}
+        >
+          I checked already. Start over
+        </button>
+      </Shell>
+    )
   return (
     <Shell>
       {!l.data ? (
@@ -626,14 +669,20 @@ function Wizard({ c }: { c: Catalog }) {
       reminderEmail: remind ? email : '',
     }
     if (!navigator.onLine) throw Error('Reconnect to submit. Your details are still here.')
-    saveChoices()
     const signature = JSON.stringify(body)
     if (key.current.signature !== signature) key.current = { signature, id: crypto.randomUUID() }
     try {
+      await trackBooking(
+        key.current.id,
+        bookingProof(key.current.id, c.uid ?? null, body.mode, body, body.reminderEmail.toLowerCase()),
+      )
       // The booking response already installs the guest cookie. Only shared links need exchange.
       await api('book', { ...body, key: key.current.id })
+      await trackBooking()
+      saveChoices()
       transition(() => router.replace('/bookings'))
     } catch (e) {
+      if (e instanceof ApiError && e.status >= 400 && e.status < 500) await trackBooking()
       if (e instanceof ApiError && e.status === 409) {
         setStep(2)
         pick('')

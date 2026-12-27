@@ -1,3 +1,4 @@
+import { bookingProof } from './booking-proof'
 import { consumeSupplies } from './stock'
 import { z } from 'zod'
 import {
@@ -214,21 +215,7 @@ export async function create(t: Tx, p: Plan, b: Input, who: Identity, walk: bool
   const key = uuid.parse(b.key),
     mode = walk ? 'walk' : z.enum(['hold', 'request']).parse(b.mode)
   const token = secret('visit:' + key)
-  const fingerprint = digest(
-    JSON.stringify([
-      key,
-      who.uid,
-      mode,
-      b.service,
-      b.barber,
-      b.time,
-      b.name,
-      b.phone,
-      b.offer,
-      ...(b.method ? [b.method] : []),
-      ...(reminderEmail ? [reminderEmail] : []),
-    ]),
-  )
+  const fingerprint = digest(bookingProof(key, who.uid, mode, b, reminderEmail))
   const [previous] = await t`select id,guest_digest from bookings where request_key=${digest(key)}`
   if (previous) {
     check(
@@ -474,6 +461,20 @@ async function verify(t: Tx, p: Plan, v: Visit, b: Input, uid: string) {
   await audit(t, uid, 'deposit verified', v.id)
 }
 export async function reserve(action: string, b: Input, who: Identity) {
+  if (action === 'check-booking') {
+    return transaction(async (t) => {
+      const key = uuid.parse(b.key)
+      const token =
+        secret('visit:' + key) +
+        z
+          .string()
+          .regex(/^[a-f0-9]{64}$/)
+          .parse(b.proof)
+      const [row] =
+        await t`select id from bookings where request_key=${digest(key)} and customer is not distinct from ${who.uid}::uuid and source='website' and created_at>now()-interval '30 minutes' and guest_digest=${digest(token)} and guest_expires>now()`
+      return row ? { found: true, token } : { found: false }
+    })
+  }
   if (action === 'catalog') {
     return catalogSnapshot(async (t, p) => {
       const { uid } = who
