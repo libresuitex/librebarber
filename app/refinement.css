@@ -730,3 +730,12 @@ body :is(a, button, input, summary, select, textarea, [tabindex]):focus-visible 
     text-decoration: underline;
   }
 }
+.editorial-hero[data-lean='true'],
+.story-band[data-lean='true'] {
+  grid-template-columns: 1fr;
+  min-height: 0;
+}
+.footer-links button[aria-pressed] {
+  min-height: 44px;
+  text-decoration: underline;
+}

@@ -1,4 +1,5 @@
 'use client'
+import { useDataSaver, DataButton } from './data-saver'
 import { useWords } from '@/components/words'
 import { House } from '@phosphor-icons/react/dist/ssr/House'
 import { CalendarCheck } from '@phosphor-icons/react/dist/ssr/CalendarCheck'
@@ -237,6 +238,7 @@ export function Logo() {
   )
 }
 export function Header({ home = false }: { home?: boolean }) {
+  const lean = useDataSaver()
   const words = useWords()
 
   const [open, toggle] = useState(false)
@@ -281,14 +283,23 @@ export function Header({ home = false }: { home?: boolean }) {
         <nav id="public-navigation" aria-label="Main" onClick={() => toggle(false)}>
           <a href={section('styles')}>{t('Styles')}</a>
           <a href={section('prices')}>{t('Services')}</a>
-          <Link href="/about" aria-current={current('/about') ? 'page' : undefined}>
+          <Link
+            prefetch={lean ? false : undefined}
+            href="/about"
+            aria-current={current('/about') ? 'page' : undefined}
+          >
             {t('About')}
           </Link>
-          <Link href="/journal" aria-current={current('/journal') ? 'page' : undefined}>
+          <Link
+            prefetch={lean ? false : undefined}
+            href="/journal"
+            aria-current={current('/journal') ? 'page' : undefined}
+          >
             {words('Journal')}
           </Link>
           <a href={section('visit')}>{t('Visit')}</a>
           <Link
+            prefetch={lean ? false : undefined}
             href="/account"
             className="phone-account"
             aria-current={current('/account') ? 'page' : undefined}
@@ -296,10 +307,19 @@ export function Header({ home = false }: { home?: boolean }) {
             Account
           </Link>
           <InstallButton />
-          <Link href="/bookings" aria-current={current('/bookings') ? 'page' : undefined}>
+          <Link
+            prefetch={lean ? false : undefined}
+            href="/bookings"
+            aria-current={current('/bookings') ? 'page' : undefined}
+          >
             {t('My bookings')}
           </Link>
-          <Link href="/book" className="nav-book" aria-current={current('/book') ? 'page' : undefined}>
+          <Link
+            prefetch={lean ? false : undefined}
+            href="/book"
+            className="nav-book"
+            aria-current={current('/book') ? 'page' : undefined}
+          >
             {t('Book a cut')} <Arrow />
           </Link>
         </nav>
@@ -326,6 +346,7 @@ export function SiteFooter({ demo = false }: { demo?: boolean }) {
       <div className="wrap">
         <Logo />
         <div className="footer-links">
+          <DataButton />
           <InstallButton />
           <a href="/about">{words('About')}</a>
           <a href="/journal">{words('Journal')}</a>
@@ -464,6 +485,7 @@ export function hoursText(c: Catalog) {
     : 'See opening hours'
 }
 export function Shell({ children, narrow = false }: { children: ReactNode; narrow?: boolean }) {
+  const lean = useDataSaver()
   const words = useWords()
 
   const path = usePathname()
@@ -475,19 +497,27 @@ export function Shell({ children, narrow = false }: { children: ReactNode; narro
       </main>
       {(path === '/bookings' || path === '/account') && (
         <nav className="guest-switch" aria-label="Customer shortcuts">
-          <Link href="/">
+          <Link prefetch={lean ? false : undefined} href="/">
             <House aria-hidden size={20} />
             Home
           </Link>
-          <Link href="/book">
+          <Link prefetch={lean ? false : undefined} href="/book">
             <Scissors aria-hidden size={20} />
             {words('Book')}
           </Link>
-          <Link href="/bookings" aria-current={path === '/bookings' ? 'page' : undefined}>
+          <Link
+            prefetch={lean ? false : undefined}
+            href="/bookings"
+            aria-current={path === '/bookings' ? 'page' : undefined}
+          >
             <CalendarCheck aria-hidden size={20} />
             {words('Visits')}
           </Link>
-          <Link href="/account" aria-current={path === '/account' ? 'page' : undefined}>
+          <Link
+            prefetch={lean ? false : undefined}
+            href="/account"
+            aria-current={path === '/account' ? 'page' : undefined}
+          >
             <UserCircle aria-hidden size={20} />
             Profile
           </Link>

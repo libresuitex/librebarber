@@ -1,4 +1,5 @@
 'use client'
+import { useDataSaver } from './data-saver'
 import { useWords } from '@/components/words'
 import { hasDirections } from '@/lib/model'
 import { labels } from '@/lib/language'
@@ -31,6 +32,7 @@ function CutLines() {
 }
 
 export function Home({ initial }: { initial?: Catalog }) {
+  const lean = useDataSaver()
   const words = useWords()
 
   const l = useLoad<Catalog>('catalog', {}, 0, !initial)
@@ -83,7 +85,7 @@ export function Home({ initial }: { initial?: Catalog }) {
     <>
       <Header home />
       <main id="main">
-        <section className="editorial-hero">
+        <section className="editorial-hero" data-lean={lean}>
           <div className="editorial-hero-copy">
             <CutLines />
             <div className="hero-location">
@@ -104,7 +106,7 @@ export function Home({ initial }: { initial?: Catalog }) {
               </details>
             )}
             <div className="hero-actions">
-              <Link className="hero-book" href="/book">
+              <Link prefetch={lean ? false : undefined} className="hero-book" href="/book">
                 {t('Book a haircut')} <Arrow />
               </Link>
               <a className="hero-explore" href="#styles">
@@ -112,22 +114,24 @@ export function Home({ initial }: { initial?: Catalog }) {
               </a>
             </div>
           </div>
-          <div className="editorial-hero-photo">
-            <Image
-              src={b.hero ? '/shop-image/' + b.hero : hero}
-              unoptimized={!!b.hero}
-              alt={b.hero ? b.name : 'Portrait of a sculpted, swept-back haircut'}
-              fill
-              priority
-              sizes="(max-width: 760px) 100vw, 48vw"
-            />
-            {!b.hero && (
-              <div className="photo-caption">
-                <span>{words('Style reference')}</span>
-                <strong>Sculpted quiff</strong>
-              </div>
-            )}
-          </div>
+          {!lean && (
+            <div className="editorial-hero-photo">
+              <Image
+                src={b.hero ? '/shop-image/' + b.hero : hero}
+                unoptimized={!!b.hero}
+                alt={b.hero ? b.name : 'Portrait of a sculpted, swept-back haircut'}
+                fill
+                priority
+                sizes="(max-width: 760px) 100vw, 48vw"
+              />
+              {!b.hero && (
+                <div className="photo-caption">
+                  <span>{words('Style reference')}</span>
+                  <strong>Sculpted quiff</strong>
+                </div>
+              )}
+            </div>
+          )}
         </section>
         <div className="shop-strip">
           <div>
@@ -160,12 +164,19 @@ export function Home({ initial }: { initial?: Catalog }) {
           <div className="style-gallery">
             {haircutStyles.map((style) => (
               <figure key={style.name}>
-                <div className="style-image">
-                  <Image src={style.image} alt={style.alt} fill sizes="(max-width: 760px) 85vw, 32vw" />
-                </div>
+                {!lean && (
+                  <div className="style-image">
+                    <Image
+                      src={style.image}
+                      alt={style.alt}
+                      fill
+                      sizes="(max-width: 760px) 85vw, 32vw"
+                    />
+                  </div>
+                )}
                 <figcaption>
                   <h3>
-                    <Link href={`/styles/${style.slug}`}>
+                    <Link prefetch={lean ? false : undefined} href={`/styles/${style.slug}`}>
                       {style.name} <ArrowUpRight size={20} />
                     </Link>
                   </h3>
@@ -174,7 +185,7 @@ export function Home({ initial }: { initial?: Catalog }) {
               </figure>
             ))}
           </div>
-          <p className="image-note">{words('Style inspiration · Stock photography')}</p>
+          {!lean && <p className="image-note">{words('Style inspiration · Stock photography')}</p>}
         </section>
         <section id="prices" className="service-section">
           <div className="wrap service-layout">
@@ -212,19 +223,21 @@ export function Home({ initial }: { initial?: Catalog }) {
             ))}
             {!team.length && <p>{words('Contact the shop for the current roster.')}</p>}
           </div>
-          <Link className="text-action" href="/book">
+          <Link prefetch={lean ? false : undefined} className="text-action" href="/book">
             {words('See all available times')} <Arrow />
           </Link>
         </section>
-        <section className="story-band">
-          <div className="story-image">
-            <Image
-              src={studio}
-              fill
-              alt="A barber working with a client"
-              sizes="(max-width: 760px) 100vw, 48vw"
-            />
-          </div>
+        <section className="story-band" data-lean={lean}>
+          {!lean && (
+            <div className="story-image">
+              <Image
+                src={studio}
+                fill
+                alt="A barber working with a client"
+                sizes="(max-width: 760px) 100vw, 48vw"
+              />
+            </div>
+          )}
           <div className="story-copy">
             <h2>{t('Who we are')}</h2>
             <p>
@@ -234,7 +247,7 @@ export function Home({ initial }: { initial?: Catalog }) {
             <a className="text-action" href="/about">
               {words('Meet the studio')} <Arrow />
             </a>
-            <small>{words('Illustrative photography')}</small>
+            {!lean && <small>{words('Illustrative photography')}</small>}
           </div>
         </section>
         <section className="wrap feature-section journal-preview">
@@ -247,9 +260,11 @@ export function Home({ initial }: { initial?: Catalog }) {
           <div className="journal-grid">
             {articles.slice(0, 2).map((article) => (
               <a className="journal-card" key={article.slug} href={'/journal/' + article.slug}>
-                <div className="journal-image">
-                  <Image src={article.image} alt="" fill sizes="(max-width: 760px) 100vw, 45vw" />
-                </div>
+                {!lean && (
+                  <div className="journal-image">
+                    <Image src={article.image} alt="" fill sizes="(max-width: 760px) 100vw, 45vw" />
+                  </div>
+                )}
                 <div className="journal-card-copy">
                   <small>{article.category}</small>
                   <h3>{article.title}</h3>

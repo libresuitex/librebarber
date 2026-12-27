@@ -11,6 +11,8 @@ import './editorial.css'
 import './workspace.css'
 import './mobile.css'
 import './refinement.css'
+import { cookies, headers } from 'next/headers'
+import { DataProvider } from '@/components/data-saver'
 import { readBusiness } from '@/lib/read-business'
 import { BusinessProvider } from '@/components/business-context'
 
@@ -29,6 +31,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const b = await readBusiness()
+  const pref = (await cookies()).get('lb-light')?.value
+  const lean = pref === undefined ? (await headers()).get('save-data') === 'on' : pref === '1'
   const theme = {
     '--uc-blue': b.primary,
     '--uc-lime': b.accent,
@@ -52,13 +56,15 @@ export default async function Layout({ children }: { children: React.ReactNode }
       </head>
       <body>
         <BusinessProvider value={b}>
-          <InstallProvider>
-            <AppRuntime />
-            <a className="skip" href="#main">
-              {b.language === 'fil' ? 'Lumaktaw sa nilalaman' : 'Skip to content'}
-            </a>
-            {children}
-          </InstallProvider>
+          <DataProvider initial={lean}>
+            <InstallProvider>
+              <AppRuntime />
+              <a className="skip" href="#main">
+                {b.language === 'fil' ? 'Lumaktaw sa nilalaman' : 'Skip to content'}
+              </a>
+              {children}
+            </InstallProvider>
+          </DataProvider>
         </BusinessProvider>
       </body>
     </html>

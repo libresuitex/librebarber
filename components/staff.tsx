@@ -1,4 +1,5 @@
 'use client'
+import { useDataSaver } from './data-saver'
 import { useWords } from '@/components/words'
 
 import { CalendarBlank } from '@phosphor-icons/react/dist/ssr/CalendarBlank'
@@ -123,6 +124,7 @@ function selectedVisit() {
   return typeof window === 'undefined' ? '' : new URLSearchParams(location.search).get('visit') || ''
 }
 export function Staff({ section }: { section: Section }) {
+  const lean = useDataSaver()
   const words = useWords()
 
   const [date, setDate] = useState(() => {
@@ -210,6 +212,7 @@ export function Staff({ section }: { section: Section }) {
                         const Icon = navIcons[k]
                         return (
                           <Link
+                            prefetch={lean ? false : undefined}
                             key={k}
                             aria-current={k === section ? 'page' : undefined}
                             href={'/staff/' + k}
@@ -257,6 +260,7 @@ export function Staff({ section }: { section: Section }) {
               const Icon = navIcons[key]
               return (
                 <Link
+                  prefetch={lean ? false : undefined}
                   key={key}
                   href={'/staff/' + key}
                   aria-current={section === key ? 'page' : undefined}

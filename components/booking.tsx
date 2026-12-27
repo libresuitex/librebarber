@@ -1,4 +1,5 @@
 'use client'
+import { useDataSaver } from './data-saver'
 import { useWords } from '@/components/words'
 import { haircutStyles } from '@/content/styles'
 import { bookingProof } from '@/lib/booking-proof'
@@ -417,6 +418,7 @@ export function Barber({
   all?: boolean
   review?: (id: string, next: string) => void
 }) {
+  const lean = useDataSaver()
   const words = useWords()
 
   const team = c.team.filter(
@@ -461,7 +463,7 @@ export function Barber({
                   return (
                     <div className="barber-card stack smallgap" key={m.id}>
                       <div className="barber-identity">
-                        {m.photo ? (
+                        {!lean && m.photo ? (
                           <img alt="" width={56} height={56} src={'/shop-image/' + m.photo} />
                         ) : (
                           <span aria-hidden>
@@ -641,6 +643,7 @@ export function Book() {
   )
 }
 function Wizard({ c }: { c: Catalog }) {
+  const lean = useDataSaver()
   const words = useWords()
 
   const t = labels(c.shop.profile.language)
@@ -893,7 +896,7 @@ function Wizard({ c }: { c: Catalog }) {
                       pick('')
                     }}
                   />
-                  {item.photo && (
+                  {!lean && item.photo && (
                     <img
                       width={60}
                       height={60}
@@ -923,7 +926,15 @@ function Wizard({ c }: { c: Catalog }) {
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    <img loading="lazy" src={style.image.src} width={180} height={132} alt={style.alt} />
+                    {!lean && (
+                      <img
+                        loading="lazy"
+                        src={style.image.src}
+                        width={180}
+                        height={132}
+                        alt={style.alt}
+                      />
+                    )}
                     <b className="link">{style.name}</b>
                     <p className="caption">{style.detail}</p>
                   </a>
