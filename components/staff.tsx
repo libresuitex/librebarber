@@ -1,5 +1,14 @@
 'use client'
 
+import { CalendarBlank } from '@phosphor-icons/react/dist/ssr/CalendarBlank'
+import { Tray } from '@phosphor-icons/react/dist/ssr/Tray'
+import { CashRegister } from '@phosphor-icons/react/dist/ssr/CashRegister'
+import { Users } from '@phosphor-icons/react/dist/ssr/Users'
+import { Package } from '@phosphor-icons/react/dist/ssr/Package'
+import { ChartBar } from '@phosphor-icons/react/dist/ssr/ChartBar'
+import { Scissors } from '@phosphor-icons/react/dist/ssr/Scissors'
+import { ListChecks } from '@phosphor-icons/react/dist/ssr/ListChecks'
+import { Gear } from '@phosphor-icons/react/dist/ssr/Gear'
 import { Empty } from './empty'
 import { Appearance } from './appearance'
 import { DayOverview } from './day-overview'
@@ -63,6 +72,22 @@ type Section =
   | 'services'
 type Refresh = () => Promise<void>
 type Props = { d: Dashboard; refresh: Refresh }
+const navGroups: { name: string; items: Section[] }[] = [
+  { name: 'Front desk', items: ['calendar', 'requests', 'pos'] },
+  { name: 'Business', items: ['customers', 'inventory', 'reports'] },
+  { name: 'Manage shop', items: ['team', 'services', 'settings'] },
+]
+const navIcons = {
+  calendar: CalendarBlank,
+  requests: Tray,
+  pos: CashRegister,
+  customers: Users,
+  inventory: Package,
+  reports: ChartBar,
+  team: Scissors,
+  services: ListChecks,
+  settings: Gear,
+}
 const navigation = {
   calendar: 'Calendar',
   pos: 'Checkout',
@@ -149,11 +174,29 @@ export function Staff({ section }: { section: Section }) {
           )}
           {d && (
             <nav id="staff-navigation" aria-label="Staff navigation">
-              {nav.map((k) => (
-                <Link key={k} aria-current={k === section ? 'page' : undefined} href={'/staff/' + k}>
-                  <StaffLinkLabel label={navigation[k]} />
-                </Link>
-              ))}
+              {navGroups.map((group) => {
+                const items = group.items.filter((k) => nav.includes(k))
+                return (
+                  items.length > 0 && (
+                    <div key={group.name} className="nav-group">
+                      <span className="caption-3">{group.name}</span>
+                      {items.map((k) => {
+                        const Icon = navIcons[k]
+                        return (
+                          <Link
+                            key={k}
+                            aria-current={k === section ? 'page' : undefined}
+                            href={'/staff/' + k}
+                          >
+                            <Icon aria-hidden size={19} />
+                            <StaffLinkLabel label={navigation[k]} />
+                          </Link>
+                        )
+                      })}
+                    </div>
+                  )
+                )
+              })}
             </nav>
           )}
           <div className="staff-account flex gap-4 items-center">

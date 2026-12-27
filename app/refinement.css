@@ -570,3 +570,30 @@ body dialog {
   border-radius: var(--control);
   background: var(--tint);
 }
+.nav-group {
+  display: contents;
+}
+.nav-group > .caption-3 {
+  grid-column: 1/-1;
+  color: #bac4e2;
+  padding: 12px 10px 4px;
+}
+.staff-shell .staffhead nav .nav-group a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 10px;
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+.nav-group svg {
+  flex: none;
+}
+@media (min-width: 950px) and (max-width: 1200px) {
+  .nav-group > .caption-3,
+  .nav-group svg {
+    display: none;
+  }
+}
