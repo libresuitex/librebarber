@@ -1,4 +1,5 @@
 'use client'
+import { Privacy } from './privacy'
 import { Access } from './access'
 import { startDesk } from './desk-lock'
 import dynamic from 'next/dynamic'
@@ -741,6 +742,7 @@ export function Account({
             </button>
           </div>
           <Access />
+          {!staff && <Privacy />}
           {!staff && <PassportPanel />}
           {!staff && <PushSettings />}
           {!staff && <WaitlistEntries />}
