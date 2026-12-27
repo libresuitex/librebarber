@@ -382,7 +382,12 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
     <div className={'workspace ' + (focus ? '' : 'wide')}>
       <section className="stack">
         {heading}
-        <DayOverview visits={scoped} now={d.now} />
+        <DayOverview
+          key={d.uid + d.role}
+          visits={scoped}
+          now={d.now}
+          owner={d.role === 'owner' ? d.uid : undefined}
+        />
         <div className="calendar-tools">
           {d.role === 'owner' ? (
             <OnlinePause
