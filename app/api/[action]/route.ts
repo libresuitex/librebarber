@@ -1,3 +1,4 @@
+import { staffSearch } from '@/lib/staff-search'
 import { incident } from '@/lib/incidents'
 import { sessions } from '@/lib/sessions'
 import { reauthenticate } from '@/lib/auth'
@@ -66,6 +67,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
     await throttle(ip && isIP(ip) ? ip : 'local', action)
     if (action === 'screen') return json(await screen(b))
     const who = await identity()
+    if (action === 'staff-search') return json(await staffSearch(b, who.uid))
     if (action === 'sessions') return json(await sessions(who.uid, b))
     if (action === 'factor' && b.mode === 'start') await reauthenticate(who.uid, b.password)
     if (action === 'factor') return json(await factor(who.uid, b))

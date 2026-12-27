@@ -597,3 +597,28 @@ body dialog {
     display: none;
   }
 }
+.staff-shell .quick-find {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 10px;
+  border: 1px solid #8590ae;
+  font-weight: 600;
+  min-height: 44px;
+  padding-inline: 10px;
+}
+.quick-find kbd {
+  font: 500 0.75rem var(--font-sans);
+  color: #cbd6ed;
+}
+@media (max-width: 949px) {
+  .staff-shell .quick-find {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .staff-shell .staff-menu-toggle {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}

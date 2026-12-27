@@ -9,6 +9,7 @@ import { ChartBar } from '@phosphor-icons/react/dist/ssr/ChartBar'
 import { Scissors } from '@phosphor-icons/react/dist/ssr/Scissors'
 import { ListChecks } from '@phosphor-icons/react/dist/ssr/ListChecks'
 import { Gear } from '@phosphor-icons/react/dist/ssr/Gear'
+import { StaffSearch } from './staff-search'
 import { Empty } from './empty'
 import { Appearance } from './appearance'
 import { DayOverview } from './day-overview'
@@ -114,8 +115,15 @@ function useCompactStaff() {
   }, [])
   return compact
 }
+function selectedVisit() {
+  return typeof window === 'undefined' ? '' : new URLSearchParams(location.search).get('visit') || ''
+}
 export function Staff({ section }: { section: Section }) {
-  const [date, setDate] = useState(''),
+  const [date, setDate] = useState(() => {
+      if (section !== 'calendar' || typeof window === 'undefined') return ''
+      const day = new URLSearchParams(location.search).get('day') || ''
+      return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : ''
+    }),
     [menuOpen, setMenuOpen] = useState(false),
     l = useLoad<Dashboard>(
       ['calendar', 'requests'].includes(section) ? section : 'admin',
@@ -162,6 +170,18 @@ export function Staff({ section }: { section: Section }) {
       <header className={'staffhead ' + (menuOpen ? 'menu-open' : '')}>
         <div className="wrap">
           <Logo />
+          {d && (
+            <StaffSearch
+              key={d.uid + d.role}
+              owner={d.role === 'owner'}
+              actions={[
+                ...(d.role !== 'barber'
+                  ? [{ label: 'Add a walk-in', href: '/staff/calendar?visit=walk' }]
+                  : []),
+                ...nav.map((key) => ({ label: navigation[key], href: '/staff/' + key })),
+              ]}
+            />
+          )}
           {d && (
             <button
               className="staff-menu-toggle"
@@ -279,7 +299,7 @@ export function Staff({ section }: { section: Section }) {
 }
 function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s: string) => void }) {
   const [filter, setFilter] = useState(''),
-    [focus, select] = useState(''),
+    [focus, select] = useState(selectedVisit),
     [noShowsOnly, showNoShows] = useState(false),
     [columns, toggle] = useState(false)
   const mobile = useCompactStaff()
@@ -1003,7 +1023,7 @@ function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
 }
 function Queue({ d, refresh }: Props) {
   const mobile = useCompactStaff()
-  const [id, select] = useState(''),
+  const [id, select] = useState(selectedVisit),
     [filter, setFilter] = useState('all'),
     visible = d.visits.filter((v) =>
       filter === 'all' ? true : filter === 'payment' ? v.state !== 'request' : v.state === 'request',
