@@ -1,4 +1,5 @@
 'use client'
+import { haircutStyles } from '@/content/styles'
 import { bookingProof } from '@/lib/booking-proof'
 import { pendingBooking, trackBooking, loadChoices, saveChoices } from './booking-draft'
 import { useRouter } from 'next/navigation'
@@ -820,6 +821,15 @@ function Wizard({ c }: { c: Catalog }) {
                       pick('')
                     }}
                   />
+                  {item.photo && (
+                    <img
+                      width={60}
+                      height={60}
+                      src={'/shop-image/' + item.photo}
+                      alt=""
+                      className="cut-example"
+                    />
+                  )}
                   <span className="grow">
                     <b>{item.name}</b>
                     <span className="caption block">
@@ -830,6 +840,23 @@ function Wizard({ c }: { c: Catalog }) {
                 </label>
               ))}
             </div>
+            <details className="style-examples">
+              <summary>Browse haircut ideas</summary>
+              <div>
+                {haircutStyles.map((style) => (
+                  <a
+                    key={style.slug}
+                    href={'/styles/' + style.slug}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <img loading="lazy" src={style.image.src} width={180} height={132} alt={style.alt} />
+                    <b className="link">{style.name}</b>
+                    <p className="caption">{style.detail}</p>
+                  </a>
+                ))}
+              </div>
+            </details>
             <Barber
               c={c}
               service={service}

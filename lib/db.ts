@@ -114,7 +114,7 @@ async function loadPlan(t: Tx, catalogOnly: boolean): Promise<Plan> {
       : t`select * from periods where ends_at>now()-interval '1 day' order by starts_at`,
     catalogOnly ? [] : t`select * from shifts order by dow`,
     catalogOnly ? [] : t`select * from chairs order by id`,
-    t`select * from services order by case id when 'regular' then 1 when 'student' then 2 else 3 end`,
+    t`select s.*,(select id from shop_images where kind='service:'||s.id) photo from services s order by case id when 'regular' then 1 when 'student' then 2 else 3 end`,
     catalogOnly
       ? []
       : t`select id,starts_at,ends_at,blocked_until,barber,chair,kind,service,state,preferred,duration,cleanup,hold_until from bookings where state in ('hold','review','confirmed') and blocked_until>=date_trunc('day',now())-interval '1 day'`,
@@ -129,6 +129,7 @@ async function loadPlan(t: Tx, catalogOnly: boolean): Promise<Plan> {
     ) latest where detail='Paused'`,
   ])
   const now = Date.parse(shop.plan_time)
+  for (const row of [...team, ...services]) if (!row.photo) delete row.photo
   delete shop.plan_time
   shop.profile = profile(shop.profile)
   const testing = local() && ['demo', 'development'].includes(process.env.APP_MODE || '') && shop.demo

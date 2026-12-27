@@ -424,6 +424,9 @@ export function Services({ d, refresh, guided = false }: Props & { guided?: bool
           ) : (
             <h2>{s.name}</h2>
           )}
+          {!guided && (
+            <CatalogPhoto item={s} kind="service" revision={d.shop.revision} refresh={refresh} />
+          )}
           <Editor action="service" extra={{ id: s.id }} refresh={refresh} button="Save service">
             <Field label="Service name" name="name" value={s.name} />
             <div className="fields">

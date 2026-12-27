@@ -40,7 +40,11 @@ export async function portability(b: Input, uid: string | null) {
         version: 1,
         shop: { profile, address, directions, facebook, policy, grid, lead, days, cutoff, hold, review },
         hours: p.hours,
-        services: p.services,
+        services: p.services.map((row) => {
+          const service = { ...row }
+          delete service.photo
+          return service
+        }),
         customers,
       }
     }

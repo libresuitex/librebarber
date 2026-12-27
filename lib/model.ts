@@ -25,6 +25,7 @@ export type Shop = {
 }
 export type Hours = { dow: number; day?: string; opens: number; closes: number; closed: boolean }
 export type Service = {
+  photo?: string
   id: string
   name: string
   chair: string
