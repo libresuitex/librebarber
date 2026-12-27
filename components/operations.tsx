@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Privacy } from './privacy'
-import { useLoad, LoadState } from './ui'
+import { api, useAction, useLoad, LoadState } from './ui'
 import type { operations } from '@/lib/operations'
 import { clock, dateLabel } from '@/lib/model'
 
@@ -26,6 +26,7 @@ export function Operations() {
         ) : (
           <div className="stack smallgap">
             <p>Database connected · Checked at {clock(d.checked)}</p>
+            <Cleanup />
             <h3>Server errors · Last 7 days</h3>
             {!d.incidents.length ? (
               <p>No errors recorded.</p>
@@ -60,5 +61,52 @@ export function Operations() {
         )}
       </details>
     </>
+  )
+}
+function Cleanup() {
+  const a = useAction()
+  const [preview, set] = useState<{
+    holds: number
+    sessions: number
+    notifications: number
+    errors: number
+  }>()
+  return (
+    <details>
+      <summary>Clean up temporary records</summary>
+      <p>
+        Expire overdue holds and sessions. Clear expired rate limits and old error and device delivery
+        logs after 30 days. All visits, payments and receipts stay on file.
+      </p>
+      {preview && (
+        <p>
+          {preview.holds} holds · {preview.sessions} sessions · {preview.notifications} device logs ·{' '}
+          {preview.errors} error totals
+        </p>
+      )}
+      {a.feedback}
+      <button
+        className="btn secondary small"
+        disabled={a.busy}
+        onClick={() =>
+          a.run(async () => {
+            if (!preview) {
+              set(await api('cleanup'))
+              return
+            }
+            await api('cleanup', { confirm: true })
+            set(undefined)
+            a.say('Cleanup finished.')
+          })
+        }
+      >
+        {preview ? 'Confirm cleanup' : 'Preview cleanup'}
+      </button>
+      {preview && (
+        <button className="link" onClick={() => set(undefined)}>
+          Cancel
+        </button>
+      )}
+    </details>
   )
 }
