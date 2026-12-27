@@ -59,6 +59,7 @@ Staff [verify the deposit](docs/media/review.webp) before Alex gets a receipt. A
 
 ### What’s new
 
+- **[Protect your shop](docs/reliability.md)** · Set up two-step sign-in, recover interrupted bookings, pause online requests and schedule backups.
 - **[Try a shift with a shop owner](docs/shop-pilot.md)** · Set up an anonymous queue screen, tablet kiosk and QR check in. Practice a shift and record device test results.
 - **[Your first working day](docs/working-day.md)** · Rehearse a shift without changing live records. Check the morning schedule, follow up on payments and leave tasks for the next shift.
 - **[Customers and rewards](docs/customers.md)** · Save a favorite cut, share a photo with your barber and rebook. Owners can enable points, stamp cards, tiers, birthday discounts and referrals.

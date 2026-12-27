@@ -73,6 +73,11 @@ export function Worksheet({
         </>
       ) : (
         <>
+          <p>
+            {answers.filter((a) => a.result === 'Needed help').length} needed help ·{' '}
+            {answers.filter((a) => a.result === 'Blocked').length} blocked ·{' '}
+            {answers.filter((a) => a.result === 'Skipped').length} skipped
+          </p>
           <h2 role="status">
             {answers.filter((a) => a.result === 'Passed').length} of {index} passed
           </h2>
@@ -83,7 +88,13 @@ export function Worksheet({
           ))}
           <a
             className="btn"
-            download={device ? 'device-check.json' : 'shop-pilot.json'}
+            download={
+              device
+                ? 'device-check.json'
+                : title === 'First day setup'
+                  ? 'first-day-setup.json'
+                  : 'shop-pilot.json'
+            }
             href={
               'data:application/json;charset=utf-8,' +
               encodeURIComponent(JSON.stringify({ title, device: kind || undefined, answers }, null, 2))

@@ -6,6 +6,12 @@
 
 These changes are on `main`. The project has no published release yet. Use a commit SHA to identify the code you tested.
 
+### Reliability · Phase 12
+
+- [Protect your shop](docs/reliability.md) with optional two-step sign-in, device sign-out, privacy requests, scheduled snapshots and guided recovery. Hosted upgrades require six migrations and a fresh sign-in.
+- Recover a lost booking reply, pause online intake, review server errors and failed reminders, clean up old records and troubleshoot common problems.
+- Added on-demand loading, scheduling indexes, a 100,000-visit concurrency check, browser emulation and first-day owner worksheets. Physical and observed owner tests remain separate.
+
 ### Shop pilot · Phase 11
 
 - Pair a lobby display and tablet kiosk. Guests can scan a rotating code to check in for a confirmed appointment.

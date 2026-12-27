@@ -1,3 +1,4 @@
+import { FirstRun } from './first-run'
 import { Worksheet } from '@/components/trial'
 import { Practice } from './practice'
 export const metadata = { title: 'Shop owner pilot', robots: { index: false } }
@@ -9,6 +10,7 @@ export default function Page() {
         Ask a shop owner to try each task without instructions. The observer records what happened.
         Nothing here changes bookings, stock or payments.
       </p>
+      <FirstRun />
       <div className="grid gap-6 items-start md:grid-cols-2">
         <Practice />
         <Worksheet

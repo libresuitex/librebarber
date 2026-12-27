@@ -29,3 +29,9 @@ Visible calendars and request lists check for changes every five seconds. If upd
 ## Check backups
 
 **Settings → System health** warns when a LibreBarber snapshot failed, has never been recorded or is older than 24 hours. Schedule the [backup command](self-hosting.md#backup-and-recovery) separately. An unreachable database may prevent failure reporting. Verify the backup files, provider backups and identity recovery independently.
+
+## First installation and automated checks
+
+Open **Optional installation and setup check** on the pilot page to record a first-time setup separately. Use a test installation and fictional data. Download the setup and shift results before leaving the page.
+
+For automated device checks, build the app, start the local test database, install the Playwright browsers and run `npm run test:devices`. The suite exercises the worksheet and booking reconnection with Android, iPhone and tablet emulation plus desktop Firefox. It does not measure physical camera behavior, actual push delivery or independent owner usability.
