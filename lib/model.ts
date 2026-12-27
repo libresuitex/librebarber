@@ -148,6 +148,7 @@ export type Dashboard = Catalog & { regionLocked?: boolean } & Pick<
     events: { at: string; actor: string; action: string; detail: string; code: string }[]
     reportDay?: string
     unresolvedPayments?: number
+    briefing?: Awaited<ReturnType<typeof import('./day').morning>>
     floor?: FloorVisit[]
     workload?: { id: string; name: string; capacity: number; reserved: number }[]
     weeklyWorkload?: {

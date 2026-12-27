@@ -19,6 +19,7 @@ import {
 } from '@/lib/model'
 import { Loading, api, Arrow, Copy, Dialog, Feedback, Logo, LoadState, useAction, useLoad } from './ui'
 import { Move } from './booking'
+import { Briefing } from './briefing'
 import { FirstDay } from './first-day'
 import dynamic from 'next/dynamic'
 import { ShopFloor } from './shop-floor'
@@ -296,6 +297,7 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
       <section className="stack">
         {heading}
         {d.role === 'owner' && <FirstDay key={d.uid} uid={d.uid} />}
+        {day === d.today && <Briefing d={d} />}
         <hr />
         <ShopFloor
           d={d}
