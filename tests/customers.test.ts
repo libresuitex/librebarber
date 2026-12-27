@@ -161,3 +161,18 @@ test('birthday is private and only redeemable once per shop year', async () => {
   await assert.rejects(pay(await cut(client, 8), offer))
   await details(client, { command: 'birthday', date: '' })
 })
+
+test('referral awards once and reverses with the source sale', async () => {
+  await rules({ referral: 30 })
+  const w = await details(client, {})
+  const b = { command: 'refer', code: w.invite!.code }
+  await assert.rejects(details(client, b))
+  await details(other, { command: 'join', joined: true })
+  await details(other, b)
+  await assert.rejects(details(other, b))
+  const sale = await pay(await cut(other, 10))
+  await pay(await cut(other, 11))
+  assert.equal((await details(client, {})).wallet!.points, w.wallet!.points + 30)
+  await correct(sale.sale!.id)
+  assert.equal((await details(client, {})).wallet!.points, w.wallet!.points)
+})

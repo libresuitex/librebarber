@@ -485,6 +485,7 @@ function Settings({ d, refresh }: { d: Directory; refresh: Refresh }) {
           const f = new FormData(e.currentTarget)
           const rules = {
             enabled: f.has('enabled'),
+            referral: Number(f.get('referral')),
             birthdayValue: Number(f.get('birthdayValue')),
             tiersEnabled: f.has('tiersEnabled'),
             tiers: r.tiers.map((_, i) => ({ name: f.get('name' + i), min: Number(f.get('min' + i)) })),
@@ -547,6 +548,10 @@ function Settings({ d, refresh }: { d: Directory; refresh: Refresh }) {
         <label>
           Birthday month discount in whole units (0 off)
           <input name="birthdayValue" type="number" min="0" required defaultValue={r.birthdayValue} />
+        </label>
+        <label>
+          Referral points for a friend’s first paid visit (0 off)
+          <input name="referral" type="number" min="0" required defaultValue={r.referral} />
         </label>
         {a.feedback}
         <button className="btn small" disabled={a.busy}>
@@ -612,6 +617,33 @@ function Wallet({ d, refresh }: { d: Details; refresh: Refresh }) {
           </p>
           <button disabled={a.busy} className="btn small">
             Save birthday
+          </button>
+        </form>
+      )}
+      {d.invite?.code && (
+        <p style={{ overflowWrap: 'anywhere' }}>
+          Share your code before a friend’s first checkout. Earn {r.referral} points if they pay without
+          rewards. <code>{d.invite.code}</code>
+        </p>
+      )}
+      {d.invite?.canrefer && (
+        <form
+          className="stack"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const code = new FormData(e.currentTarget).get('code')
+            void a.run(async () => {
+              await api('client-details', { command: 'refer', code })
+              await refresh()
+            })
+          }}
+        >
+          <label>
+            Friend’s code (one time)
+            <input name="code" required />
+          </label>
+          <button className="btn small" disabled={a.busy}>
+            Apply referral
           </button>
         </form>
       )}

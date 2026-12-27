@@ -3,6 +3,7 @@ import { check, type Tx } from './db'
 const count = z.number().int().min(0).max(100000)
 export const program = z.object({
   enabled: z.boolean().default(false),
+  referral: count.default(0),
   birthdayValue: count.default(0),
   tiersEnabled: z.boolean().default(false),
   tiers: z
@@ -93,4 +94,8 @@ export async function award(
   const stamps = earned && rules.stampsNeeded ? 1 : perk === 'stamp' ? -rules.stampsNeeded : 0
   check(Number.isSafeInteger(points))
   await t`insert into reward_events(sale,customer,points,stamps,perk,birthday_year) values(${sale},${customer},${points},${stamps},${perk},${perk === 'birthday' ? member.year : null})`
+  if (earned && rules.referral)
+    await t`insert into reward_events(sale,customer,points,stamps,perk)
+select ${sale},s.customer,${rules.referral},0,'referral' from members m join members s on s.customer=m.referred_by
+where m.customer=${customer} and s.joined and not exists(select from bookings b join settlements l on l.booking=b.id where b.customer=m.customer)`
 }

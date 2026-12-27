@@ -156,6 +156,14 @@ export async function details(uid: string | null, b: Input) {
       const [saved] =
         await t`update members set birthday=${date || null} where customer=${id} and (joined or ${!date}) returning customer`
       check(saved)
+    } else if (b.command === 'refer') {
+      check(viewer === 'self' && (await settings(t)).rules.referral)
+      const [matched] =
+        await t`update members m set referred_by=s.customer from members s where m.customer=${id} and m.joined and m.referred_by is null and s.customer<>m.customer and s.code=${z.uuid().parse(b.code)} and s.joined
+and exists(select from bookings b join settlements l on l.booking=b.id where b.customer=s.customer)
+and not exists(select from bookings b join settlements l on l.booking=b.id where b.customer=m.customer)
+returning m.customer`
+      check(matched, 'Use a different member’s active code before your first checkout.', 409)
     } else check(!b.command)
     const visits =
       viewer === 'barber'
@@ -196,8 +204,16 @@ where b.customer=${id} order by b.starts_at desc`
           >`select booking,stars,body from visit_feedback where customer=${id}`
     const { rules } = await settings(t)
     const [wallet] = viewer === 'barber' ? [] : await wallets(t, [id])
+    const [invite] =
+      viewer === 'self' && wallet && rules.referral
+        ? await t<
+            { code: string; canrefer: boolean }[]
+          >`select case when paid then code::text else '' end code,not paid and referred_by is null canrefer from members cross join lateral(select exists(select from bookings b join settlements l on l.booking=b.id where b.customer=${id}) paid) x where customer=${id}`
+        : []
+
     return {
       viewer,
+      invite,
       tier:
         wallet && rules.tiersEnabled
           ? rules.tiers.filter((x) => x.min <= wallet.visits).at(-1)?.name
