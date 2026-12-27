@@ -1,0 +1,60 @@
+.register {
+  max-width: 1080px;
+  margin: auto;
+  display: grid;
+  gap: 24px;
+  overflow-wrap: anywhere;
+}
+.register .pos-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+.register .pos-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.register .panel {
+  padding: 24px;
+  min-width: 0;
+}
+.register .ticket-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
+  font-variant-numeric: tabular-nums;
+}
+.register .total {
+  padding: 20px;
+  background: #142349;
+  color: white;
+  border-radius: 12px;
+  font-size: 24px;
+  font-weight: 700;
+}
+.register :is(input, select, button) {
+  min-width: 0;
+  max-width: 100%;
+}
+.register label {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+@media (max-width: 760px) {
+  .register .pos-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .register .panel {
+    padding: 16px;
+  }
+  .register {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

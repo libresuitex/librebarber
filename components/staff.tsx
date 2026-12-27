@@ -29,12 +29,14 @@ const VisualCalendar = dynamic(
   () => import('./visual-calendar').then((module) => module.VisualCalendar),
   { loading: Loading },
 )
+const Pos = dynamic(() => import('./pos'), { loading: Loading })
 const Finance = dynamic(() => import('./finance'), { loading: Loading })
-type Section = 'reports' | 'calendar' | 'requests' | 'team' | 'settings' | 'services'
+type Section = 'pos' | 'reports' | 'calendar' | 'requests' | 'team' | 'settings' | 'services'
 type Refresh = () => Promise<void>
 type Props = { d: Dashboard; refresh: Refresh }
 const navigation = {
   calendar: 'Calendar',
+  pos: 'Checkout',
   requests: 'Requests & deposits',
   team: 'Team & chairs',
   services: 'Services',
@@ -61,7 +63,7 @@ export function Staff({ section }: { section: Section }) {
     [menuOpen, setMenuOpen] = useState(false),
     l = useLoad<Dashboard>(
       ['calendar', 'requests'].includes(section) ? section : 'admin',
-      section === 'reports' || section === 'team' || section === 'services'
+      section === 'pos' || section === 'reports' || section === 'team' || section === 'services'
         ? { section }
         : date
           ? { day: date }
@@ -73,7 +75,10 @@ export function Staff({ section }: { section: Section }) {
   const d = l.data,
     a = useAction()
   const nav = (Object.keys(navigation) as Section[]).filter(
-    (key) => key === 'calendar' || d?.role === 'owner' || (key === 'requests' && d?.role === 'lead'),
+    (key) =>
+      key === 'calendar' ||
+      d?.role === 'owner' ||
+      (['pos', 'requests'].includes(key) && d?.role === 'lead'),
   )
   useEffect(() => {
     if (!menuOpen) return
@@ -160,7 +165,9 @@ export function Staff({ section }: { section: Section }) {
         ) : (
           <>
             <Feedback error={l.error} retry={l.refresh} />
-            {section === 'reports' ? (
+            {section === 'pos' ? (
+              <Pos today={d.today} />
+            ) : section === 'reports' ? (
               <Finance today={d.today} />
             ) : section === 'calendar' ? (
               <Calendar d={d} day={date || d.today} setDay={setDate} refresh={l.refresh} />
