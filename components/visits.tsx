@@ -76,6 +76,71 @@ export function Bookings() {
     </Shell>
   )
 }
+function HistoryList({ compact, children }: { compact: boolean; children: React.ReactNode }) {
+  return compact ? (
+    <details className="stack" open>
+      {children}
+    </details>
+  ) : (
+    <>{children}</>
+  )
+}
+function AccountSummary({ c, visits, now }: { c: Catalog; visits: Visit[]; now: number }) {
+  const [favorite] = useState(() => {
+    try {
+      return localStorage.getItem('librebarber:favorite:' + (c.uid || 'guest'))
+    } catch {
+      return null
+    }
+  })
+  const barber = c.team.find((m) => m.id === favorite)
+  const next = visits
+    .filter(
+      (v) => v.state === 'confirmed' && v.attendance === 'scheduled' && Date.parse(v.starts_at) >= now,
+    )
+    .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0]
+  const cuts = visits.filter((v) => v.attendance === 'completed')
+  const usual = c.services
+    .map((service) => ({ service, count: cuts.filter((v) => v.service === service.id).length }))
+    .sort((a, b) => b.count - a.count)[0]
+  return (
+    <section className="panel stack smallgap" aria-label="Your appointments">
+      <h2>{c.profile?.name ? 'Welcome, ' + c.profile.name : 'Your appointments'}</h2>
+      {next ? (
+        <a className="info stack smallgap" href={'/bookings?visit=' + next.id}>
+          <b>
+            Next visit · {dateLabel(next.starts_at, true)} at {clock(next.starts_at)}
+          </b>
+          <span>
+            {next.title} · {next.assigned || 'Any available barber'}
+          </span>
+          <span className="link">View ticket</span>
+        </a>
+      ) : (
+        <p>No upcoming confirmed appointments.</p>
+      )}
+      {barber && <p>Favorite barber · {barber.name}</p>}
+      {c.shop.reservations && c.services.length > 0 && (
+        <div className="row flex-wrap">
+          {usual?.count > 0 && (
+            <a className="link" href={'/book?service=' + encodeURIComponent(usual.service.id)}>
+              Repeat your usual · {usual.service.name}
+            </a>
+          )}
+          <a
+            className="btn small"
+            href={barber ? '/book?barber=' + encodeURIComponent(barber.id) : '/book'}
+          >
+            {barber ? 'Book with ' + barber.name : 'Choose a haircut'}
+          </a>
+        </div>
+      )}
+      <a className="link" href="#rewards">
+        Haircut passport and rewards
+      </a>
+    </section>
+  )
+}
 export function History({ c, compact = false }: { c: Catalog; compact?: boolean }) {
   const { data, error, refresh } = useLoad<Mine>('mine', {}, compact ? 0 : 15000)
   const [focus, select] = useState(() =>
@@ -84,6 +149,7 @@ export function History({ c, compact = false }: { c: Catalog; compact?: boolean 
   if (!data) return <LoadState error={error} refresh={refresh} />
   const visits = data.visits.filter((v) => !compact || v.linked)
   const chosen = visits.find((v) => v.id === (focus || data.guestId)) || visits[0]
+  if (!chosen && compact) return <AccountSummary c={c} visits={visits} now={data.now} />
   if (!chosen)
     return (
       <>
@@ -117,9 +183,10 @@ export function History({ c, compact = false }: { c: Catalog; compact?: boolean 
   return (
     <>
       <Feedback error={error} retry={refresh} />
+      {compact && <AccountSummary c={c} visits={visits} now={data.now} />}
       {(compact || visits.length > 1) && (
-        <>
-          <h2>{compact ? 'Visit history' : 'My bookings'}</h2>
+        <HistoryList compact={compact}>
+          {compact ? <summary>Visit history · {visits.length}</summary> : <h2>My bookings</h2>}
           {visits.map((v) => (
             <div key={v.id} className="panel stack smallgap">
               <button
@@ -140,7 +207,7 @@ export function History({ c, compact = false }: { c: Catalog; compact?: boolean 
               <Rebook v={v} />
             </div>
           ))}
-        </>
+        </HistoryList>
       )}
       {!compact && (
         <Receipt
@@ -689,6 +756,14 @@ export function Account({
       {c.user && mode !== 'password' && !firstOwner ? (
         <>
           <h1>{staff ? 'Staff access' : 'Your account'}</h1>
+          {!staff && (
+            <>
+              <History compact c={c} />
+              <div id="rewards">
+                <PassportPanel />
+              </div>
+            </>
+          )}
           {staff ? (
             c.role === 'customer' ? (
               <p>An invitation or active shift is required. Contact the owner.</p>
@@ -745,10 +820,9 @@ export function Account({
           </div>
           <Access />
           {!staff && <Privacy />}
-          {!staff && <PassportPanel />}
+
           {!staff && <PushSettings />}
           {!staff && <WaitlistEntries />}
-          {!staff && <History compact c={c} />}
         </>
       ) : (
         <>
