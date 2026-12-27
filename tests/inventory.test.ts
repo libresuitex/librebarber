@@ -50,3 +50,29 @@ test('replenishment uses batch cost and rejects an old count', async () => {
   await receive(await stock(x.id), 2, 24000)
   assert.equal(+(await stock(x.id)).worth, 45000)
 })
+
+const drawer = (await pos(owner, { command: 'open', amount: 0 })).drawer
+const payment = (i: { id: string; price: number }, count = 1) => ({
+  command: 'pay',
+  drawer,
+  input: {
+    id: randomUUID(),
+    currency: 'PHP',
+    due: i.price * count,
+    extras: Array.from({ length: count }, () => ({ kind: 'product', id: i.id, price: i.price })),
+  },
+})
+const correct = (id: string, kind = 'void', restock = false) =>
+  pos(owner, { command: 'correct', id, drawer, kind, restock, reason: 'Fixture', confirm: true })
+test('deduct repeated lines atomically and restore once on void', async () => {
+  const item = await create('Wax')
+  await receive(item, 2, 18000)
+  const b = payment(item, 2)
+  await pos(owner, b)
+  await pos(owner, b)
+  assert.equal((await stock(item.id)).quantity, 0)
+  await assert.rejects(pos(owner, payment(item)))
+  await correct(b.input.id)
+  await assert.rejects(correct(b.input.id))
+  assert.equal(+(await stock(item.id)).worth, 18000)
+})

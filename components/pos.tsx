@@ -183,11 +183,18 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
               .map((item) => (
                 <button
                   key={item.kind + item.id}
-                  disabled={action.busy || extras.length >= 40}
+                  disabled={
+                    action.busy ||
+                    extras.length >= 40 ||
+                    (item.available != null &&
+                      extras.filter((x) => x.id === item.id && x.kind === item.kind).length >=
+                        item.available)
+                  }
                   className="btn secondary small"
                   onClick={() => setExtras([...extras, item])}
                 >
                   + {item.name} · {cash(item.price)}
+                  {item.available != null && ' · ' + item.available + ' in stock'}
                 </button>
               ))}
           </>
@@ -488,9 +495,18 @@ function Correction({
         className="stack"
         onSubmit={(e) => {
           e.preventDefault()
+          const restock = new FormData(e.currentTarget).has('restock')
           const reason = new FormData(e.currentTarget).get('reason')
           void a.run(async () => {
-            await api('pos', { command: 'correct', drawer, id: sale.id, kind, reason, confirm: true })
+            await api('pos', {
+              command: 'correct',
+              restock,
+              drawer,
+              id: sale.id,
+              kind,
+              reason,
+              confirm: true,
+            })
             await refresh()
           })
         }}
@@ -515,6 +531,14 @@ function Correction({
               Reason
               <input required name="reason" maxLength={200} />
             </label>
+            {kind === 'refund' && sale.receipt.items.some((x) => x.available != null) && (
+              <label>
+                <span>
+                  <input type="checkbox" name="restock" /> All tracked products returned in sellable
+                  condition
+                </span>
+              </label>
+            )}
             <label key={kind}>
               <span>
                 <input type="checkbox" required />{' '}

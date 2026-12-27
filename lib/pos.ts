@@ -1,4 +1,4 @@
-import { inventoryReady } from './stock'
+import { inventoryReady, sellStock, reverseStock } from './stock'
 import { records } from './finance'
 import { audit, digest } from './db'
 import { ticket, type Sale, type Line } from './ticket'
@@ -141,7 +141,7 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
   const products = hasStock
     ? await t<
         Line[]
-      >`select 'product' kind,id,name,price from products where active and not supply order by name`
+      >`select 'product' kind,id,name,price,case when tracked then quantity end available from products where active and not supply order by name`
     : await t<Line[]>`select 'product' kind,id,name,price from products where active order by name`
   catalog.push(...products)
   let sale: Sale | undefined
@@ -207,6 +207,7 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
       const [saved] = await t<
         Sale[]
       >`insert into sales(drawer,id,cashier,booking,receipt,fingerprint) values(${drawer},${input.id},${uid},${visit?.id ?? null},${t.json(receipt)},${fingerprint}) returning id,created,receipt`
+      if (hasStock) await sellStock(t, uid, input.id, bill)
       if (visit) await t`insert into settlements(booking,sale) values(${visit.id},${input.id})`
       await audit(t, uid, 'Checkout recorded', visit?.id ?? null, input.id)
       sale = saved
@@ -234,6 +235,7 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
     const [change] =
       await t`insert into sale_corrections(drawer,sale,actor,kind,reason) values(${kind === 'void' ? original.drawer : drawer},${id},${uid},${kind},${reason}) on conflict do nothing returning sale`
     check(change, 'This transaction was already corrected.', 409)
+    if (hasStock && (kind === 'void' || b.restock === true)) await reverseStock(t, uid, id, kind)
     if (kind === 'void') await t`delete from settlements where sale=${id}`
     await audit(t, uid, 'Counter ' + kind, original.booking, id + ' · ' + reason)
   }

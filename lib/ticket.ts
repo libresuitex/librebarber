@@ -1,4 +1,10 @@
-export type Line = { kind: 'service' | 'product'; id: string; name: string; price: number }
+export type Line = {
+  kind: 'service' | 'product'
+  id: string
+  name: string
+  price: number
+  available?: number | null
+}
 export type Options = {
   tip?: number
   discount?: number

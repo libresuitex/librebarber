@@ -1,3 +1,4 @@
+import type { ticket } from './ticket'
 import { check } from './db'
 import type { Tx } from './db'
 export async function inventoryReady(t: Tx) {
@@ -41,4 +42,38 @@ export async function move(t: Tx, actor: string, id: string, m: Movement) {
   await t`update products set quantity=${balance},worth=${worth},revision=revision+1 where id=${id}`
   await t`insert into stock_moves(product,actor,kind,delta,balance,cost,revenue,note,sale,booking,purchase)
 values(${id},${actor},${m.kind},${m.delta},${balance},${cost},${m.revenue ?? 0},${m.note ?? ''},${m.sale ?? null},${m.booking ?? null},${m.purchase ?? null})`
+}
+
+// Allocate ticket discounts cumulatively so rounding never loses a cent.
+export async function sellStock(t: Tx, actor: string, sale: string, bill: ReturnType<typeof ticket>) {
+  const products = new Map<string, { qty: number; revenue: number }>()
+  let gross = 0,
+    allocated = 0
+  for (const line of bill.items) {
+    gross += line.price
+    const share = Number(
+      (BigInt(gross) * BigInt(bill.discount) + BigInt(Math.floor(bill.subtotal / 2))) /
+        BigInt(bill.subtotal),
+    )
+    const net = line.price - (share - allocated)
+    allocated = share
+    if (line.kind !== 'product' || line.available == null) continue
+    const entry = products.get(line.id) ?? { qty: 0, revenue: 0 }
+    entry.qty++
+    entry.revenue += net
+    products.set(line.id, entry)
+  }
+  for (const [id, v] of products)
+    await move(t, actor, id, { kind: 'sold', sale, delta: -v.qty, revenue: v.revenue })
+}
+export async function reverseStock(t: Tx, actor: string, sale: string, kind: string) {
+  for (const row of await t`select product,delta,cost,revenue from stock_moves where sale=${sale} and kind='sold'`) {
+    await move(t, actor, row.product, {
+      kind,
+      sale,
+      delta: -row.delta,
+      cost: -Number(row.cost),
+      revenue: -Number(row.revenue),
+    })
+  }
 }
