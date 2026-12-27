@@ -1,3 +1,4 @@
+import { starters } from '@/lib/starters'
 import { useState } from 'react'
 import { api, useAction } from '../ui'
 import type { StageProps } from './stages'
@@ -9,8 +10,10 @@ const limits = [
   ['hold', 'Minutes to complete a deposit', 1, 30],
   ['review', 'Minutes to review a deposit', 1, 120],
 ] as const
-export function Policies({ d, next, refresh }: StageProps) {
+export function Policies({ starter, d, next, refresh }: StageProps) {
   const [shop] = useState(d.shop)
+  const [apply, setApply] = useState(false)
+  const preset = starter ? starters[starter] : undefined
   const a = useAction()
   return (
     <form
@@ -34,11 +37,29 @@ export function Policies({ d, next, refresh }: StageProps) {
       <p>
         These rules apply to new bookings. Existing appointments keep their original cancellation terms.
       </p>
+      {preset && (
+        <button type="button" className="btn secondary" onClick={() => setApply(!apply)}>
+          {apply ? 'Restore saved rules' : 'Use ' + preset.title + ' defaults'} · {preset.days} days
+          ahead, {preset.grid} min intervals, {preset.lead} min notice
+        </button>
+      )}
       <div className="fields">
         {limits.map(([name, label, min, max]) => (
           <label key={name}>
             {label}
-            <input name={name} type="number" min={min} max={max} defaultValue={shop[name]} required />
+            <input
+              name={name}
+              type="number"
+              min={min}
+              max={max}
+              key={String(apply && ['days', 'grid', 'lead'].includes(name))}
+              defaultValue={
+                apply && preset && (name === 'days' || name === 'lead' || name === 'grid')
+                  ? preset[name]
+                  : shop[name]
+              }
+              required
+            />
           </label>
         ))}
       </div>

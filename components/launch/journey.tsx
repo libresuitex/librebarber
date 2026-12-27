@@ -48,6 +48,7 @@ function Journey({ d, refresh, error }: { d: Dashboard; refresh: () => Promise<v
     }
   })
   const [remember, setRemember] = useState(true)
+  const [starter, chooseStarter] = useState<import('@/lib/starters').Starter>()
   const [proof, record] = useState('')
   const page = useRef<HTMLDivElement>(null)
   const { View, title } = stages[index]
@@ -95,7 +96,16 @@ function Journey({ d, refresh, error }: { d: Dashboard; refresh: () => Promise<v
       <div className="journey-card stack" ref={page} tabIndex={-1} key={index}>
         <Feedback error={error} retry={refresh} />
         {index > 0 && <h1>{title}</h1>}
-        <View proof={proof} record={record} d={d} next={next} move={move} refresh={refresh} />
+        <View
+          starter={starter}
+          chooseStarter={chooseStarter}
+          proof={proof}
+          record={record}
+          d={d}
+          next={next}
+          move={move}
+          refresh={refresh}
+        />
       </div>
       <div className="journey-head">
         {index > 0 && <button onClick={() => move(index - 1)}>Back</button>}

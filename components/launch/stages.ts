@@ -17,6 +17,8 @@ import type { Dashboard } from '@/lib/model'
 import { Welcome } from './welcome'
 
 export type StageProps = {
+  starter?: import('@/lib/starters').Starter
+  chooseStarter: (id?: import('@/lib/starters').Starter) => void
   proof: string
   record: (value: string) => void
   d: Dashboard

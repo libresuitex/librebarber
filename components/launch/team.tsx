@@ -1,7 +1,8 @@
+import { starters } from '@/lib/starters'
 import { Team } from '../owner'
 import type { StageProps } from './stages'
 import { api, useAction } from '../ui'
-export function Staffing({ d, refresh, next }: StageProps) {
+export function Staffing({ starter, d, refresh, next }: StageProps) {
   const action = useAction()
   const working = d.team.filter(
     (m) => m.active && m.barber && m.skills.length && d.shifts.some((s) => s.staff === m.id),
@@ -15,6 +16,7 @@ export function Staffing({ d, refresh, next }: StageProps) {
         Choose who cuts hair, the services they offer and when they work. Each barber needs at least one
         shift and an available chair.
       </p>
+      {starter && <p className="panel">{starters[starter].team}</p>}
       {solo && (
         <details className="panel">
           <summary>I cut hair at this shop</summary>

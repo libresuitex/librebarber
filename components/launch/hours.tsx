@@ -1,10 +1,11 @@
+import { starters, type Starter } from '@/lib/starters'
 import { useState } from 'react'
 import { api, useAction } from '../ui'
 import type { StageProps } from './stages'
 const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const time = (n: number) => [Math.floor(n / 60), n % 60].map((v) => String(v).padStart(2, '0')).join(':')
 const minutes = (v: string) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3))
-export function Week({ d, refresh, next }: StageProps) {
+export function Week({ d, refresh, next, chooseStarter, starter }: StageProps) {
   const [original] = useState(d.hours)
   const [week, set] = useState(() =>
     original.map((h) => ({ ...h, opens: time(h.opens), closes: time(h.closes) })),
@@ -29,6 +30,43 @@ export function Week({ d, refresh, next }: StageProps) {
         Set your usual week in {d.shop.profile.zone.replaceAll('_', ' ')} time. Uncheck a day to close.
         Special dates in Settings take priority.
       </p>
+      <label>
+        Start with a schedule
+        <select
+          value={starter ?? ''}
+          onChange={(e) => {
+            const id = e.target.value as Starter
+            chooseStarter(id || undefined)
+            const preset = starters[id]
+            set(
+              original.map((h) =>
+                preset
+                  ? {
+                      dow: h.dow,
+                      opens: preset.opens,
+                      closes: preset.closes,
+                      closed: preset.off.includes(h.dow),
+                    }
+                  : { ...h, opens: time(h.opens), closes: time(h.closes) },
+              ),
+            )
+          }}
+        >
+          <option value="">Use saved hours</option>
+          {Object.entries(starters).map(([id, v]) => (
+            <option key={id} value={id}>
+              {v.title} · {v.opens} to {v.closes}
+            </option>
+          ))}
+        </select>
+      </label>
+      {starter && (
+        <p className="setup-note">
+          Review before saving. We’ll suggest {starters[starter].grid} minute intervals and{' '}
+          {starters[starter].lead} minutes’ notice at Booking and cancellation during this session. Staff
+          shifts stay unchanged.
+        </p>
+      )}
       {week.map(({ dow, opens, closes, closed }) => {
         const update = (patch: Partial<(typeof week)[number]>) =>
           set(week.map((h) => (h.dow === dow ? { ...h, ...patch } : h)))
