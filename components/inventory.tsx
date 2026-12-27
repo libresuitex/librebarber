@@ -45,12 +45,13 @@ export default function Inventory() {
         </div>
       </section>
       <nav className="inv-tabs" aria-label="Inventory tools">
-        {['Stock', 'Suppliers'].map((x) => (
+        {['Stock', 'Suppliers', 'Orders'].map((x) => (
           <button aria-pressed={tab === x} key={x} onClick={() => openTab(x)}>
             {x}
           </button>
         ))}
       </nav>
+      {tab === 'Orders' && <Orders d={d} refresh={l.refresh} />}
       {tab === 'Suppliers' && (
         <section className="panel">
           <h2>Suppliers</h2>
@@ -367,5 +368,142 @@ function SupplierEditor({
         {supplier ? 'Save supplier' : 'Add supplier'}
       </button>
     </form>
+  )
+}
+
+function Orders({ d, refresh }: { d: InventoryData; refresh: Refresh }) {
+  const a = useAction()
+  const [lines, change] = useState([0])
+  const [key, replace] = useState('')
+  const items = d.items.filter((i) => i.tracked)
+  return (
+    <section className="panel">
+      <h2>Purchase orders</h2>
+      {!d.suppliers.length || !items.length ? (
+        <p>Add a supplier and a tracked item first.</p>
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            const form = e.currentTarget,
+              data = new FormData(form)
+            const id = key || crypto.randomUUID()
+            replace(id)
+            void a.run(async () => {
+              await api('inventory', {
+                command: 'order',
+                id,
+                supplier: data.get('supplier'),
+                lines: lines.map((k) => ({
+                  id: data.get('item' + k),
+                  qty: Number(data.get('qty' + k)),
+                  total: minor(data.get('total' + k)),
+                })),
+              })
+              replace('')
+              form.reset()
+              change([0])
+              await refresh()
+            })
+          }}
+        >
+          <label>
+            Supplier
+            <select name="supplier">
+              {d.suppliers.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {lines.map((k) => (
+            <div key={k} className="inv-fields">
+              <label>
+                Item
+                <select name={'item' + k}>
+                  {items.map((i) => (
+                    <option key={i.id} value={i.id}>
+                      {i.name} ({i.unit})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Quantity
+                <input required type="number" min="1" name={'qty' + k} />
+              </label>
+              <label>
+                Line total
+                <input required type="number" step=".01" min="0" name={'total' + k} />
+              </label>
+              {k > 0 && (
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => change(lines.filter((j) => j !== k))}
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+          ))}
+          <div className="inv-head">
+            <button
+              type="button"
+              disabled={lines.length >= 40}
+              className="link"
+              onClick={() => change([...lines, Math.max(...lines) + 1])}
+            >
+              Add line
+            </button>
+            <button disabled={a.busy} className="btn small">
+              Save order
+            </button>
+          </div>
+          <p>
+            Orders stay here. Contact your supplier separately. Receive only when the full delivery
+            arrives.
+          </p>
+        </form>
+      )}
+      {a.feedback}
+      {d.orders.map((o) => (
+        <details key={o.id}>
+          <summary>
+            {o.name} · {o.id.slice(0, 8)} · {o.status} ·{' '}
+            {money(
+              o.lines.reduce((s, x) => s + x.total, 0),
+              d.currency,
+            )}
+          </summary>
+          <p>{new Date(o.created).toLocaleString('en-GB', { timeZone: d.zone })}</p>
+          {o.lines.map((x) => (
+            <p key={x.id}>
+              {x.name} · {x.qty} {x.unit} · {money(x.total, d.currency)}
+            </p>
+          ))}
+          {o.status === 'ordered' && (
+            <div className="inv-row">
+              {['received', 'cancelled'].map((status) => (
+                <button
+                  key={status}
+                  className="btn secondary small"
+                  disabled={a.busy}
+                  onClick={() =>
+                    void a.run(async () => {
+                      await api('inventory', { command: 'resolve', status, id: o.id })
+                      await refresh()
+                    })
+                  }
+                >
+                  {status === 'received' ? 'Receive full order' : 'Cancel order'}
+                </button>
+              ))}
+            </div>
+          )}
+        </details>
+      ))}
+    </section>
   )
 }

@@ -75,6 +75,14 @@ const supplierSchema = z.object({
   revision: z.number().int().optional(),
 })
 export type Supplier = Required<z.infer<typeof supplierSchema>>
+const orderLine = z.object({ id: z.uuid(), qty: z.number().int().min(1).max(10000000), total: cents })
+type Order = {
+  id: string
+  status: string
+  created: string
+  name: string
+  lines: (z.infer<typeof orderLine> & { name: string; unit: string })[]
+}
 export type InventoryData = Awaited<ReturnType<typeof inventory>>
 export async function inventory(uid: string | null, b: Input) {
   const run = async (t: Tx) => {
@@ -109,12 +117,44 @@ export async function inventory(uid: string | null, b: Input) {
         : await t`insert into suppliers(name,contact,notes) values(${v.name},${v.contact},${v.notes}) returning id`
       check(saved, 'Supplier changed. Refresh inventory.', 409)
       await audit(t, uid, 'Supplier saved', null, saved.id)
+    } else if (b.command === 'order') {
+      const { id, supplier, lines } = z
+        .object({ id: z.uuid(), supplier: z.uuid(), lines: z.array(orderLine).min(1).max(40) })
+        .parse(b)
+      check((await t`select id from suppliers where id=${supplier}`).length)
+      const rows =
+        await t`select name,id,unit from products where active and tracked and id in ${t(lines.map((x) => x.id))}`
+      check(rows.length === lines.length, 'Choose each tracked item once.', 422)
+      const list = lines.map((x) => ({
+        ...x,
+        name: rows.find((p) => p.id === x.id)!.name,
+        unit: rows.find((p) => p.id === x.id)!.unit,
+      }))
+      const [created] =
+        await t`insert into purchase_orders(id,supplier,lines,actor) values(${id},${supplier},${t.json(list)},${uid}) on conflict do nothing returning id`
+      check(created, 'Check the existing order before creating another.', 409)
+      await audit(t, uid, 'Purchase order saved', null, id)
+    } else if (b.command === 'resolve') {
+      const { id, status } = z
+        .object({ id: z.uuid(), status: z.enum(['received', 'cancelled']) })
+        .parse(b)
+      const [order] = await t<
+        Order[]
+      >`update purchase_orders set status=${status},resolved=clock_timestamp(),resolved_by=${uid} where status='ordered' and id=${id} returning lines`
+      check(order, 'Order already closed. Refresh inventory.', 409)
+      if (status === 'received')
+        for (const x of order.lines)
+          await move(t, uid, x.id, { kind: 'purchase', delta: x.qty, cost: x.total, purchase: id })
+      await audit(t, uid, 'Purchase order ' + status, null, id)
     } else if (b.command !== undefined) check(false, 'Unknown inventory action.', 422)
     const items = await t<
       Product[]
     >`select threshold,category,id,name,description,photo<>'' hasphoto,price,supply,tracked,quantity,unit,worth,revision from products where active order by lower(name)`
     const suppliers = await t<Supplier[]>`select * from suppliers order by lower(name)`
-    return { items, suppliers, currency: shop.currency, zone: shop.zone }
+    const orders = await t<
+      Order[]
+    >`select o.id,o.created,o.status,o.lines,s.name from purchase_orders o join suppliers s on s.id=o.supplier order by o.created desc`
+    return { items, orders, suppliers, currency: shop.currency, zone: shop.zone }
   }
   return b.command === undefined ? catalogSnapshot(run) : transaction(run)
 }

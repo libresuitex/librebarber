@@ -91,3 +91,20 @@ test('supplier names cannot collide', async () => {
   assert.equal(result.suppliers[0].contact, b.contact)
   await assert.rejects(run({ ...b, name: 'LOCAL' }))
 })
+
+test('receive a multi-line order only once under contention', async () => {
+  const x = await create('A'),
+    y = await create('B')
+  const id = randomUUID()
+  await run({
+    command: 'order',
+    id,
+    supplier: (await run()).suppliers[0].id,
+    lines: [x, y].map((i) => ({ id: i.id, qty: 4, total: 6000 })),
+  })
+  const receiveOrder = () => run({ command: 'resolve', id, status: 'received' })
+  const result = await Promise.allSettled([receiveOrder(), receiveOrder()])
+  assert.equal(result.filter((r) => r.status === 'fulfilled').length, 1)
+  assert.equal((await stock(x.id)).quantity, 4)
+  assert.equal(+(await stock(y.id)).worth, 6000)
+})
