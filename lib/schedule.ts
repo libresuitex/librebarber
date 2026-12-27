@@ -252,3 +252,35 @@ export function nextAvailable(p: Plan, s: Service, barber: string, days = 7) {
   }
   return null
 }
+
+// Explain a failed search with the same constraints as the public slot picker.
+export function openingAdvice(p: Plan, s: Service) {
+  const skilled = p.team.filter((m) => m.active && m.barber && m.skills.includes(s.id))
+  if (!skilled.length) return 'Assign an active barber to ' + s.name + ' in Barbers and chairs.'
+  if (!p.chairs.some((c) => c.active && c.kind === s.chair))
+    return 'Enable a matching ' + s.chair + ' chair in Barbers and chairs.'
+  const shifts = p.shifts.filter((h) => skilled.some((m) => m.id === h.staff))
+  if (!shifts.length) return 'Add a weekly shift for a barber who offers ' + s.name + '.'
+  const today = dayOf(p.now, p.shop.profile?.zone)
+  const days = Array.from({ length: p.shop.days }, (_, i) => addDay(today, i))
+  if (
+    !days.some((day) => {
+      const h = hoursFor(p, day)
+      return h && !h.closed
+    })
+  )
+    return 'Check weekly hours and special closures. Every day in the booking window is closed.'
+  const free = { ...p, busy: [], waitlistHolds: [] }
+  const any = (plan: Plan) =>
+    days.some((day) => slots(plan, s, day, null, false, undefined, undefined, 1).length)
+  if (any(free)) return 'All matching times are booked or held. Try later or extend the booking window.'
+  if (any({ ...free, periods: [] }))
+    return 'Check staff leave, breaks and chair closures. They cover the remaining openings.'
+  if (any({ ...free, periods: [], shop: { ...p.shop, lead: 0, grid: 1 } }))
+    return 'Review minimum notice and start intervals in Booking and cancellation.'
+  return (
+    'Check that a barber shift overlaps open hours for ' +
+    (s.duration + s.cleanup) +
+    ' minutes including cleanup. Check the booking window too.'
+  )
+}

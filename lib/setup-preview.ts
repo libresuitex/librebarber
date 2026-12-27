@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import { check, secret, transaction, type Input } from './db'
+import { Problem, check, secret, transaction, type Input } from './db'
 import { ownerOnly } from './admin'
 import { addDay, dayOf, type Plan } from './model'
-import { slots } from './schedule'
+import { slots, openingAdvice } from './schedule'
 import { create } from './reservations'
 
 export function firstOpening(p: Plan, id: string) {
@@ -33,7 +33,7 @@ export async function practice(b: Input, uid: string | null) {
       const service = p.services.find((s) => s.id === b.service && s.visible)
       check(service, 'Choose a visible service first.', 422)
       const time = firstOpening(p, service.id)
-      check(time, 'No opening for this service. Check hours, barber skills, shifts and chairs.', 409)
+      if (!time) throw new Problem(openingAdvice(p, service), 409)
       const { currency, zone } = p.shop.profile
       // Run the normal request insert, including its database constraints, then roll back
       // the whole transaction. No practice row, rate counter, guest link or email survives.

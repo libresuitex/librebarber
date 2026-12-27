@@ -12,7 +12,16 @@ import {
   type Service,
   type Visit,
 } from '../lib/model'
-import { availability, choose, covered, inWindow, nextAvailable, overlaps, slots } from '../lib/schedule'
+import {
+  openingAdvice,
+  availability,
+  choose,
+  covered,
+  inWindow,
+  nextAvailable,
+  overlaps,
+  slots,
+} from '../lib/schedule'
 import { paymentProgress, reviewTiming } from '../lib/payment'
 import { depositReceipt } from '../lib/receipt-pdf'
 import { PDFDocument } from 'pdf-lib'
@@ -307,4 +316,14 @@ test('the installation check gives only a public result to the docs origin', asy
   } finally {
     process.env = env
   }
+})
+
+test('availability guidance distinguishes skills, equipment, shifts and notice', () => {
+  const p = fixture()
+  assert.match(openingAdvice({ ...p, team: [] }, cut), /Assign/)
+  assert.match(openingAdvice({ ...p, chairs: [] }, cut), /chair/)
+  assert.match(openingAdvice({ ...p, shifts: [] }, cut), /shift/)
+  p.shop.days = 1
+  p.shop.lead = 1440
+  assert.match(openingAdvice(p, cut), /notice/)
 })
