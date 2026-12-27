@@ -8,9 +8,17 @@ import { money } from '@/lib/model'
 import { useLoad, LoadState } from './ui'
 export default function Inventory() {
   const [selected, select] = useState('')
+  const [category, filter] = useState('')
+  const [search, find] = useState('')
   const l = useLoad<InventoryData>('inventory')
   if (!l.data || l.error) return <LoadState {...l} />
   const d = l.data
+  const categories = [...new Set(d.items.map((i) => i.category).filter(Boolean))]
+  const visible = d.items.filter(
+    (i) =>
+      (!category || category === i.category) &&
+      (i.name + ' ' + i.description).toLowerCase().includes(search.toLowerCase()),
+  )
   const cash = (n: number) => money(n, d.currency)
   return (
     <div className="inventory">
@@ -42,11 +50,36 @@ export default function Inventory() {
       {selected === 'new' && <Editor refresh={l.refresh} close={() => select('')} />}
       <section className="panel">
         <h2>Stock on hand</h2>
+        <div className="inv-fields">
+          <label>
+            Search items
+            <input type="search" value={search} onChange={(e) => find(e.target.value)} />
+          </label>
+          <label>
+            Filter by category
+            <select value={category} onChange={(e) => filter(e.target.value)}>
+              <option value="">All categories</option>
+              {categories.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <datalist id="categories">
+          {categories.map((c) => (
+            <option key={c}>{c}</option>
+          ))}
+        </datalist>
+        {d.items.length > 0 && !visible.length && (
+          <p>No matching items. Clear the filters to see all stock.</p>
+        )}
         {!d.items.length && <p>Add a retail product or a supply to begin.</p>}
-        {d.items.map((i) => (
+        {visible.map((i) => (
           <div key={i.id}>
             <div className="inv-row">
-              <b>{i.name}</b>
+              <div>
+                <b>{i.name}</b> <small>{i.category}</small>
+              </div>
               <span>{i.tracked ? i.quantity + ' ' + i.unit : 'Untracked'}</span>
               <span>{cash(Number(i.worth))}</span>
               <button className="link" onClick={() => select(i.id === selected ? '' : i.id)}>
@@ -58,7 +91,7 @@ export default function Inventory() {
                 {!i.supply && <p>Price · {cash(i.price)}</p>}
                 <details>
                   <summary>Edit item</summary>
-                  <Editor item={i} refresh={l.refresh} close={() => select('')} />
+                  <Editor key={i.revision} item={i} refresh={l.refresh} close={() => select('')} />
                 </details>
               </section>
             )}
@@ -101,6 +134,7 @@ function Editor({ item, refresh, close }: { item?: Product; refresh: Refresh; cl
             name: data.get('name'),
             unit: item?.unit ?? data.get('unit') ?? 'pcs',
             price: supply ? 0 : minor(data.get('price')),
+            category: data.get('category'),
             description: data.get('description'),
             tracked: supply || item?.tracked || data.has('tracked'),
             photo: file.size ? await picture(file) : data.has('remove') ? '' : undefined,
@@ -110,6 +144,10 @@ function Editor({ item, refresh, close }: { item?: Product; refresh: Refresh; cl
         })
       }}
     >
+      <label>
+        Category
+        <input list="categories" name="category" maxLength={50} defaultValue={item?.category} />
+      </label>
       <div className="inv-fields">
         <label>
           Item name

@@ -33,3 +33,9 @@ test('edit with version checks and separate supplies from retail', async () => {
   await create('Wash', { supply: true, unit: 'ml', price: 0 })
   assert.ok(!(await pos(owner, {})).catalog.some((i) => i.name === 'Wash'))
 })
+
+test('categories are editable and bounded', async () => {
+  const item = await create('Serum', { category: ' Styling ' })
+  assert.equal(item.category, 'Styling')
+  await assert.rejects(create('Oil', { category: 'a'.repeat(51) }))
+})
