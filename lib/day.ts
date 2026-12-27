@@ -1,3 +1,4 @@
+import { insights } from './insights'
 import { installed } from './register-report'
 import { manualPayments } from './finance'
 import { audit, check, plan, transaction, type Input } from './db'
@@ -23,7 +24,7 @@ export async function morning(t: Tx, p: Plan, day: string, from: string, to: str
   const roster = barberWorkload(p, day)
     .filter((m) => m.capacity > 0)
     .map((m) => m.name)
-  return { ...counts, low, roster }
+  return { ...counts, low, roster, insights: await insights(t, day, p.shop.profile.zone) }
 }
 
 export async function notices(t: Tx) {
