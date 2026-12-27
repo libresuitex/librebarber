@@ -142,3 +142,53 @@ test('gross profit uses cost at sale and allocated discounts', async () => {
   assert.equal((await finance(owner)).register.productProfit, 0)
   assert.equal(+(await stock(x.id)).worth, 18000)
 })
+
+test('completion deducts once and extras consume independently', async () => {
+  const { reserve } = await import('../lib/reservations')
+  const { dayOf, midnight, addDay, minute } = await import('../lib/model')
+  const day = dayOf(Date.now())
+  const [barber] = await db`select id from uc.staff where name='Marco'`
+  const supply = await create('Lotion', { supply: true, unit: 'ml', price: 0 })
+  await run({ command: 'recipe', service: 'regular', product: supply.id, amount: 5 })
+  const b = (await reserve(
+    'walk',
+    {
+      source: 'walk-in',
+      time: new Date(midnight(addDay(day, 2)) + 600 * minute).toISOString(),
+      barber: barber.id,
+      service: 'regular',
+      price: 12000,
+      deposit: 5000,
+      duration: 30,
+      cleanup: 0,
+      key: randomUUID(),
+      name: 'Fixture',
+      phone: '09000000001',
+    },
+    { uid: owner },
+  )) as { id: string }
+  await db`update uc.bookings set starts_at=starts_at-interval '2 days',ends_at=ends_at-interval '2 days',blocked_until=blocked_until-interval '2 days' where id=${b.id}`
+  const attend = (status: string) => reserve('attendance', { id: b.id, status }, { uid: owner })
+  await attend('checked-in')
+  await attend('in-service')
+  await assert.rejects(attend('completed'), /Check stock/)
+  await receive(supply, 20, 200)
+  await attend('completed')
+  await attend('completed')
+  assert.equal((await stock(supply.id)).quantity, 15)
+  const id = randomUUID()
+  await pos(owner, {
+    drawer,
+    command: 'pay',
+    input: {
+      booking: b.id,
+      id,
+      currency: 'PHP',
+      due: 24000,
+      extras: [{ kind: 'service', id: 'regular', price: 12000 }],
+    },
+  })
+  assert.equal((await stock(supply.id)).quantity, 10)
+  await correct(id)
+  assert.equal((await stock(supply.id)).quantity, 15)
+})

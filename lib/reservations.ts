@@ -1,3 +1,4 @@
+import { useSupplies } from './stock'
 import { z } from 'zod'
 import {
   audit,
@@ -744,8 +745,11 @@ and starts_at>=${iso(dayStart)} and starts_at<${iso(dayStart + 86400000)}
 and (chair=${v.chair} or barber=${v.barber}) limit 1`
           check(!busy, 'This barber or chair is still in service. Finish the current visit first.', 409)
           await t`update bookings set attendance=${next},service_started_at=clock_timestamp() where id=${v.id}`
-        } else
+        } else {
+          check(uid)
+          await useSupplies(t, uid, [v.service], { booking: v.id })
           await t`update bookings set attendance=${next},completed_at=clock_timestamp() where id=${v.id}`
+        }
       }
     } else {
       check(lead && uid)

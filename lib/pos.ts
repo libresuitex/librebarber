@@ -1,4 +1,4 @@
-import { inventoryReady, sellStock, reverseStock } from './stock'
+import { useSupplies, inventoryReady, sellStock, reverseStock } from './stock'
 import { records } from './finance'
 import { audit, digest } from './db'
 import { ticket, type Sale, type Line } from './ticket'
@@ -208,6 +208,12 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
         Sale[]
       >`insert into sales(drawer,id,cashier,booking,receipt,fingerprint) values(${drawer},${input.id},${uid},${visit?.id ?? null},${t.json(receipt)},${fingerprint}) returning id,created,receipt`
       if (hasStock) await sellStock(t, uid, input.id, bill)
+      await useSupplies(
+        t,
+        uid,
+        input.extras.filter((x) => x.kind === 'service').map((x) => x.id),
+        { sale: input.id },
+      )
       if (visit) await t`insert into settlements(booking,sale) values(${visit.id},${input.id})`
       await audit(t, uid, 'Checkout recorded', visit?.id ?? null, input.id)
       sale = saved

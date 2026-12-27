@@ -154,6 +154,22 @@ export async function inventory(uid: string | null, b: Input) {
         })
         .parse(b)
       await move(t, uid, v.id, { kind: v.kind, delta: -v.qty, revision: v.revision, note: v.note })
+    } else if (b.command === 'recipe') {
+      const { service, product, amount } = z
+        .object({
+          service: z.string().min(1),
+          product: z.uuid(),
+          amount: z.number().int().min(0).max(10000000),
+        })
+        .parse(b)
+      check(
+        (await t`select 1 from products where active and supply and id=${product}`).length &&
+          (await t`select 1 from services where id=${service}`).length,
+      )
+      if (!amount) await t`delete from recipes where service=${service} and product=${product}`
+      else
+        await t`insert into recipes(service,product,amount) values(${service},${product},${amount}) on conflict(service,product) do update set amount=excluded.amount`
+      await audit(t, uid, 'Service supply changed', null, service + ' · ' + product + ' · ' + amount)
     } else if (b.command !== undefined) check(false, 'Unknown inventory action.', 422)
     const items = await t<
       Product[]
@@ -162,7 +178,11 @@ export async function inventory(uid: string | null, b: Input) {
     const orders = await t<
       Order[]
     >`select o.id,o.created,o.status,o.lines,s.name from purchase_orders o join suppliers s on s.id=o.supplier order by o.created desc`
-    return { items, orders, suppliers, currency: shop.currency, zone: shop.zone }
+    const services = await t<{ id: string; name: string }[]>`select id,name from services order by name`
+    const recipes = await t<
+      { product: string; service: string; amount: number }[]
+    >`select * from recipes order by service,product`
+    return { items, services, recipes, orders, suppliers, currency: shop.currency, zone: shop.zone }
   }
   return b.command === undefined ? catalogSnapshot(run) : transaction(run)
 }

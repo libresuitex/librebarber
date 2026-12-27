@@ -67,7 +67,7 @@ export async function sellStock(t: Tx, actor: string, sale: string, bill: Return
     await move(t, actor, id, { kind: 'sold', sale, delta: -v.qty, revenue: v.revenue })
 }
 export async function reverseStock(t: Tx, actor: string, sale: string, kind: string) {
-  for (const row of await t`select product,delta,cost,revenue from stock_moves where sale=${sale} and kind='sold'`) {
+  for (const row of await t`select product,delta,cost,revenue from stock_moves where sale=${sale} and (kind='sold' or (kind='used' and ${kind}='void'))`) {
     await move(t, actor, row.product, {
       kind,
       sale,
@@ -76,4 +76,22 @@ export async function reverseStock(t: Tx, actor: string, sale: string, kind: str
       revenue: -Number(row.revenue),
     })
   }
+}
+
+export async function useSupplies(
+  t: Tx,
+  actor: string,
+  services: string[],
+  source: { booking: string } | { sale: string },
+) {
+  if (!services.length || !(await inventoryReady(t))) return
+  const rows = await t`select product,service,amount from recipes where service in ${t(services)}`
+  const needs = new Map<string, number>()
+  for (const row of rows)
+    needs.set(
+      row.product,
+      (needs.get(row.product) ?? 0) + row.amount * services.filter((x) => x === row.service).length,
+    )
+  for (const [product, qty] of needs)
+    await move(t, actor, product, { ...source, kind: 'used', delta: -qty })
 }

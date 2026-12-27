@@ -45,7 +45,7 @@ export default function Inventory() {
         </div>
       </section>
       <nav className="inv-tabs" aria-label="Inventory tools">
-        {['Stock', 'Suppliers', 'History', 'Orders'].map((x) => (
+        {['Stock', 'Suppliers', 'Usage', 'History', 'Orders'].map((x) => (
           <button aria-pressed={tab === x} key={x} onClick={() => openTab(x)}>
             {x}
           </button>
@@ -53,6 +53,7 @@ export default function Inventory() {
       </nav>
       {tab === 'Orders' && <Orders d={d} refresh={l.refresh} />}
       {tab === 'History' && <History d={d} />}
+      {tab === 'Usage' && <Usage d={d} refresh={l.refresh} />}
       {tab === 'Suppliers' && (
         <section className="panel">
           <h2>Suppliers</h2>
@@ -599,6 +600,89 @@ function History({ d }: { d: InventoryData }) {
           </div>
         </>
       )}
+    </section>
+  )
+}
+
+function Usage({ d, refresh }: { d: InventoryData; refresh: Refresh }) {
+  const a = useAction()
+  const supplies = d.items.filter((i) => i.supply)
+  return (
+    <section className="panel">
+      <h2>Supplies per service</h2>
+      <p>
+        Deduct these amounts when staff complete a cut or sell an extra service. Keep enough stock to
+        finish each visit.
+      </p>
+      {!supplies.length ? (
+        <p>Add a shop supply in Stock first.</p>
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            const data = new FormData(e.currentTarget)
+            void a.run(async () => {
+              await api('inventory', {
+                command: 'recipe',
+                ...Object.fromEntries(data),
+                amount: Number(data.get('amount')),
+              })
+              await refresh()
+            }, 'Usage saved.')
+          }}
+        >
+          <div className="inv-fields">
+            <label>
+              Service
+              <select name="service">
+                {d.services.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Supply
+              <select name="product">
+                {supplies.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name} ({x.unit})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Amount per service
+              <input type="number" required min="1" name="amount" />
+            </label>
+          </div>
+          <button className="btn small" disabled={a.busy}>
+            Save usage
+          </button>
+        </form>
+      )}
+      {a.feedback}
+      {d.recipes.map((x) => {
+        const item = supplies.find((i) => i.id === x.product)
+        return (
+          <div className="inv-row" key={x.service + x.product}>
+            {d.services.find((s) => s.id === x.service)?.name} · {item?.name} · {x.amount} {item?.unit}
+            <button
+              className="link"
+              disabled={a.busy}
+              onClick={() =>
+                void a.run(async () => {
+                  await api('inventory', { command: 'recipe', ...x, amount: 0 })
+                  await refresh()
+                })
+              }
+            >
+              Remove
+            </button>
+          </div>
+        )
+      })}
     </section>
   )
 }
