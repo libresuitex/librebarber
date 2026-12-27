@@ -14,6 +14,8 @@ const checkout = z
     booking: z.uuid().optional(),
     currency: z.string(),
     due: cents,
+    gcash: cents.default(0),
+    verified: z.boolean().default(false),
     received: cents.optional(),
     extras: z
       .array(
@@ -120,6 +122,11 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
           input.currency === shop.currency && bill.due === input.due && bill.change >= 0,
           'Total changed. Refresh the ticket.',
           409,
+        )
+        check(
+          bill.cash >= 0 && (!bill.gcash || input.verified),
+          'Verify the GCash amount in your wallet first.',
+          422,
         )
         const receipt = {
           ...bill,

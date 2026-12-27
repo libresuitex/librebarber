@@ -73,10 +73,18 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
     : []
   items.push(...extras)
   const [received, setReceived] = useState('')
-  const options = { received: received === '' ? undefined : minor(received) }
+  const [wallet, setWallet] = useState('')
+  const [verified, verify] = useState(false)
+  const options = {
+    gcash: minor(wallet),
+    verified,
+    received: received === '' ? undefined : minor(received),
+  }
   const bill = ticket(items, visit?.credit ?? 0, options)
   function reset(value = '') {
     pick(value)
+    setWallet('')
+    verify(false)
     setReceived('')
     setExtras([])
     rotate(crypto.randomUUID())
@@ -167,6 +175,33 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
               Due <span>{cash(bill.due)}</span>
             </div>
             <Amount
+              label="GCash received"
+              value={wallet}
+              set={(s) => {
+                setWallet(s)
+                verify(false)
+              }}
+            />
+            {bill.gcash > 0 && (
+              <>
+                <label>
+                  <span>
+                    <input
+                      type="checkbox"
+                      checked={verified}
+                      onChange={(e) => verify(e.target.checked)}
+                    />{' '}
+                    I verified this payment in the wallet
+                  </span>
+                </label>
+                <p>
+                  {bill.cash < 0
+                    ? 'GCash exceeds the amount due.'
+                    : 'Cash remaining · ' + cash(bill.cash)}
+                </p>
+              </>
+            )}
+            <Amount
               label="Cash received"
               value={received}
               set={setReceived}
@@ -176,8 +211,12 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
               {bill.change < 0 ? 'Still due' : 'Change'}
               <strong>{cash(Math.abs(bill.change))}</strong>
             </div>
-            <button className="btn" disabled={action.busy || bill.change < 0} onClick={pay}>
-              Record cash payment
+            <button
+              className="btn"
+              disabled={action.busy || bill.cash < 0 || (bill.gcash > 0 && !verified) || bill.change < 0}
+              onClick={pay}
+            >
+              Complete payment
             </button>
           </>
         )}

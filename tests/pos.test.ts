@@ -98,3 +98,12 @@ test('reject short cash and calculate change in minor units', async () => {
   await assert.rejects(sell({ ...input, received: 9999 }))
   assert.equal((await sell({ ...input, received: 15050 })).sale?.receipt.change, 5050)
 })
+
+test('split cash with a confirmed wallet payment', async () => {
+  const input = { ...(await retail()), gcash: 4500 }
+  await assert.rejects(sell(input))
+  await assert.rejects(sell({ ...input, verified: true, gcash: 10001 }))
+  const result = await sell({ ...input, verified: true, received: 6000 })
+  assert.equal(result.sale?.receipt.cash, 5500)
+  assert.equal(result.sale?.receipt.change, 500)
+})
