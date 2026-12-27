@@ -76,3 +76,11 @@ test('deduct repeated lines atomically and restore once on void', async () => {
   await assert.rejects(correct(b.input.id))
   assert.equal(+(await stock(item.id)).worth, 18000)
 })
+
+test('alert thresholds include the last unit', async () => {
+  const x = await create('Brush', { threshold: 1 })
+  await receive(x, 1, 500)
+  const row = await stock(x.id)
+  assert.equal(row.threshold, row.quantity)
+  await assert.rejects(create('Invalid', { threshold: -1 }))
+})

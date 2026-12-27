@@ -14,6 +14,7 @@ export default function Inventory() {
   if (!l.data || l.error) return <LoadState {...l} />
   const d = l.data
   const categories = [...new Set(d.items.map((i) => i.category).filter(Boolean))]
+  const low = d.items.filter((i) => i.tracked && i.quantity <= i.threshold)
   const visible = d.items.filter(
     (i) =>
       (!category || category === i.category) &&
@@ -47,6 +48,29 @@ export default function Inventory() {
           Add item
         </button>
       </div>
+      {low.length > 0 && (
+        <details className="panel">
+          <summary role="status">{low.length} low or empty · Review stock</summary>
+          {low.map((i) => (
+            <div className="inv-row" key={i.id}>
+              {i.name} · {i.quantity} {i.unit} left
+              <button
+                className="link"
+                onClick={() => {
+                  find('')
+                  filter('')
+                  select(i.id)
+                  requestAnimationFrame(() =>
+                    document.getElementById(i.id)?.scrollIntoView({ block: 'center' }),
+                  )
+                }}
+              >
+                Restock
+              </button>
+            </div>
+          ))}
+        </details>
+      )}
       {selected === 'new' && <Editor refresh={l.refresh} close={() => select('')} />}
       <section className="panel">
         <h2>Stock on hand</h2>
@@ -75,10 +99,13 @@ export default function Inventory() {
         )}
         {!d.items.length && <p>Add a retail product or a supply to begin.</p>}
         {visible.map((i) => (
-          <div key={i.id}>
+          <div id={i.id} key={i.id}>
             <div className="inv-row">
               <div>
                 <b>{i.name}</b> <small>{i.category}</small>
+                {i.tracked && i.quantity <= i.threshold && (
+                  <strong style={{ color: '#9f390c' }}>{i.quantity ? ' · Low' : ' · Empty'}</strong>
+                )}
               </div>
               <span>{i.tracked ? i.quantity + ' ' + i.unit : 'Untracked'}</span>
               <span>{cash(Number(i.worth))}</span>
@@ -135,6 +162,7 @@ function Editor({ item, refresh, close }: { item?: Product; refresh: Refresh; cl
             name: data.get('name'),
             unit: item?.unit ?? data.get('unit') ?? 'pcs',
             price: supply ? 0 : minor(data.get('price')),
+            threshold: Number(data.get('threshold')),
             category: data.get('category'),
             description: data.get('description'),
             tracked: supply || item?.tracked || data.has('tracked'),
@@ -145,6 +173,10 @@ function Editor({ item, refresh, close }: { item?: Product; refresh: Refresh; cl
         })
       }}
     >
+      <label>
+        Low stock alert at
+        <input type="number" min="0" name="threshold" defaultValue={item?.threshold ?? 0} />
+      </label>
       <label>
         Category
         <input list="categories" name="category" maxLength={50} defaultValue={item?.category} />

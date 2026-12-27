@@ -16,6 +16,7 @@ export type Product = {
   revision: number
   description: string
   category: string
+  threshold: number
   hasphoto: boolean
 }
 const name = z.string().trim().min(1).max(80)
@@ -35,6 +36,7 @@ const itemSchema = z.object({
   supply: z.boolean().default(false),
   tracked: z.boolean().default(true),
   description: z.string().trim().max(400).default(''),
+  threshold: z.number().int().min(0).max(1000000000).default(0),
   category: z.string().trim().max(50).default(''),
   photo: z.string().max(200000).optional(),
 })
@@ -59,9 +61,9 @@ async function saveItem(t: Tx, uid: string, b: Input) {
   )
   const photo = v.photo === undefined ? null : await thumbnail(v.photo)
   const [saved] = v.id
-    ? await t`update products set category=${v.category},name=${v.name},price=${v.price},description=${v.description},tracked=${v.tracked},photo=coalesce(${photo},photo),revision=revision+1
+    ? await t`update products set threshold=${v.threshold},category=${v.category},name=${v.name},price=${v.price},description=${v.description},tracked=${v.tracked},photo=coalesce(${photo},photo),revision=revision+1
 where id=${v.id} and active and revision=${v.revision ?? -1} and supply=${v.supply} and unit=${v.unit} and (not tracked or ${v.tracked}) returning id`
-    : await t`insert into products(category,name,price,supply,tracked,unit,description,photo) values(${v.category},${v.name},${v.price},${v.supply},${v.tracked},${v.unit},${v.description},${photo ?? ''}) returning id`
+    : await t`insert into products(threshold,category,name,price,supply,tracked,unit,description,photo) values(${v.threshold},${v.category},${v.name},${v.price},${v.supply},${v.tracked},${v.unit},${v.description},${photo ?? ''}) returning id`
   check(saved, 'Item changed. Refresh stock before editing.', 409)
   await audit(t, uid, 'Inventory item saved', null, saved.id)
 }
@@ -88,7 +90,7 @@ export async function inventory(uid: string | null, b: Input) {
     } else if (b.command !== undefined) check(false, 'Unknown inventory action.', 422)
     const items = await t<
       Product[]
-    >`select category,id,name,description,photo<>'' hasphoto,price,supply,tracked,quantity,unit,worth,revision from products where active order by lower(name)`
+    >`select threshold,category,id,name,description,photo<>'' hasphoto,price,supply,tracked,quantity,unit,worth,revision from products where active order by lower(name)`
     return { items, currency: shop.currency, zone: shop.zone }
   }
   return b.command === undefined ? catalogSnapshot(run) : transaction(run)
