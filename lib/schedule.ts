@@ -197,11 +197,24 @@ export function slots(
   if (!hour || hour.closed) return times
   const mid = midnight(day, p.shop.profile?.zone),
     first = Math.max(hour.opens, Math.ceil((p.now - mid) / minute))
+  // Feasibility only depends on intervals intersecting the selected shop day.
+  // Keep overnight cleanup and resource closures that started the day before.
+  const relevant = (start: string, end: string) =>
+    overlaps(mid, mid + 86400000, Date.parse(start), Date.parse(end))
+  const scope: Plan = {
+    ...p,
+    busy: p.busy.filter((v) => relevant(v.starts_at, v.blocked_until)),
+    waitlistHolds: p.waitlistHolds?.filter((v) => relevant(v.starts_at, v.blocked_until)),
+    periods: p.periods.filter((v) => relevant(v.starts_at, v.ends_at)),
+  }
   const grid = p.shop.grid
   let i = walk ? first : Math.ceil(first / grid) * grid
   while (i + s.duration + s.cleanup <= hour.closes) {
     const start = mid + i * minute
-    if (inWindow(p, start, walk) && choose(p, s, start, preferred, skip, undefined, skipOffer, true)) {
+    if (
+      inWindow(p, start, walk) &&
+      choose(scope, s, start, preferred, skip, undefined, skipOffer, true)
+    ) {
       times.push(new Date(start).toISOString())
       if (times.length >= limit) break
     }
