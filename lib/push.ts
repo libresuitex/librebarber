@@ -102,3 +102,4 @@ export async function pushReminders() {
     sendNotification(item, 'visit', { vapidDetails, TTL: 300, timeout: 6000 }),
   )
 }
+export const pushConfigured = () => Boolean(config())

@@ -5,7 +5,7 @@ import { sendDueWaitlistClosureNotices, sendDueWaitlistOffers } from './waitlist
 import { sendDueBookingUpdates, sendDueReminders } from '../scripts/reminders.mjs'
 
 type Email = { key: string; to: string; subject?: string; text: string }
-const emailConfigured = () =>
+export const emailConfigured = () =>
   process.env.APP_MODE === 'production' &&
   process.env.REMINDERS_ENABLED === 'true' &&
   Boolean(process.env.RESEND_API_KEY && process.env.REMINDER_FROM)

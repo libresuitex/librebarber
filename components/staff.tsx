@@ -22,6 +22,7 @@ import { Move } from './booking'
 import { ShiftTools } from './shift-tools'
 import { Briefing } from './briefing'
 import { Devices } from './devices'
+import { Operations } from './operations'
 import { useScheduleSync } from './sync'
 import { Disruptions } from './disruptions'
 import { ClosingChecklist, DayCenter } from './day-center'
@@ -200,6 +201,7 @@ export function Staff({ section }: { section: Section }) {
         ) : (
           <>
             <Feedback error={l.error} retry={l.refresh} />
+            {section === 'settings' && d.role === 'owner' && <Operations />}
             {section === 'customers' ? (
               <Customers />
             ) : section === 'inventory' ? (

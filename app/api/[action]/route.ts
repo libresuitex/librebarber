@@ -1,3 +1,4 @@
+import { operations } from '@/lib/operations'
 import { changes } from '@/lib/changes'
 import { interrupt } from '@/lib/interruptions'
 import { pair, screen, kiosk, arrival } from '@/lib/lobby'
@@ -58,6 +59,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
     await throttle(ip && isIP(ip) ? ip : 'local', action)
     if (action === 'screen') return json(await screen(b))
     const who = await identity()
+    if (action === 'operations') return json(await operations(who.uid))
     if (action === 'changes') return json({ cursor: await changes(who.uid) })
     if (action === 'interrupt') return json(await interrupt(who.uid, b))
     if (action === 'arrival') return json(await arrival(b, who))

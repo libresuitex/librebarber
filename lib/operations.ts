@@ -1,0 +1,19 @@
+import { db, check, live } from './db'
+import { pushConfigured } from './push'
+import { emailConfigured } from './maintenance'
+export async function operations(uid: string | null) {
+  check(uid)
+  const [row] = await db`select clock_timestamp() as checked,
+ (select count(*)::int from uc.booking_reminders r join uc.bookings b on b.id=r.booking
+ where b.state='confirmed' and b.starts_at>now() and r.last_error is not null and r.last_error<>'' and r.sent_for is distinct from b.starts_at) failed,
+ (select max(at) from uc.audit where action='Snapshot saved') saved
+ from uc.staff where id=${uid} and active and owner`
+  check(row)
+  return {
+    checked: row.checked as string,
+    failed: row.failed as number,
+    email: live() && emailConfigured(),
+    push: pushConfigured(),
+    saved: row.saved as string | null,
+  }
+}
