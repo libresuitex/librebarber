@@ -45,7 +45,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
         : null
     await throttle(ip && isIP(ip) ? ip : 'local', action)
     const who = await identity()
-    if (action === 'finance') return json(await finance(who.uid))
+    if (action === 'finance') return json(await finance(who.uid, b))
     if (action === 'setup-launch') return json(await launch(b, who.uid))
     if (action === 'setup-practice') return json(await practice(b, who.uid))
     if (action === 'push') return json(await pushPreferences(who.uid, b))

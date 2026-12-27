@@ -1,4 +1,5 @@
-import { check, db, type Tx } from './db'
+import { addDay, dayOf, midnight } from './model'
+import { check, db, daySchema, type Input, type Tx } from './db'
 import { profile } from './business'
 
 // Read permissions and report data in the same snapshot, without holding the scheduler lock.
@@ -9,10 +10,45 @@ export async function financialOwner(t: Tx, uid: string | null) {
   check(row)
   return profile(row.profile)
 }
-export async function finance(uid: string | null) {
+export type Report = Awaited<ReturnType<typeof finance>>
+export async function finance(uid: string | null, b: Input = {}) {
   return db.begin('isolation level repeatable read read only', async (tx) => {
     const t = tx as unknown as Tx
     const shop = await financialOwner(t, uid)
-    return { currency: shop.currency }
+    const day = daySchema.parse(b.day ?? dayOf(Date.now(), shop.zone))
+    const start = day,
+      end = addDay(day, 1)
+    const from = new Date(midnight(start, shop.zone)).toISOString(),
+      to = new Date(midnight(end, shop.zone)).toISOString()
+    const visits = await t<
+      {
+        id: string
+        code: string
+        starts_at: string
+        price: number
+        credit: number
+        state: string
+        attendance: string
+        barber: string
+        name: string
+        service: string
+        title: string
+      }[]
+    >`
+select b.id,b.code,b.starts_at,b.price,coalesce(p.amount,0) credit,b.state,b.attendance,b.barber,s.name,b.service,b.title
+from uc.bookings b left join uc.payments p on p.booking=b.id left join uc.staff s on s.id=b.barber
+where b.starts_at>=${from} and b.starts_at<${to} and b.state in ('confirmed','cancelled','no-show') order by b.starts_at,b.id`
+    const done = visits.filter((v) => v.state === 'confirmed' && v.attendance === 'completed')
+    const sales = done.reduce((sum, v) => sum + v.price, 0)
+    const deposits = done.reduce((sum, v) => sum + v.credit, 0)
+    return {
+      start,
+      end: addDay(end, -1),
+      sales,
+      deposits,
+      count: done.length,
+      currency: shop.currency,
+      zone: shop.zone,
+    }
   })
 }

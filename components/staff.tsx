@@ -29,7 +29,8 @@ const VisualCalendar = dynamic(
   () => import('./visual-calendar').then((module) => module.VisualCalendar),
   { loading: Loading },
 )
-type Section = 'calendar' | 'requests' | 'team' | 'settings' | 'services'
+const Finance = dynamic(() => import('./finance'), { loading: Loading })
+type Section = 'reports' | 'calendar' | 'requests' | 'team' | 'settings' | 'services'
 type Refresh = () => Promise<void>
 type Props = { d: Dashboard; refresh: Refresh }
 const navigation = {
@@ -37,6 +38,7 @@ const navigation = {
   requests: 'Requests & deposits',
   team: 'Team & chairs',
   services: 'Services',
+  reports: 'Reports',
   settings: 'Settings',
 }
 function StaffLinkLabel({ label }: { label: string }) {
@@ -59,7 +61,11 @@ export function Staff({ section }: { section: Section }) {
     [menuOpen, setMenuOpen] = useState(false),
     l = useLoad<Dashboard>(
       ['calendar', 'requests'].includes(section) ? section : 'admin',
-      section === 'team' || section === 'services' ? { section } : date ? { day: date } : {},
+      section === 'reports' || section === 'team' || section === 'services'
+        ? { section }
+        : date
+          ? { day: date }
+          : {},
       30000,
       true,
       section === 'settings',
@@ -154,7 +160,9 @@ export function Staff({ section }: { section: Section }) {
         ) : (
           <>
             <Feedback error={l.error} retry={l.refresh} />
-            {section === 'calendar' ? (
+            {section === 'reports' ? (
+              <Finance today={d.today} />
+            ) : section === 'calendar' ? (
               <Calendar d={d} day={date || d.today} setDay={setDate} refresh={l.refresh} />
             ) : section === 'requests' ? (
               <Queue d={d} refresh={l.refresh} />

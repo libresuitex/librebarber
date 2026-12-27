@@ -74,7 +74,10 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
       `
     } else if (
       action === 'admin' &&
-      (b.section === 'team' || b.section === 'services' || b.section === 'setup')
+      (b.section === 'reports' ||
+        b.section === 'team' ||
+        b.section === 'services' ||
+        b.section === 'setup')
     ) {
       check(owner)
       events = []
