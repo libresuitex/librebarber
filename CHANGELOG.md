@@ -6,6 +6,13 @@
 
 These changes are on `main`. The project has no published release yet. Use a commit SHA to identify the code you tested.
 
+### Owner reports · Phase 6
+
+- Compare completed service sales, barber performance, popular cuts, peak hours, cancellations and no-shows. Weeks start Monday in shop time. Returning customers have a linked account and an earlier completed visit.
+- Enter daily commission percentages, expense totals and targets. Commission estimates use full service prices and round per cut. No payroll or money transfers take place.
+- Record one payment method per remaining balance on the appointment day. Count GCash deposits on verification and refunds on the recorded refund date. Enter counts for every day, including zero on closed days, to see a period difference.
+- Download aggregate PDF and Excel reports. Keep downloads private. Entries use the existing audit table. Retain its history when backing up the shop.
+
 ### Mobile and installation · Phase 4
 
 - [Install LibreBarber](docs/mobile.md) using the shop’s logo, colors and name. Updates wait for you to reload.
@@ -48,13 +55,13 @@ These changes are on `main`. The project has no published release yet. Use a com
 
 ### Earlier development milestones
 
-| Area | Change |
-| --- | --- |
-| Booking | [Waitlist offers](https://github.com/libresuitex/librebarber/commit/0c54a93) protect a barber and chair during checkout. |
-| Customer updates | [Closure notifications](https://github.com/libresuitex/librebarber/commit/a67c7e3) offer an alternative date to eligible customers. |
-| Front desk | [Queue estimates](https://github.com/libresuitex/librebarber/commit/6e82efe) use recent service times. [Daily exports](https://github.com/libresuitex/librebarber/commit/8fce28a) support barber and service filters. |
-| Self-hosting | [Scheduled maintenance](https://github.com/libresuitex/librebarber/commit/5e476e4) can run outside Netlify. |
-| Community | The project adopted the [MIT license](LICENSE) and added a [guided demo](docs/trailer.md). |
+| Area             | Change                                                                                                                                                                                                                |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Booking          | [Waitlist offers](https://github.com/libresuitex/librebarber/commit/0c54a93) protect a barber and chair during checkout.                                                                                              |
+| Customer updates | [Closure notifications](https://github.com/libresuitex/librebarber/commit/a67c7e3) offer an alternative date to eligible customers.                                                                                   |
+| Front desk       | [Queue estimates](https://github.com/libresuitex/librebarber/commit/6e82efe) use recent service times. [Daily exports](https://github.com/libresuitex/librebarber/commit/8fce28a) support barber and service filters. |
+| Self-hosting     | [Scheduled maintenance](https://github.com/libresuitex/librebarber/commit/5e476e4) can run outside Netlify.                                                                                                           |
+| Community        | The project adopted the [MIT license](LICENSE) and added a [guided demo](docs/trailer.md).                                                                                                                            |
 
 ## Version history
 

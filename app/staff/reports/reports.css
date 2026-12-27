@@ -63,3 +63,16 @@
 .reports p {
   font-size: 14px;
 }
+.reports .report-feedback {
+  position: sticky;
+  top: 76px;
+  z-index: 2;
+  pointer-events: none;
+}
+.reports .report-feedback:has(.feedback:empty) {
+  display: none;
+}
+.reports .panel progress {
+  accent-color: var(--accent);
+  width: 100%;
+}

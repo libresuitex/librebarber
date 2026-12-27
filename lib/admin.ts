@@ -86,7 +86,7 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
       visits = await t<Visit[]>`${visitQuery(t)} where b.starts_at>=${from} and b.starts_at<${to}
         order by b.starts_at,b.id`
       events =
-        await t`select a.at,coalesce(s.name,'Customer or system') as actor,a.action,a.detail,b.code from audit a left join staff s on s.id=a.actor left join bookings b on b.id=a.booking order by a.id desc limit 100`
+        await t`select a.at,coalesce(s.name,'Customer or system') as actor,a.action,case when a.action like 'Business report · %' then 'Report updated' else a.detail end detail,b.code from audit a left join staff s on s.id=a.actor left join bookings b on b.id=a.booking order by a.id desc limit 100`
       const [unresolved] = await t`select count(*)::int as total from cases where resolution is null`
       unresolvedPayments = unresolved.total
       ;[paymentSummary] = await t`

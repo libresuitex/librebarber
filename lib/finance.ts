@@ -11,6 +11,8 @@ export async function financialOwner(t: Tx, uid: string | null) {
   check(row)
   return profile(row.profile)
 }
+// Leave room for the previous Monday and the exclusive end of the period.
+const reportDate = daySchema.refine((day) => day >= '1001-01-01' && day <= '9998-12-31')
 const amount = z.number().int().min(0).max(1_000_000_000)
 const categories = z.enum(['Supplies', 'Rent', 'Utilities', 'Other'])
 const entrySchema = z.discriminatedUnion('kind', [
@@ -52,7 +54,7 @@ async function records(t: Tx, start: string, end: string, currency: string) {
 export async function recordFinance(uid: string | null, b: Input) {
   return transaction(async (t) => {
     const shop = await financialOwner(t, uid)
-    const day = daySchema.parse(b.day)
+    const day = reportDate.parse(b.day)
     check(shop.currency === b.currency, 'Currency changed. Refresh the report.', 409)
     const value = entrySchema.parse(b.value)
     if (value.kind === 'rate') check((await t`select id from staff where id=${value.barber}`).length)
@@ -79,7 +81,7 @@ export async function finance(uid: string | null, b: Input = {}) {
   return db.begin('isolation level repeatable read read only', async (tx) => {
     const t = tx as unknown as Tx
     const shop = await financialOwner(t, uid)
-    const day = daySchema.parse(b.day ?? dayOf(Date.now(), shop.zone))
+    const day = reportDate.parse(b.day ?? dayOf(Date.now(), shop.zone))
     const period = z.enum(['day', 'week', 'month']).parse(b.period ?? 'day')
     const start =
       period === 'month'
@@ -148,17 +150,15 @@ and customer is not null and state='confirmed' and attendance='completed')
 select count(*)::int linked,count(*) filter(where exists(select from uc.bookings b where b.customer=clients.customer
 and b.starts_at<${from} and b.state='confirmed' and b.attendance='completed'))::int as "returning",
 (select count(*)::int from uc.bookings where customer is null and starts_at>=${from} and starts_at<${to} and state='confirmed' and attendance='completed') guests from clients`
+    const hourKey = new Intl.DateTimeFormat('en-GB', {
+      hour: '2-digit',
+      hourCycle: 'h23',
+      timeZone: shop.zone,
+    })
+    const hourLabel = new Intl.DateTimeFormat('en-US', { hour: 'numeric', timeZone: shop.zone })
     const hours = rank(
-      (v) =>
-        new Intl.DateTimeFormat('en-GB', {
-          hour: '2-digit',
-          hourCycle: 'h23',
-          timeZone: shop.zone,
-        }).format(new Date(v.starts_at)),
-      (v) =>
-        new Intl.DateTimeFormat('en-US', { hour: 'numeric', timeZone: shop.zone }).format(
-          new Date(v.starts_at),
-        ),
+      (v) => hourKey.format(new Date(v.starts_at)),
+      (v) => hourLabel.format(new Date(v.starts_at)),
     )
     const services = rank(
       (v) => v.service,
@@ -169,23 +169,20 @@ and b.starts_at<${from} and b.state='confirmed' and b.attendance='completed'))::
       return { state, count: rows.length, value: rows.reduce((sum, v) => sum + v.price, 0) }
     })
     const entries = await records(t, start, end, shop.currency)
-    const rates = entries.filter((e) => e.value.kind === 'rate')
+    const rates = new Map(
+      entries.flatMap((e) => (e.value.kind === 'rate' ? [[e.date + e.value.barber, e] as const] : [])),
+    )
     const commissions = barbers.map((row) => {
-      let due = 0,
-        missing = 0
-      for (const visit of done.filter((v) => v.barber === row.id)) {
-        const rate = rates.find(
-          (e) =>
-            e.date === dayOf(visit.starts_at, shop.zone) &&
-            e.value.kind === 'rate' &&
-            e.value.barber === row.id,
-        )
-        if (rate) due += Math.round((visit.price * rate.value.amount) / 10000)
-        else missing++
-      }
-      const entry = rates.find((e) => e.value.kind === 'rate' && e.value.barber === row.id)
-      return { ...row, due, missing, rate: entry?.value.amount, revision: entry?.revision }
+      const entry = rates.get(start + row.id)
+      return { ...row, due: 0, missing: 0, rate: entry?.value.amount, revision: entry?.revision }
     })
+    const byBarber = new Map(commissions.map((row) => [row.id, row]))
+    for (const visit of done) {
+      const row = byBarber.get(visit.barber)!
+      const rate = rates.get(dayOf(visit.starts_at, shop.zone) + visit.barber)
+      if (rate) row.due += Math.round((visit.price * rate.value.amount) / 10000)
+      else row.missing++
+    }
     const expenses = categories.options.map((category) => {
       const rows = entries.filter((e) => e.value.kind === 'expense' && e.value.category === category)
       return {

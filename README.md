@@ -59,6 +59,7 @@ Staff [verify the deposit](docs/media/review.webp) before Alex gets a receipt. A
 
 ### What’s new
 
+- **Close the day** · Sign in as owner and open **Reports**. Pick the appointment date, record how each balance was paid, then compare cash and GCash totals with your counts. Switch to week or month for trends and download a PDF or Excel workbook.
 - **[Install the web app](docs/mobile.md)** · Put your shop on the home screen, resume an interrupted booking and opt in to visit reminders on supported devices. Live availability always comes from the shop.
 - **Run your own shop** · [Set up Docker Compose](docs/self-hosting.md), verify the database connection and create your first owner account. The two-command demo stays the same.
 - **Recover a shop** · [Restore a snapshot](docs/self-hosting.md#backup-and-recovery) to a separate database. Our tests repeat the booking races and permission checks after recovery.

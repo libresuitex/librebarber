@@ -6,6 +6,19 @@ import { api, useAction, useLoad, LoadState } from './ui'
 export default function Finance({ today }: { today: string }) {
   const [day, setDay] = useState(today)
   const [period, setPeriod] = useState('day')
+  return <ReportView key={period + day} {...{ day, period, setDay, setPeriod }} />
+}
+function ReportView({
+  day,
+  period,
+  setDay,
+  setPeriod,
+}: {
+  day: string
+  period: string
+  setDay: (day: string) => void
+  setPeriod: (p: string) => void
+}) {
   const l = useLoad<Report>('finance', { day, period })
   return (
     <div className="reports">
@@ -38,7 +51,7 @@ export default function Finance({ today }: { today: string }) {
           </button>
         </div>
       </header>
-      {l.data ? <Summary key={day + period} r={l.data} refresh={l.refresh} /> : <LoadState {...l} />}
+      {l.data && !l.error ? <Summary r={l.data} refresh={l.refresh} /> : <LoadState {...l} />}
     </div>
   )
 }
@@ -103,7 +116,7 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
             defaultValue={initial === undefined ? '' : initial / 100}
           />
         </label>
-        <button className="btn secondary small" disabled={action.busy}>
+        <button aria-label={'Save ' + label} className="btn secondary small" disabled={action.busy}>
           Save
         </button>
       </form>
@@ -152,7 +165,7 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
           </button>
         ))}
       </div>
-      {action.feedback}
+      <div className="report-feedback">{action.feedback}</div>
       <div className="tiles">
         {r.days.length > 1 && (
           <section className="panel">
@@ -210,7 +223,8 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
                   {row.missing ? ' · ' + row.missing + ' unrated' : ''}
                 </span>
               </div>
-              {daily && entry('Rate (%)', 'rate', row.rate, row.revision, { barber: row.id })}
+              {daily &&
+                entry(row.label + ' rate (%)', 'rate', row.rate, row.revision, { barber: row.id })}
             </div>
           ))}
         </section>

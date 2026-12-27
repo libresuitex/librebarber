@@ -50,6 +50,9 @@ async function paid(v: { id: string; token: string }, ref: string) {
 test('owner-only finance', async () => {
   for (const uid of [null, randomUUID(), marco.uid, luis.uid]) await assert.rejects(finance(uid))
   assert.equal((await finance(owner.uid)).currency, 'PHP')
+  await assert.rejects(finance(owner.uid, { day: '9999-12-31', period: 'month' }))
+  await assert.rejects(finance(owner.uid, { day: '2025-02-29' }))
+  await assert.rejects(finance(owner.uid, { period: 'year' }))
 })
 test('opening through close', async () => {
   const confirmed = await book(body(at(2), marco.uid))
@@ -146,5 +149,16 @@ test('opening through close', async () => {
   const rows = reportRows(settled)
   assert.deepEqual(rows[0], ['Sales', 'Completed services', 240, 'PHP'])
   assert.ok(!JSON.stringify(rows).includes(confirmed.id))
+
+  const concurrent = await Promise.allSettled([
+    record({ kind: 'expense', category: 'Rent', amount: 100 }),
+    record({ kind: 'expense', category: 'Rent', amount: 500 }),
+  ])
+  assert.equal(concurrent.filter((x) => x.status === 'fulfilled').length, 1)
+  assert.ok([3300, 3700].includes((await updated()).spend))
+  await assert.rejects(
+    recordFinance(owner.uid, { day, currency: 'USD', value: supplies, revision: null }),
+  )
+
   assert.equal(+totals.deposits, 5000)
 })
