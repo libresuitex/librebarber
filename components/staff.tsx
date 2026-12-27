@@ -445,12 +445,11 @@ function Walk({ d, day, refresh }: Props & { day: string }) {
     [time, pick] = useState(''),
     a = useAction(),
     key = useRef(crypto.randomUUID())
-  const l = useLoad<{ times: string[]; closed: boolean }>(
-    'slots',
-    { walk: true, service, barber, day },
-    20000,
-    !!service,
-  )
+  const l = useLoad<{
+    times: string[]
+    closed: boolean
+    suggestion?: { time: string; barber: string; chair: string }
+  }>('slots', { walk: true, service, barber, day }, 20000, !!service)
   const times = l.data?.times || [],
     start = times.includes(time) ? time : times[0],
     s = services.find((x) => x.id === service)
@@ -597,6 +596,12 @@ function Walk({ d, day, refresh }: Props & { day: string }) {
               ))}
             </select>
           </label>
+          {l.data.suggestion?.time === start && (
+            <p className="info" role="status">
+              Suggested · {l.data.suggestion.barber} on {l.data.suggestion.chair}. Availability is
+              checked again when you save.
+            </p>
+          )}
           <div className="success">
             <b>
               {clock(start)} – {clock(Date.parse(start) + s.duration * minute)}

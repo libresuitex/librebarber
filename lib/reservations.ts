@@ -613,8 +613,21 @@ export async function reserve(action: string, b: Input, who: Identity) {
       }
       const pref = walk && r === 'barber' ? uid : barberId(b.barber),
         day = daySchema.parse(b.day)
+      const service = v ? quote(v) : findService(p, b.service)
+      const open = availability(p, service, day, pref, walk, v?.id, offerId)
+      const first = open.times[0]
+      const match = walk && !v && first ? choose(p, service, Date.parse(first), pref) : undefined
       return {
-        ...availability(p, v ? quote(v) : findService(p, b.service), day, pref, walk, v?.id, offerId),
+        ...open,
+        ...(match
+          ? {
+              suggestion: {
+                time: first,
+                barber: p.team.find((m) => m.id === match.barber)?.name,
+                chair: p.chairs.find((c) => c.id === match.chair)?.name,
+              },
+            }
+          : {}),
         day,
         now: p.now,
         gcash: covered(p),
