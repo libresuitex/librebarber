@@ -14,6 +14,7 @@ const checkout = z
     booking: z.uuid().optional(),
     currency: z.string(),
     due: cents,
+    tip: cents.default(0),
     discount: cents.default(0),
     percent: z.boolean().default(false),
     gcash: cents.default(0),
@@ -130,6 +131,11 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
         check(
           bill.cash >= 0 && (!bill.gcash || input.verified),
           'Verify the GCash amount in your wallet first.',
+          422,
+        )
+        check(
+          (!input.tip || visit) && bill.discount <= bill.subtotal - bill.credit,
+          'Check the tip and discount for this ticket.',
           422,
         )
         const receipt = {

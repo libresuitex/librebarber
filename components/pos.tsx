@@ -77,7 +77,9 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
   const [verified, verify] = useState(false)
   const [discount, reprice] = useState('')
   const [percent, toggle] = useState(false)
+  const [tip, setTip] = useState('')
   const options = {
+    tip: minor(tip),
     discount: minor(discount),
     percent,
     gcash: minor(wallet),
@@ -87,6 +89,7 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
   const bill = ticket(items, visit?.credit ?? 0, options)
   function reset(value = '') {
     pick(value)
+    setTip('')
     reprice('')
     toggle(false)
     setWallet('')
@@ -196,9 +199,10 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
                 <Amount label={percent ? 'Percent off' : 'Amount off'} value={discount} set={reprice} />
               </details>
             )}
-            {bill.due < 0 && (
+            {bill.due < bill.tip && (
               <p role="alert">Reduce the discount to keep the verified deposit covered.</p>
             )}
+            {visit && <Amount label={'Tip for ' + visit.assigned} value={tip} set={setTip} />}
             <div className="pos-row total">
               Due <span>{cash(bill.due)}</span>
             </div>
@@ -241,7 +245,13 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
             </div>
             <button
               className="btn"
-              disabled={action.busy || bill.cash < 0 || (bill.gcash > 0 && !verified) || bill.change < 0}
+              disabled={
+                action.busy ||
+                bill.due < bill.tip ||
+                bill.cash < 0 ||
+                (bill.gcash > 0 && !verified) ||
+                bill.change < 0
+              }
               onClick={pay}
             >
               Complete payment

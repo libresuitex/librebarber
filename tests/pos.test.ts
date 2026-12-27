@@ -69,8 +69,10 @@ test('apply a verified deposit once', async () => {
   await assert.rejects(pay({ due: 12000 }))
   const extras = [{ id: 'student', price: 10000, kind: 'service' }]
   await assert.rejects(pay({ extras: [{ ...extras[0], price: 0 }] }))
-  const combined = { extras, due: 17000 }
+  const combined = { extras, tip: 2000, due: 19000 }
   const result = await pay(combined)
+  assert.equal(result.sale?.receipt.barber, marco.uid)
+  assert.equal(result.sale?.receipt.tip, 2000)
   assert.equal(result.sale?.receipt.items.length, 2)
   assert.equal(result.sale?.receipt.credit, 5000)
   assert.deepEqual((await pay(combined)).sale, result.sale)
@@ -119,4 +121,8 @@ test('discounts use full subtotal and integer rounding', async () => {
     (await sell({ ...input, id: randomUUID(), discount: 345, due: 9655 })).sale?.receipt.due,
     9655,
   )
+})
+
+test('tips require a barber visit', async () => {
+  await assert.rejects(sell({ ...(await retail()), tip: 100, due: 10100 }))
 })
