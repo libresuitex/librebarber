@@ -1,0 +1,80 @@
+import { test, after } from 'node:test'
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { provision } from './fixture'
+import { addDay, midnight, minute, dayOf } from '../lib/model'
+const fixture = await provision()
+Object.assign(process.env, fixture.env)
+const { db, transaction, plan } = await import('../lib/db')
+const { reserve } = await import('../lib/reservations')
+const { dashboard } = await import('../lib/admin')
+const { finance } = await import('../lib/finance')
+after(async () => {
+  await db.end()
+  await fixture.drop()
+})
+const p = await transaction(plan),
+  today = dayOf(p.now)
+const id = (name: string) => p.team.find((m) => m.name === name)!.id
+const owner = { uid: id('Owner') },
+  marco = { uid: id('Marco') },
+  luis = { uid: id('Luis') },
+  anon = { uid: null }
+const at = (d: number, m = 600) => new Date(midnight(addDay(today, d)) + m * minute).toISOString()
+let seq = 0
+const body = (time: string, barber: string = '', service = 'regular', mode = 'hold') => ({
+  time,
+  barber,
+  service,
+  mode,
+  price: service === 'regular' ? 12000 : 10000,
+  deposit: 5000,
+  duration: 30,
+  cleanup: 0,
+  key: randomUUID(),
+  name: 'Fixture ' + seq,
+  phone: '090' + String(++seq).padStart(8, '0'),
+})
+async function book(
+  b: ReturnType<typeof body> & { reminderEmail?: string },
+  who: { uid: string | null } = anon,
+) {
+  return (await reserve('book', b, who)) as { id: string; token: string }
+}
+const guest = (v: { token: string }) => ({ uid: null, guest: v.token })
+async function paid(v: { id: string; token: string }, ref: string) {
+  await reserve('claim', { id: v.id, reference: ref }, guest(v))
+  const details = await reserve('reference', { id: v.id }, owner)
+  return { id: v.id, ...details, matched: true }
+}
+test('owner-only finance', async () => {
+  for (const uid of [null, randomUUID(), marco.uid, luis.uid]) await assert.rejects(finance(uid))
+  assert.equal((await finance(owner.uid)).currency, 'PHP')
+})
+test('opening through close', async () => {
+  const confirmed = await book(body(at(2), marco.uid))
+  const data = await paid(confirmed, 'sim 009981')
+  await reserve('verify', data, owner)
+  await assert.rejects(book(body(at(2), marco.uid)))
+  const walk = (await reserve('walk', { ...body(at(2, 690), luis.uid), source: 'walk-in' }, owner)) as {
+    id: string
+  }
+  const missing = await book(body(at(2, 840), marco.uid, 'regular', 'request'))
+  const cancel = await book(body(at(2, 990), luis.uid, 'regular', 'request'))
+  for (const v of [missing, cancel]) await reserve('approve', { id: v.id }, owner)
+  await reserve('cancel', { id: cancel.id }, guest(cancel))
+  await db`update uc.bookings set starts_at=starts_at-interval '3 days',ends_at=ends_at-interval '3 days',blocked_until=blocked_until-interval '3 days' where id in ${db([confirmed.id, walk.id, missing.id, cancel.id])}`
+  for (const visit of [confirmed, walk])
+    for (const status of ['checked-in', 'in-service', 'completed'])
+      await reserve('attendance', { id: visit.id, status }, owner)
+  await reserve('no-show', { id: missing.id, reason: 'Did not arrive' }, owner)
+  const close = await dashboard('admin', { day: addDay(today, -1) }, owner.uid)
+  assert.equal(close.visits.length, 4)
+  await assert.rejects(dashboard('admin', { day: today }, luis.uid))
+  const [totals] =
+    await db`select sum(price) filter(where attendance='completed') revenue,sum(amount) deposits,count(*) filter(where state='cancelled') cancelled,count(*) filter(where state='no-show') missed from uc.bookings b left join uc.payments p on p.booking=b.id where b.id in ${db([confirmed.id, walk.id, missing.id, cancel.id])}`
+  assert.equal(+totals.cancelled, 1)
+  assert.equal(+totals.missed, 1)
+  assert.equal(+totals.revenue, 24000)
+  assert.equal(+totals.deposits, 5000)
+})
