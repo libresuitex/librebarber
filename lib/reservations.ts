@@ -672,6 +672,17 @@ and (${lead} or b.barber=${uid}) order by b.starts_at desc limit 5`
       const proposal = action === 'propose',
         accept = action === 'accept'
       check(proposal ? lead : mine)
+      if (proposal && b.expectedStart !== undefined) {
+        check(
+          v.state === 'confirmed' &&
+            !v.proposed_at &&
+            Date.parse(v.starts_at) > p.now &&
+            Date.parse(v.starts_at) === Date.parse(instant.parse(b.expectedStart)) &&
+            v.barber === b.expectedBarber,
+          'This appointment changed. Refresh the calendar before proposing a time.',
+          409,
+        )
+      }
       const reconciliation =
         v.state === 'expired' && v.claim === 'exception' && !!v.problem && !v.resolution
       check(

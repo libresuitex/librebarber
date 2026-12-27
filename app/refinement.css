@@ -622,3 +622,12 @@ body dialog {
     grid-row: 1;
   }
 }
+.timeline-visit[draggable='true'] {
+  cursor: grab;
+}
+.timeline-visit[draggable='true']:active {
+  cursor: grabbing;
+}
+.timeline-track:has(.timeline-visit:active) {
+  background-color: var(--tint);
+}

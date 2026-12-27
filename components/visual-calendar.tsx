@@ -1,4 +1,5 @@
-import { Fragment, useRef } from 'react'
+import { api, Dialog, useAction, useLoad, LoadState } from './ui'
+import { Fragment, useRef, useState } from 'react'
 import {
   clock,
   midnight,
@@ -10,20 +11,100 @@ import {
   type Visit,
 } from '@/lib/model'
 
+type Proposal = { v: Visit; time: string; target: Pick<Member, 'id' | 'name'> }
+function ReviewDrop({
+  day,
+  proposal,
+  close,
+  done,
+}: {
+  day: string
+  proposal: Proposal
+  close: () => void
+  done: () => Promise<void>
+}) {
+  const { v, time, target } = proposal
+  const slot = useLoad<{ times: string[] }>('slots', { day, id: v.id, barber: target.id })
+  const a = useAction()
+  return (
+    <Dialog
+      title="Review time change"
+      close={() => {
+        if (!a.busy) close()
+      }}
+    >
+      <div className="stack">
+        <b>
+          {v.name} · {v.title}
+        </b>
+        <p>
+          Current · {clock(v.starts_at)} · {v.assigned}
+        </p>
+        <p>
+          Proposed · {clock(time)} · {target.name}
+        </p>
+        {!slot.data ? (
+          <LoadState {...slot} />
+        ) : slot.data.times.includes(time) ? (
+          <>
+            <p>The original booking stays in place until the guest accepts. This opening is not held.</p>
+            <button
+              className="btn"
+              disabled={a.busy}
+              onClick={() =>
+                void a.run(async () => {
+                  await api('propose', {
+                    id: v.id,
+                    time,
+                    barber: target.id,
+                    expectedStart: v.starts_at,
+                    expectedBarber: v.barber,
+                  })
+                  await done()
+                })
+              }
+            >
+              Send proposal
+            </button>
+          </>
+        ) : (
+          <p className="alert" role="alert">
+            Unavailable. Choose another slot with enough time for service and cleanup.
+          </p>
+        )}
+        {a.feedback}
+        <button className="link" disabled={a.busy} onClick={close}>
+          Cancel
+        </button>
+      </div>
+    </Dialog>
+  )
+}
 export function VisualCalendar({
   d,
   day,
   team: tracks,
   visits,
   open,
+  refresh,
 }: {
   d: Dashboard
   day: string
   team: Pick<Member, 'id' | 'name'>[]
   visits: Visit[]
   open: (id: string) => void
+  refresh: () => Promise<void>
 }) {
   const viewport = useRef<HTMLDivElement>(null)
+  const dragging = useRef<Visit | null>(null)
+  const [drop, review] = useState<Proposal | null>(null)
+  const [notice, say] = useState('')
+  const movable = (v: Visit) =>
+    d.role !== 'barber' &&
+    v.state === 'confirmed' &&
+    v.attendance === 'scheduled' &&
+    !v.proposed_at &&
+    Date.parse(v.starts_at) > d.now
   const base = midnight(day)
   const hours = d.overrides.find((h) => h.day === day) || d.hours.find((h) => h.dow === weekday(day))
   const shown = visits.filter((v) => !['cancelled', 'no-show'].includes(v.state))
@@ -52,6 +133,28 @@ export function VisualCalendar({
   )
   return (
     <>
+      {drop && (
+        <ReviewDrop
+          day={day}
+          proposal={drop}
+          close={() => review(null)}
+          done={async () => {
+            review(null)
+            say('Proposal saved. Waiting for the guest to accept.')
+            await refresh()
+          }}
+        />
+      )}
+      {notice && (
+        <p role="status" className="info">
+          {notice}
+        </p>
+      )}
+      {shown.some(movable) && (
+        <p className="caption">
+          Drag a future booking to suggest a time, or open it and select “Propose another time”.
+        </p>
+      )}
       <div className="row flex-wrap">
         {current && (
           <button
@@ -95,7 +198,34 @@ export function VisualCalendar({
             ))}
           </div>
           {tracks.map((m) => (
-            <div key={m.id} className="timeline-track" style={{ height }}>
+            <div
+              key={m.id}
+              className="timeline-track"
+              style={{ height }}
+              onDragOver={(e) => {
+                if (dragging.current) {
+                  e.preventDefault()
+                  e.dataTransfer.dropEffect = 'move'
+                }
+              }}
+              onDrop={(e) => {
+                const v = dragging.current
+                if (!v || !movable(v)) return
+                e.preventDefault()
+                dragging.current = null
+                const position = (e.clientY - e.currentTarget.getBoundingClientRect().top) / 1.25 + start
+                const ms = base + Math.round(position / d.shop.grid) * d.shop.grid * minute
+                if (ms === Date.parse(v.starts_at) && v.barber === m.id) {
+                  say('Choose a different time or barber.')
+                  return
+                }
+                if (ms >= base + 1440 * minute) {
+                  say('Choose a time within the day.')
+                  return
+                }
+                review({ v, time: new Date(ms).toISOString(), target: m })
+              }}
+            >
               {ticks.map((t) => (
                 <i key={t} style={{ top: (t - start) * 1.25 }} />
               ))}
@@ -157,6 +287,20 @@ export function VisualCalendar({
                       )}
                       <button
                         className={'timeline-visit ' + (v.state === 'confirmed' ? 'confirmed' : '')}
+                        draggable={movable(v)}
+                        onDragStart={(e) => {
+                          if (!movable(v)) {
+                            e.preventDefault()
+                            return
+                          }
+                          dragging.current = v
+                          say('')
+                          e.dataTransfer.effectAllowed = 'move'
+                          e.dataTransfer.setData('application/x-librebarber-visit', v.id)
+                        }}
+                        onDragEnd={() => {
+                          dragging.current = null
+                        }}
                         data-upcoming={next?.id === v.id || undefined}
                         style={{ top, height: blockHeight }}
                         onClick={() => open(v.id)}

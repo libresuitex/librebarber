@@ -491,6 +491,8 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
           <DailyOperations visits={scoped} owner={d.role === 'owner'} />
           {columns ? (
             <VisualCalendar
+              refresh={refresh}
+              key={day}
               d={d}
               day={day}
               team={team.filter((m) => !filter || m.id === filter)}
