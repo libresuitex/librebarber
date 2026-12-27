@@ -73,6 +73,16 @@ npm run dev:app
 
 This path creates confirmed fictional users with the local Supabase Auth admin API. Check local Auth messages in the mail viewer reported by the CLI. The local email templates live in `supabase/templates`. Stop the stack with `npx supabase@3.7.0 stop`.
 
+### First owner on a new hosted shop
+
+The [guided setup](https://libresuitex.github.io/LibreBarber-Docs/#online/6) supports Supabase transaction pooling using `SUPABASE_URL`, `SUPABASE_POOLER_HOST` and the setup file’s 64-character `app_password` as `APP_DATABASE_PASSWORD`. A configured `DATABASE_URL` takes precedence. Keep using it for the CLI and other PostgreSQL hosts.
+
+1. Store a unique random 32-byte lowercase hex value as `OWNER_SETUP_CODE` in the production server environment. Keep it in your password manager. Anyone with this code and a verified account could claim an empty shop.
+2. Register at `/account` and verify your email. Open `/staff/login?setup=owner` on your own site. Enter your email, password and code.
+3. After shop setup opens, remove `OWNER_SETUP_CODE` from the host and redeploy. The first owner is recorded in the audit log. Existing staff, demo shops and previews cannot use this flow. For future visits use `/staff/login`.
+
+The CLI below is an alternative for operators. Choose one method.
+
 ### Auth, Storage and database setup
 
 - Configure the Auth site URL as the exact origin without a trailing slash. Allow redirects to `/account` and `/staff/login` on that origin. Use distinct projects and exact origins for local, preview and live environments.

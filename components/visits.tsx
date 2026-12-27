@@ -567,7 +567,13 @@ function Receipt({
     </article>
   )
 }
-export function Account({ staff = false }: { staff?: boolean }) {
+export function Account({
+  staff = false,
+  firstOwner = false,
+}: {
+  staff?: boolean
+  firstOwner?: boolean
+}) {
   const router = useRouter()
   const [opening, transition] = useTransition()
   const l = useLoad<Catalog>('catalog'),
@@ -599,8 +605,9 @@ export function Account({ staff = false }: { staff?: boolean }) {
         <LoadState {...l} />
       </Shell>
     )
-  const title =
-    mode === 'signup'
+  const title = firstOwner
+    ? 'Set up my shop'
+    : mode === 'signup'
       ? 'Create account'
       : mode === 'reset'
         ? 'Reset password'
@@ -616,8 +623,8 @@ export function Account({ staff = false }: { staff?: boolean }) {
     })
   return (
     <Shell narrow>
-      <div className="eyebrow">{staff ? 'Staff access' : 'My account'}</div>
-      {c.user && mode !== 'password' ? (
+      <div className="eyebrow">{firstOwner ? 'First owner' : staff ? 'Staff access' : 'My account'}</div>
+      {c.user && mode !== 'password' && !firstOwner ? (
         <>
           <h1>{staff ? 'Staff access' : 'Your account'}</h1>
           {staff ? (
@@ -682,19 +689,23 @@ export function Account({ staff = false }: { staff?: boolean }) {
         <>
           <h1>{title}</h1>
           <p>
-            {staff
-              ? 'Use your individual invitation or staff account.'
-              : 'Your account is optional. You can always book as a guest.'}
+            {firstOwner
+              ? 'Sign in with the email and password you verified in Step 8. This account will control the shop.'
+              : staff
+                ? 'Use your individual invitation or staff account.'
+                : 'Your account is optional. You can always book as a guest.'}
           </p>
           <form
             className="stack"
             onSubmit={(e) => {
               e.preventDefault()
+              const ownerCode = firstOwner ? new FormData(e.currentTarget).get('ownerCode') : undefined
               void a.run(async () => {
                 const result = await api<{ message?: string; setup?: boolean }>(mode, {
                   email,
                   password,
                   staff,
+                  ownerCode,
                 })
                 if (result.message) {
                   a.say(result.message)
@@ -736,10 +747,27 @@ export function Account({ staff = false }: { staff?: boolean }) {
                 <span className="caption">At least 10 characters</span>
               </label>
             )}
+            {firstOwner && (
+              <label>
+                Owner setup code
+                <input
+                  name="ownerCode"
+                  type="password"
+                  required
+                  autoComplete="off"
+                  spellCheck={false}
+                  minLength={64}
+                  maxLength={64}
+                />
+                <span className="caption">Paste the 64 characters you saved in Step 6.</span>
+              </label>
+            )}
             {a.feedback}
             <button className="btn" disabled={a.busy || opening} aria-busy={a.busy || opening}>
               {opening
-                ? 'Opening calendar…'
+                ? firstOwner
+                  ? 'Opening shop setup…'
+                  : 'Opening calendar…'
                 : a.busy
                   ? 'Please wait…'
                   : mode === 'reset'
@@ -748,7 +776,11 @@ export function Account({ staff = false }: { staff?: boolean }) {
             </button>
           </form>
           <div className="row">
-            {mode !== 'login' ? (
+            {firstOwner ? (
+              <a className="link" href="/staff/login">
+                Already set up? Staff sign-in
+              </a>
+            ) : mode !== 'login' ? (
               <button className="link" onClick={() => modeSet('login')}>
                 Back to sign in
               </button>

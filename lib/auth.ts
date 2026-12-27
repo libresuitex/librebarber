@@ -1,3 +1,4 @@
+import { registerFirstOwner } from './first-owner'
 import { createClient, type Session } from '@supabase/supabase-js'
 import { scryptSync, timingSafeEqual } from 'node:crypto'
 import { cookies } from 'next/headers'
@@ -82,6 +83,12 @@ async function signDemo(uid: string) {
 }
 export async function auth(action: string, b: Input, uid: string | null) {
   const jar = await cookies()
+  const settingUp = b.ownerCode !== undefined
+  if (settingUp)
+    check(
+      action === 'login' && b.staff === true && live(),
+      'Owner setup is only available on a new hosted shop.',
+    )
   if (action === 'logout') {
     const access = jar.get('uc_access')?.value
     if (access && demo()) await db`delete from uc.sessions where digest=${digest(access)}`
@@ -218,6 +225,7 @@ export async function auth(action: string, b: Input, uid: string | null) {
     const setup =
       b.staff &&
       (await transaction(async (t) => {
+        if (settingUp) await registerFirstOwner(t, data.user!, b.ownerCode)
         const p = await plan(t)
         const member = p.team.find((m) => m.id === data.user!.id && m.active)
         check(member, 'Staff invitation required.')

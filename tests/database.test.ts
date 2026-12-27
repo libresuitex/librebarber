@@ -818,3 +818,51 @@ test('setup policies preserve booking switches and reject stale or invalid deadl
   assert.equal(saved.profile.cancellation, body.cancellation)
   await assert.rejects(configure('setup-policy', body, owner.uid), /settings changed/)
 })
+
+test('owner setup requires a confirmed login and private code, and only succeeds once', async () => {
+  const { registerFirstOwner } = await import('../lib/first-owner')
+  const { default: postgres } = await import('postgres')
+  const fresh = await provision('fresh')
+  const sql = postgres(fresh.env.DATABASE_URL)
+  const old = process.env
+  const code = 'a'.repeat(64)
+  const account = {
+    id: randomUUID(),
+    email: 'owner@example.test',
+    email_confirmed_at: new Date().toISOString(),
+  }
+  const attempt = (user: typeof account, input: string) =>
+    sql.begin(async (tx) => {
+      await tx`set local search_path=uc,pg_catalog`
+      await tx`select pg_advisory_xact_lock(721442)`
+      await registerFirstOwner(tx as unknown as import('../lib/db').Tx, user, input)
+    })
+  try {
+    process.env = { ...old, APP_MODE: 'production', CONTEXT: 'production', OWNER_SETUP_CODE: '' }
+    await assert.rejects(attempt(account, code))
+    process.env.OWNER_SETUP_CODE = code
+    await assert.rejects(attempt({ ...account, email_confirmed_at: '' }, code))
+    await assert.rejects(attempt(account, 'f'.repeat(64)))
+    process.env.APP_MODE = 'preview'
+    await assert.rejects(attempt(account, code))
+    process.env.APP_MODE = 'production'
+    await sql`update uc.shop set demo=true`
+    await assert.rejects(attempt(account, code))
+    await sql`update uc.shop set demo=false`
+    const results = await Promise.allSettled([
+      attempt(account, code),
+      attempt({ ...account, id: randomUUID() }, code),
+    ])
+    assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1)
+    await assert.rejects(attempt(account, code))
+    const owners = await sql`select id from uc.staff where owner and active and not barber`
+    assert.equal(owners.length, 1)
+    const actions = await sql`select actor from uc.audit where action='First owner bootstrap'`
+    assert.equal(actions.length, 1)
+    assert.equal(actions[0].actor, owners[0].id)
+  } finally {
+    process.env = old
+    await sql.end()
+    await fresh.drop()
+  }
+})

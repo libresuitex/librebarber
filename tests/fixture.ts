@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { migrate } from '../scripts/migrations.mjs'
 import { recoveryFixture } from './restore-fixture.mjs'
 import { randomBytes } from 'node:crypto'
-export async function provision(empty = false) {
+export async function provision(empty: boolean | 'fresh' = false) {
   const url = new URL(process.env.DATABASE_URL!)
   if (
     !['localhost', '127.0.0.1'].includes(url.hostname) ||
@@ -14,7 +14,7 @@ export async function provision(empty = false) {
     name = 'librebarber_test_' + randomBytes(5).toString('hex')
   await control.unsafe('create database ' + name)
   url.pathname = '/' + name
-  const recover = process.argv.includes('--restored')
+  const recover = empty !== 'fresh' && process.argv.includes('--restored')
   const drop = async () => {
     try {
       if (recover) await control.unsafe('drop database if exists ' + name + '_restore with (force)')
@@ -31,7 +31,8 @@ export async function provision(empty = false) {
       await sql.end()
     }
     const env = { ...process.env, DATABASE_URL: url.toString(), APP_MODE: 'demo' }
-    execFileSync(process.execPath, ['scripts/seed.mjs', ...(empty ? ['--empty'] : [])], { env })
+    if (empty !== 'fresh')
+      execFileSync(process.execPath, ['scripts/seed.mjs', ...(empty ? ['--empty'] : [])], { env })
     if (recover) {
       await recoveryFixture(control, url, name)
       env.DATABASE_URL = url.href
