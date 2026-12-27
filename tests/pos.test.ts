@@ -20,7 +20,8 @@ const owner = { uid: id('Owner') },
   luis = { uid: id('Luis') },
   anon = { uid: null }
 const { pos } = await import('../lib/pos')
-const run = (b: Record<string, unknown> = {}) => pos(owner.uid, b)
+const drawer = (await pos(owner.uid, { command: 'open', amount: 1000 })).drawer
+const run = (b: Record<string, unknown> = {}) => pos(owner.uid, { drawer, ...b })
 test('register permissions', async () => {
   await assert.rejects(pos(null, {}))
   await assert.rejects(pos(luis.uid, {}))
@@ -160,4 +161,13 @@ test('a reasoned correction keeps the original receipt and cannot run twice', as
   const [row] = (await run({ history: true, search: input.id })).history
   assert.equal(row.correction, 'refund')
   assert.equal(row.receipt.due, 10000)
+})
+
+test('closing counts cash net of change and corrections once', async () => {
+  await assert.rejects(run({ command: 'open', amount: 0 }))
+  const result = await run({ command: 'close', amount: 50000 })
+  const shift = result.shifts.find((s) => s.id === drawer)!
+  assert.equal(Number(shift.expected), 1000 + 19000 + 10000 + 10000 + 5500 + 8750 + 9655 + 10000)
+  await assert.rejects(run({ command: 'close', amount: 50000 }))
+  await assert.rejects(sell(await retail()))
 })

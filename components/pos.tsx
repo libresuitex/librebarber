@@ -32,6 +32,7 @@ export default function Pos({ today }: { today: string }) {
           Refresh list
         </button>
       </header>
+      {l.data && !l.error && <Drawer d={l.data} refresh={l.refresh} />}
       {history && (
         <form
           className="pos-row"
@@ -51,8 +52,10 @@ export default function Pos({ today }: { today: string }) {
       {l.data && !l.error && l.data.day === day ? (
         history ? (
           <History key={search + page} d={l.data} page={page} turn={turn} refresh={l.refresh} />
+        ) : l.data.drawer ? (
+          <Counter key={day + l.data.drawer} d={l.data} refresh={l.refresh} />
         ) : (
-          <Counter key={day} d={l.data} refresh={l.refresh} />
+          <p>Open your shift to take payments. You can still look up receipts.</p>
         )
       ) : (
         <LoadState {...l} />
@@ -133,6 +136,7 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
       const result = await api<Register>('pos', {
         day: d.day,
         command: 'pay',
+        drawer: d.drawer,
         input: { ...options, extras, id: key, booking: visit?.id, due: bill.due, currency: d.currency },
       })
       reset()
@@ -436,7 +440,10 @@ function History({
             {selected.correction ? (
               <p>Reason · {selected.reason}</p>
             ) : (
-              d.owner && <Correction key={selected.id} sale={selected} refresh={refresh} />
+              d.owner &&
+              d.drawer && (
+                <Correction drawer={d.drawer} key={selected.id} sale={selected} refresh={refresh} />
+              )
             )}
           </>
         ) : (
@@ -447,7 +454,15 @@ function History({
   )
 }
 
-function Correction({ sale, refresh }: { sale: Sale; refresh: () => Promise<void> }) {
+function Correction({
+  drawer,
+  sale,
+  refresh,
+}: {
+  drawer: string
+  sale: Sale
+  refresh: () => Promise<void>
+}) {
   const a = useAction()
   const [kind, choose] = useState('')
   return (
@@ -459,7 +474,7 @@ function Correction({ sale, refresh }: { sale: Sale; refresh: () => Promise<void
           e.preventDefault()
           const reason = new FormData(e.currentTarget).get('reason')
           void a.run(async () => {
-            await api('pos', { command: 'correct', id: sale.id, kind, reason, confirm: true })
+            await api('pos', { command: 'correct', drawer, id: sale.id, kind, reason, confirm: true })
             await refresh()
           })
         }}
@@ -498,5 +513,66 @@ function Correction({ sale, refresh }: { sale: Sale; refresh: () => Promise<void
         {a.feedback}
       </form>
     </details>
+  )
+}
+
+function Drawer({ d, refresh }: { d: Register; refresh: () => Promise<void> }) {
+  const a = useAction(),
+    cash = (n: number) => money(n, d.currency)
+  function form(id?: string) {
+    return (
+      <form
+        className="pos-row"
+        onSubmit={(e) => {
+          e.preventDefault()
+          const amount = minor(String(new FormData(e.currentTarget).get('amount')))
+          void a.run(async () => {
+            await api('pos', { command: id ? 'close' : 'open', amount, drawer: id })
+            await refresh()
+          })
+        }}
+      >
+        <label>
+          {id ? 'Cash counted including float' : 'Opening cash'}
+          <input
+            required
+            name="amount"
+            type="number"
+            min="0"
+            max="10000000"
+            step="0.01"
+            placeholder="0.00"
+          />
+        </label>
+        <button disabled={a.busy} className="btn small">
+          {id ? 'Close shift' : 'Open shift'}
+        </button>
+      </form>
+    )
+  }
+  return (
+    <section className="panel stack">
+      {!d.drawer && form()}
+      {a.feedback}
+      <details>
+        <summary>{d.drawer ? 'Shift open · Close or review' : 'Review shifts'}</summary>
+        <p>Open drawers and shifts closed on {d.day}. Counts include opening cash.</p>
+        {d.shifts.map((s) => (
+          <div key={s.id} className="stack">
+            <b>
+              {s.name} · Opening {cash(s.opening)}
+            </b>
+            {s.closed ? (
+              <p>
+                Expected {cash(Number(s.expected))} · Counted {cash(Number(s.counted))} · Difference{' '}
+                {cash(Number(s.counted) - Number(s.expected))}
+              </p>
+            ) : (
+              form(s.id)
+            )}
+          </div>
+        ))}
+      </details>
+    </section>
   )
 }

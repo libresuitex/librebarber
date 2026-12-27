@@ -44,6 +44,45 @@ export async function pos(uid: string | null, b: Input) {
     const day = z.iso.date().parse(b.day || dayOf(p.now, shop.zone))
     const from = new Date(midnight(day, shop.zone)).toISOString(),
       to = new Date(midnight(addDay(day, 1), shop.zone)).toISOString()
+    if (b.command === 'open') {
+      const [opened] =
+        await t`insert into register_shifts(cashier,opening) values(${uid},${cents.parse(b.amount)}) on conflict do nothing returning id`
+      check(opened, 'You already have an open shift.', 409)
+      await audit(t, uid, 'Register opened', null, opened.id)
+    }
+    if (b.command === 'close') {
+      const id = z.uuid().parse(b.drawer),
+        counted = cents.parse(b.amount)
+      const [closed] =
+        await t`update register_shifts set closed=clock_timestamp(),counted=${counted},expected=opening+
+(select coalesce(sum((receipt->>'cash')::bigint),0) from sales where drawer=${id})-
+(select coalesce(sum((s.receipt->>'cash')::bigint),0) from sale_corrections c join sales s on s.id=c.sale where c.drawer=${id})
+where id=${id} and closed is null and (cashier=${uid} or ${owner}) returning id,expected`
+      check(closed, 'Shift unavailable. Refresh the register.', 409)
+      await audit(
+        t,
+        uid,
+        'Register closed',
+        null,
+        id + ' · variance ' + (counted - Number(closed.expected)),
+      )
+    }
+    const shifts = await t<
+      {
+        id: string
+        name: string
+        mine: boolean
+        opened: string
+        opening: number
+        closed: string | null
+        expected: string | null
+        counted: string | null
+      }[]
+    >`
+select r.id,s.name,r.cashier=${uid} mine,opened,opening,closed,expected,counted from register_shifts r join staff s on s.id=r.cashier
+where (cashier=${uid} or ${owner}) and (closed is null or (closed>=${from} and closed<${to})) order by closed desc nulls first`
+    const drawer = shifts.find((s) => s.mine && !s.closed)?.id
+
     const completed = await t<
       {
         id: string
@@ -104,6 +143,7 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
         )
         sale = { id: prior.id, created: prior.created, receipt: prior.receipt }
       } else {
+        check(drawer && drawer === b.drawer, 'Open a shift before taking payment.', 409)
         const visit = visits.find((v) => v.id === input.booking)
         check(
           input.booking ? visit : input.extras.length && input.extras.every((e) => e.kind === 'product'),
@@ -149,13 +189,14 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
         }
         const [saved] = await t<
           Sale[]
-        >`insert into sales(id,cashier,booking,receipt,fingerprint) values(${input.id},${uid},${visit?.id ?? null},${t.json(receipt)},${fingerprint}) returning id,created,receipt`
+        >`insert into sales(drawer,id,cashier,booking,receipt,fingerprint) values(${drawer},${input.id},${uid},${visit?.id ?? null},${t.json(receipt)},${fingerprint}) returning id,created,receipt`
         if (visit) await t`insert into settlements(booking,sale) values(${visit.id},${input.id})`
         await audit(t, uid, 'Checkout recorded', visit?.id ?? null, input.id)
         sale = saved
       }
     }
     if (b.command === 'correct') {
+      check(drawer && b.drawer === drawer, 'Open your shift before correcting a payment.', 409)
       check(owner)
       const { id, kind, reason } = z
         .object({
@@ -166,15 +207,15 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
         })
         .parse(b)
       const [original] = await t<
-        { booking: string | null; receipt: Sale['receipt'] }[]
-      >`select booking,receipt from sales where id=${id}`
+        { drawer: string; booking: string | null; receipt: Sale['receipt'] }[]
+      >`select drawer,booking,receipt from sales where id=${id}`
       check(
         original && (kind === 'void' || original.receipt.due > 0),
         'Choose a paid sale for a refund.',
         409,
       )
       const [change] =
-        await t`insert into sale_corrections(sale,actor,kind,reason) values(${id},${uid},${kind},${reason}) on conflict do nothing returning sale`
+        await t`insert into sale_corrections(drawer,sale,actor,kind,reason) values(${kind === 'void' ? original.drawer : drawer},${id},${uid},${kind},${reason}) on conflict do nothing returning sale`
       check(change, 'This transaction was already corrected.', 409)
       if (kind === 'void') await t`delete from settlements where sale=${id}`
       await audit(t, uid, 'Counter ' + kind, original.booking, id + ' · ' + reason)
@@ -198,6 +239,6 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
 where (${owner} or s.cashier=${uid}) and (position(lower(${search}) in lower(s.id::text))>0 or position(lower(${search}) in lower(s.receipt->>'code'))>0)
 order by s.created desc,s.id desc limit 21 offset ${page * 20}`
         : []
-    return { history, catalog, sale, visits, owner, day, currency: shop.currency }
+    return { drawer, shifts, history, catalog, sale, visits, owner, day, currency: shop.currency }
   })
 }
