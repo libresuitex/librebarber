@@ -320,10 +320,13 @@ function Products({ d, refresh }: { d: Register; refresh: () => Promise<void> })
 
 function Receipt({ sale }: { sale: Sale }) {
   const text = receiptText(sale)
+  const [width, setWidth] = useState('standard')
   return (
     <article className="stack">
       <h3 role="status">Payment recorded</h3>
-      <pre className="sale-slip">{text}</pre>
+      <pre className="sale-slip" data-paper={width}>
+        {text}
+      </pre>
       <a
         className="link"
         download={'receipt-' + sale.id + '.txt'}
@@ -331,6 +334,17 @@ function Receipt({ sale }: { sale: Sale }) {
       >
         Download receipt
       </a>
+      <label>
+        Paper size
+        <select value={width} onChange={(e) => setWidth(e.target.value)}>
+          <option value="standard">Standard</option>
+          <option value="80">80 mm roll</option>
+          <option value="58">58 mm roll</option>
+        </select>
+      </label>
+      <button className="btn secondary small" onClick={() => window.print()}>
+        Print receipt
+      </button>
     </article>
   )
 }

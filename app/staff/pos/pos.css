@@ -70,3 +70,37 @@
   background: white;
   color: #142349;
 }
+
+@media print {
+  body:has(.sale-slip) *:not(:has(.sale-slip), .sale-slip) {
+    display: none !important;
+  }
+  body:has(.sale-slip),
+  body :has(.sale-slip) {
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: white !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  .register .sale-slip {
+    margin: auto;
+    padding: 0;
+    color: black;
+    border: 0;
+    width: 100%;
+    max-width: 150mm;
+  }
+  .sale-slip[data-paper='80'] {
+    width: 72mm;
+    font: 11pt/1.4 monospace;
+  }
+  .sale-slip[data-paper='58'] {
+    width: 48mm;
+    font: 9pt/1.4 monospace;
+  }
+}
