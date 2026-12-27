@@ -14,6 +14,7 @@ export async function financialOwner(t: Tx, uid: string | null) {
 const amount = z.number().int().min(0).max(1_000_000_000)
 const categories = z.enum(['Supplies', 'Rent', 'Utilities', 'Other'])
 const entrySchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('gcash'), amount: amount.min(-1_000_000_000) }),
   z.object({ kind: z.literal('cash'), amount }),
   z.object({
     kind: z.literal('tender'),
@@ -231,8 +232,17 @@ and b.starts_at<${from} and b.state='confirmed' and b.attendance='completed'))::
     }
     const drawer = reconcile('cash', collected('Cash'))
 
+    const [movement] = await t`select
+(select coalesce(sum(amount),0) from uc.payments where verified_at>=${from} and verified_at<${to}) verified,
+(select coalesce(sum(refund_amount),0) from uc.cases where refund_status='refunded' and refund_updated_at>=${from} and refund_updated_at<${to}) refunded`
+    const verified = Number(movement.verified),
+      refunded = Number(movement.refunded),
+      counter = collected('GCash')
+    const gcash = { verified, refunded, counter, ...reconcile('gcash', verified - refunded + counter) }
+
     return {
       start,
+      gcash,
       drawer,
       balances: period === 'day' ? balances : [],
       outstanding,

@@ -96,7 +96,7 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
           <input
             type="number"
             required
-            min="0"
+            min={kind === 'gcash' ? -10000000 : 0}
             step="0.01"
             max={kind === 'rate' ? 100 : 10000000}
             name="amount"
@@ -261,6 +261,26 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
             {r.drawer.difference === null
               ? 'Daily count incomplete'
               : 'Counted ' + cash(r.drawer.actual!) + ' · Difference ' + cash(r.drawer.difference)}
+          </p>
+        </section>
+        <section className="panel stack">
+          <h2>GCash check</h2>
+          <p>
+            Verified deposits {cash(r.gcash.verified)} + counter {cash(r.gcash.counter)} − recorded
+            refunds {cash(r.gcash.refunded)}
+          </p>
+          <b>Expected · {cash(r.gcash.expected)}</b>
+          {daily &&
+            entry(
+              'Wallet receipts less refunds',
+              'gcash',
+              r.gcash.actual ?? undefined,
+              r.gcash.revision,
+            )}
+          <p>
+            {r.gcash.difference === null
+              ? 'Daily count incomplete'
+              : 'Entered ' + cash(r.gcash.actual!) + ' · Difference ' + cash(r.gcash.difference)}
           </p>
         </section>
       </div>

@@ -127,5 +127,13 @@ test('opening through close', async () => {
   assert.equal(counted.drawer.difference, -100)
   assert.equal(counted.unrecorded, 12000)
 
+  await record({ ...tender, booking: walk.id, amount: 12000, method: 'GCash' })
+  await record({ kind: 'gcash', amount: 12000 })
+  const settled = await updated()
+  assert.equal(settled.unrecorded, 0)
+  assert.equal(settled.gcash.expected, 12000)
+  assert.equal(settled.gcash.difference, 0)
+  assert.equal((await finance(owner.uid, { day: today })).gcash.verified, 5000)
+
   assert.equal(+totals.deposits, 5000)
 })
