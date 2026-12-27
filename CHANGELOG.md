@@ -6,6 +6,14 @@
 
 These changes are on `main`. The project has no published release yet. Use a commit SHA to identify the code you tested.
 
+### Installation, scheduling and recovery · Phase 14
+
+- Owners can run installation checks, follow recovery steps and check for stable updates from System health. The three shop templates include staffing targets and booking terms for review.
+- Booking suggestions account for cleanup. Queue estimates include breaks and overruns. Leads can review waitlist matches for cancellations. The owner briefing shows recurring busy hours and checkout trends.
+- Customers can opt in to return reminders. The maintenance job needs email delivery and live reservations enabled. It looks for at least three completed visits and skips customers with an upcoming reservation.
+- Filipino labels extend to staff and setup. Keyboard navigation, focus visibility and optional photo loading have improved. Pilot worksheets identify tasks to retry and mark simulated devices.
+- Back up before applying `20270103000100_rebooking.sql`. Run the [upgrade and restore checks](docs/self-hosting.md) in isolation. Auth backups remain separate.
+
 ### Booking and staff experience · Phase 13
 
 - Choose light, dark or system appearance. Find thumb-friendly navigation on staff, account and ticket screens. Loading, empty states and action feedback use the same shop palette.

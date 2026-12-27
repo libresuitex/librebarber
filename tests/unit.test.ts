@@ -13,6 +13,7 @@ import {
   type Visit,
 } from '../lib/model'
 import {
+  compactOpening,
   openingAdvice,
   availability,
   choose,
@@ -363,4 +364,35 @@ test('late starts and cleanup warn once per affected appointment', () => {
     ],
   )
   assert.equal(delayRisks(rows, now + 11 * minute, () => 20).length, 0)
+})
+
+import { waitForecast } from '../lib/wait-forecast'
+import type { FloorVisit, Period } from '../lib/model'
+test('recommended openings account for cleanup and never add unavailable choices', () => {
+  const p = fixture()
+  p.busy.push({
+    id: 'confirmed',
+    barber: 'b',
+    chair: 1,
+    state: 'confirmed',
+    starts_at: iso(840),
+    blocked_until: iso(870),
+  } as Visit)
+  assert.equal(compactOpening(p, { ...cut, cleanup: 15 }, [iso(540), iso(795)], 'b'), iso(795))
+  assert.equal(compactOpening(p, cut, [iso(540), iso(795)], 'b'), undefined)
+})
+test('queue forecast accounts for overruns, turnaround and breaks without moving bookings', () => {
+  const cut = { id: 'now', barber: 'b', chair: 1, cleanup: 5, starts_at: iso(540) } as FloorVisit
+  const queue = [
+    { ...cut, id: 'next', starts_at: iso(590) },
+    { ...cut, id: 'last', starts_at: iso(600) },
+  ]
+  const rest = { kind: 'break', staff: 'b', starts_at: iso(625), ends_at: iso(640) } as Period
+  const result = waitForecast(at(600), [cut], queue, [rest], () => 30)
+  assert.equal(result.estimatedWait.get('next'), 40)
+  assert.equal(result.estimatedWait.get('last'), 75)
+  assert.equal(result.positions.get('last'), 2)
+  const closure = { kind: 'chair', chair: 1, starts_at: iso(635), ends_at: iso(665) } as Period
+  const closed = waitForecast(at(600), [cut], queue, [closure, rest], () => 30)
+  assert.equal(closed.estimatedWait.get('next'), 65)
 })

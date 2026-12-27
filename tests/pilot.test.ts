@@ -106,10 +106,18 @@ test('tablet accepts one walk in per retry key and rejects a replaced device', a
   await db`update uc.shop set profile=jsonb_set(profile,'{zone}',to_jsonb(${zone}::text))`
   await db`update uc.hours set opens=0,closes=1440,closed=false`
   await db`update uc.shifts set starts=0,ends=1440`
+  // The kiosk quotes a minute boundary. Leave time for both concurrent retries.
+  const [{ remaining }] =
+    await db`select ceil((60-extract(second from clock_timestamp()))*1000)::int as remaining`
+  if (remaining < 1500) await new Promise((resolve) => setTimeout(resolve, remaining + 50))
   const menu = await kiosk(k)
   const offer = menu.offers!.find((o) => o.id === 'regular')!
   assert.ok(offer.time)
   const body = { ...k, ...offer, service: offer.id, key: randomUUID() }
+  await assert.rejects(
+    kiosk({ ...body, time: new Date(Date.parse(offer.time) - 60000).toISOString() }),
+    /offer changed/,
+  )
   await assert.rejects(kiosk({ ...body, price: 1 }))
   const results = await Promise.all([kiosk(body), kiosk(body)])
   assert.equal(results[0].number, results[1].number)

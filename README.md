@@ -59,6 +59,10 @@ Staff [verify the deposit](docs/media/review.webp) before Alex gets a receipt. A
 
 ### What’s new
 
+- **Owner checks** · Open **Settings → System health → Installation doctor** to check the connection and find fixes. [Verify an upgrade or restore](docs/self-hosting.md) before moving a shop.
+- **Smarter scheduling** · See times that fit between appointments, wait estimates that include breaks and the next waitlist match after a cancellation. Customers can opt in to haircut reminders.
+- **Easier access** · Choose Filipino for your shop, use arrow keys for booking dates and times, or turn on **Data saver** in the footer to skip optional photos.
+
 - **Daily overview** · Choose **Customize overview** on the owner calendar. Press **Ctrl K** or **⌘ K** to find bookings and open staff tools. Drag a future visit in the visual calendar to propose a change. The guest must accept it.
 - **Booking experience** · Publish portraits in **Team & chairs** and examples in **Services**. Customers can review a barber’s next opening, keep a digital ticket and repeat their usual cut. [Upgrade notes](docs/shop-setup.md#upgrading-an-existing-installation) cover existing installations.
 

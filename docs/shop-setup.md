@@ -24,7 +24,7 @@ The step menu lets you return to any screen. Progress and public profile drafts 
 ## Set up your first shop
 
 1. Open **Set up your shop** or **Edit business profile**. Enter your name, location, address and HTTPS contact page. Add a phone number or directions link if useful.
-2. Pick your currency, time zone and customer labels. English and Filipino cover navigation and key booking steps. Staff tools and some explanatory text remain in English. Write your own service names and policies in your preferred language.
+2. Pick your currency, time zone and shop language. Reload after saving. Filipino covers booking, staff navigation, owner setup and many controls. Some dynamic messages and editorial text remain in English. Write your own service names and policies in your preferred language.
 3. Choose **Original**, **Pine**, **Plum** or custom colors. Check the preview. Use a dark background and light accent for contrast.
 4. Write your welcome message, service inclusions and story. Customize the receipt footer, reminder introduction and email signature. Try `Thanks for choosing {shop} for your {service}.` The demo sends no mail.
 5. Enter up to six in-shop payment choices separated by commas, such as `Cash, Card`. These record customer preferences. Collect payment at the shop. Enter your cancellation policy, review and save.
@@ -51,7 +51,7 @@ In **Settings → Import and export**, choose an import type and use **Load samp
 
 The standalone demo applies migrations at startup. Keep the existing database and sign in with your current password. Updating the app does not reseed the shop.
 
-For a hosted installation, back up PostgreSQL and apply only pending [migrations](../supabase/migrations) in filename order through [20270102000200_service_photos.sql](../supabase/migrations/20270102000200_service_photos.sql). Confirm the shop name, address, contact link and payment details in Settings before accepting new bookings. The sample address has no directions link.
+For a hosted installation, back up PostgreSQL and apply only pending [migrations](../supabase/migrations) in filename order through [20270103000100_rebooking.sql](../supabase/migrations/20270103000100_rebooking.sql). Confirm the shop name, address, contact link and payment details in Settings before accepting new bookings. The sample address has no directions link.
 
 New bookings use `LB-` references. Earlier references still work in owner recovery and retain their original calendar IDs. Keep the existing database schema, role and scheduled expiry job.
 

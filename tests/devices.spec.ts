@@ -21,6 +21,8 @@ for (const [width, height] of [
     const href = await page.getByText('Save results').getAttribute('href')
     const file = JSON.parse(decodeURIComponent(href!.split(',')[1]))
     expect(file.answers).toHaveLength(8)
+    expect(file.simulated).toBe(true)
+    expect(file.retest).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
     expect(file.device).toBe('Emulated browser')
     await page.getByText('Review previous answer').click()
     await expect(page.getByText('Task 8 of 8')).toBeVisible()

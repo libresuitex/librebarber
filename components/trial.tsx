@@ -19,6 +19,8 @@ export function Worksheet({
   const [kind, select] = useState('')
   const index = answers.length
   const done = index === steps.length
+  const retest = answers.flatMap((a, i) => (a.result === 'Passed' ? [] : [i + 1]))
+  const simulated = kind === 'Emulated browser'
   return (
     <section className="panel stack">
       <h1>{title}</h1>
@@ -84,9 +86,18 @@ export function Worksheet({
           <h2 role="status">
             {answers.filter((a) => a.result === 'Passed').length} {words('of')} {index} {words('passed')}
           </h2>
-          {answers.map((a) => (
+          {simulated && <p>{words('Browser simulation only. Repeat on a physical device.')}</p>}
+          {retest.length > 0 && (
+            <p>
+              <strong>{words('Try these tasks again')}</strong> · {retest.join(', ')}
+            </p>
+          )}
+          {answers.map((a, i) => (
             <p key={a.task}>
-              <b>{a.result}</b> · {a.task} {a.reason && ' — ' + a.reason}
+              <b>
+                {i + 1}. {words(a.result)}
+              </b>{' '}
+              · {a.task} {a.reason && ' — ' + a.reason}
             </p>
           ))}
           <a
@@ -100,7 +111,13 @@ export function Worksheet({
             }
             href={
               'data:application/json;charset=utf-8,' +
-              encodeURIComponent(JSON.stringify({ title, device: kind || undefined, answers }, null, 2))
+              encodeURIComponent(
+                JSON.stringify(
+                  { title, device: kind || undefined, simulated, retest, answers },
+                  null,
+                  2,
+                ),
+              )
             }
           >
             {words('Save results')}

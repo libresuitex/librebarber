@@ -7,8 +7,8 @@ export default function Page() {
     <main className="wrap stack py-8" id="main">
       <p>Owner practice · Fictional shift</p>
       <p>
-        Ask a shop owner to try each task without instructions. The observer records what happened.
-        Nothing here changes bookings, stock or payments.
+        Ask a shop owner to try each task without instructions. Record any help you give. Repeat blocked
+        or skipped tasks after fixes. Nothing here changes bookings, stock or payments.
       </p>
       <FirstRun />
       <div className="grid gap-6 items-start md:grid-cols-2">

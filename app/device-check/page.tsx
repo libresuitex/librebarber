@@ -16,7 +16,7 @@ export default function Page() {
           'Use a screen reader to choose an appointment time and hear the selected date.',
           'Open the keyboard and enter a sample name. Check that you can still reach Continue.',
           'Scan the lobby code and check in with a test appointment.',
-          'Go offline before submitting. Reconnect and check that the schedule refreshes.',
+          'Turn on Data saver in the footer. Go offline before submitting. Reconnect and check the schedule.',
           'Receive a test reminder on a consenting device, open it and disable reminders.',
           'Close the app and reopen it. Confirm you can reach your bookings.',
         ]}
