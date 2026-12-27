@@ -184,3 +184,15 @@ test('personal reminder follows visit frequency and opt out', async () => {
   assert.equal((await details(owner, { client: other })).reminder, null)
   assert.equal((await details(other, { command: 'remind', on: false })).reminder, null)
 })
+
+test('inactive list excludes recent and upcoming visits', async () => {
+  const id = randomUUID()
+  await db`insert into uc.customers(id,name,phone) values(${id},'Inactive','09000000002')`
+  await cut(id, 100)
+  await cut(id, 140)
+  const inactive = async () => (await directory(owner, { inactive: true })).rows.map((x) => x.id)
+  assert.deepEqual(await inactive(), [id])
+  const future = await cut(id, -10)
+  await db`update uc.bookings set attendance='scheduled' where id=${future.id}`
+  assert.deepEqual(await inactive(), [])
+})

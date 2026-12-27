@@ -8,9 +8,10 @@ import type { Directory } from '@/lib/customers'
 import { useLoad, LoadState } from './ui'
 export default function Customers() {
   const [q, search] = useState(''),
+    [inactive, filter] = useState(false),
     [page, turn] = useState(0),
     [id, pick] = useState('')
-  const l = useLoad<Directory>('directory', { q, page })
+  const l = useLoad<Directory>('directory', { q, page, inactive })
   const selected = l.data?.rows.find((c) => c.id === id)
   return (
     <div className="clients">
@@ -32,6 +33,20 @@ export default function Customers() {
             Name or mobile number
             <input name="q" type="search" maxLength={100} />
           </label>
+          <label>
+            <input
+              type="checkbox"
+              disabled={!inactive && !l.data?.rules.inactiveDays}
+              checked={inactive}
+              onChange={(e) => {
+                filter(e.target.checked)
+                turn(0)
+                pick('')
+              }}
+            />{' '}
+            Inactive repeat visitors{' '}
+            {l.data?.rules.inactiveDays ? '· ' + l.data.rules.inactiveDays + ' days' : ''}
+          </label>
           <button className="btn small">Search</button>
         </form>
       </header>
@@ -52,6 +67,7 @@ export default function Customers() {
                 <b>{c.name || 'Unnamed customer'}</b>
                 <br />
                 {c.phone || 'No phone'} · {c.count} visits
+                {c.inactive ? ' · Inactive' : ''}
               </button>
             ))}
             <div className="client-row">
@@ -486,6 +502,7 @@ function Settings({ d, refresh }: { d: Directory; refresh: Refresh }) {
           const f = new FormData(e.currentTarget)
           const rules = {
             enabled: f.has('enabled'),
+            inactiveDays: Number(f.get('inactiveDays')),
             referral: Number(f.get('referral')),
             birthdayValue: Number(f.get('birthdayValue')),
             tiersEnabled: f.has('tiersEnabled'),
@@ -553,6 +570,10 @@ function Settings({ d, refresh }: { d: Directory; refresh: Refresh }) {
         <label>
           Referral points for a friend’s first paid visit (0 off)
           <input name="referral" type="number" min="0" required defaultValue={r.referral} />
+        </label>
+        <label>
+          Days before a repeat visitor is inactive (0 off)
+          <input name="inactiveDays" type="number" min="0" required defaultValue={r.inactiveDays} />
         </label>
         {a.feedback}
         <button className="btn small" disabled={a.busy}>

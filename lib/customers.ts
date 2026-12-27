@@ -11,6 +11,7 @@ export type Client = {
   phone: string
   preference: string
   count: number
+  inactive: boolean
   last: string | null
 }
 export type Directory = Awaited<ReturnType<typeof directory>>
@@ -28,13 +29,17 @@ export async function directory(uid: string | null, b: Input) {
       .min(0)
       .max(100000)
       .parse(b.page ?? 0)
+    const config = await settings(t)
+    const inactive = z.boolean().parse(b.inactive ?? false)
+    const days = config.rules.inactiveDays
     const rows = await t<
       Client[]
-    >`select c.id,c.name,c.phone,c.preference,count(b.id)::int as count,max(b.starts_at) as last from customers c
+    >`with history as (select c.id,c.name,c.phone,c.preference,count(b.id)::int as count,max(b.starts_at) as last from customers c
 left join bookings b on b.customer=c.id and b.attendance='completed' and b.state='confirmed'
 where position(lower(${q}) in lower(c.name))>0 or position(${q} in c.phone)>0
-group by c.id order by max(b.starts_at) desc nulls last,c.id limit 31 offset ${page * 30}`
-    return { rows, zone: shop.zone, ...(await settings(t)) }
+group by c.id), results as (select h.*, (${days}>0 and h.count>=2 and h.last<now()-${days}*interval '1 day' and not exists(select from bookings x where x.customer=h.id and x.starts_at>now() and x.state in ('request','hold','review','confirmed'))) inactive from history h)
+select * from results where not ${inactive} or inactive order by last desc nulls last,id limit 31 offset ${page * 30}`
+    return { rows, zone: shop.zone, ...config }
   })
 }
 

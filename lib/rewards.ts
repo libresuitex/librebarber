@@ -3,6 +3,7 @@ import { check, type Tx } from './db'
 const count = z.number().int().min(0).max(100000)
 export const program = z.object({
   enabled: z.boolean().default(false),
+  inactiveDays: count.default(60),
   referral: count.default(0),
   birthdayValue: count.default(0),
   tiersEnabled: z.boolean().default(false),
