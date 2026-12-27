@@ -14,6 +14,7 @@ const checkout = z
     booking: z.uuid().optional(),
     currency: z.string(),
     due: cents,
+    received: cents.optional(),
     extras: z
       .array(
         z.object({ kind: z.enum(['service', 'product']), id: z.string().min(1).max(120), price: cents }),
@@ -114,7 +115,7 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
           check(line, 'An item has changed. Remove it and refresh the list.', 409)
           items.push(line)
         }
-        const bill = ticket(items, visit?.credit ?? 0)
+        const bill = ticket(items, visit?.credit ?? 0, input)
         check(
           input.currency === shop.currency && bill.due === input.due && bill.change >= 0,
           'Total changed. Refresh the ticket.',

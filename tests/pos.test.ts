@@ -92,3 +92,9 @@ test('standalone product sales preserve historical prices', async () => {
   await run({ command: 'retire', id: input.extras[0].id })
   await assert.rejects(sell({ ...input, id: randomUUID() }))
 })
+
+test('reject short cash and calculate change in minor units', async () => {
+  const input = await retail()
+  await assert.rejects(sell({ ...input, received: 9999 }))
+  assert.equal((await sell({ ...input, received: 15050 })).sale?.receipt.change, 5050)
+})

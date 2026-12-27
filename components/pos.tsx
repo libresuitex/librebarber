@@ -31,6 +31,36 @@ export default function Pos({ today }: { today: string }) {
     </div>
   )
 }
+function minor(value: string) {
+  return Math.round(Number(value) * 100)
+}
+function Amount({
+  label,
+  value,
+  set,
+  placeholder,
+}: {
+  label: string
+  value: string
+  set: (s: string) => void
+  placeholder?: string
+}) {
+  return (
+    <label>
+      {label}
+      <input
+        type="number"
+        inputMode="decimal"
+        value={value}
+        placeholder={placeholder ?? '0.00'}
+        min="0"
+        max="10000000"
+        step="0.01"
+        onChange={(e) => set(e.target.value)}
+      />
+    </label>
+  )
+}
 function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) {
   const [id, pick] = useState('')
   const visit = d.visits.find((v) => v.id === id)
@@ -42,9 +72,12 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
     ? [{ kind: 'service', id: visit.id, name: visit.title, price: visit.price }]
     : []
   items.push(...extras)
-  const bill = ticket(items, visit?.credit ?? 0)
+  const [received, setReceived] = useState('')
+  const options = { received: received === '' ? undefined : minor(received) }
+  const bill = ticket(items, visit?.credit ?? 0, options)
   function reset(value = '') {
     pick(value)
+    setReceived('')
     setExtras([])
     rotate(crypto.randomUUID())
     show(undefined)
@@ -54,7 +87,7 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
       const result = await api<Register>('pos', {
         day: d.day,
         command: 'pay',
-        input: { extras, id: key, booking: visit?.id, due: bill.due, currency: d.currency },
+        input: { ...options, extras, id: key, booking: visit?.id, due: bill.due, currency: d.currency },
       })
       reset()
       show(result.sale)
@@ -133,7 +166,17 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
             <div className="pos-row total">
               Due <span>{cash(bill.due)}</span>
             </div>
-            <button className="btn" disabled={action.busy} onClick={pay}>
+            <Amount
+              label="Cash received"
+              value={received}
+              set={setReceived}
+              placeholder={'Exact · ' + cash(bill.cash)}
+            />
+            <div className="pos-row">
+              {bill.change < 0 ? 'Still due' : 'Change'}
+              <strong>{cash(Math.abs(bill.change))}</strong>
+            </div>
+            <button className="btn" disabled={action.busy || bill.change < 0} onClick={pay}>
               Record cash payment
             </button>
           </>
