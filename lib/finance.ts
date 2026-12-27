@@ -37,7 +37,7 @@ function keyOf(e: Entry) {
   if (e.kind === 'expense') return e.kind + e.category
   return e.kind === 'rate' ? e.kind + e.barber : e.kind
 }
-async function records(t: Tx, start: string, end: string, currency: string) {
+export async function records(t: Tx, start: string, end: string, currency: string) {
   const rows = await t<
     { action: string; detail: string; id: string }[]
   >`select id::text as id,action,detail from uc.audit where action>=${prefix + start} and action<${prefix + end} and action like 'Business report · %' order by uc.audit.id`

@@ -1,9 +1,14 @@
+import { records } from './finance'
+import { audit, digest } from './db'
+import { ticket, type Sale, type Line } from './ticket'
 import { check, plan, transaction, type Input } from './db'
 import { role } from './schedule'
 import { profile } from './business'
 import { dayOf, midnight, addDay } from './model'
 import { z } from 'zod'
 
+const cents = z.number().int().min(0).max(1_000_000_000)
+const checkout = z.object({ id: z.uuid(), booking: z.uuid(), currency: z.string(), due: cents }).strict()
 export type Register = Awaited<ReturnType<typeof pos>>
 export async function pos(uid: string | null, b: Input) {
   return transaction(async (t) => {
@@ -20,7 +25,7 @@ export async function pos(uid: string | null, b: Input) {
     const day = z.iso.date().parse(b.day || dayOf(p.now, shop.zone))
     const from = new Date(midnight(day, shop.zone)).toISOString(),
       to = new Date(midnight(addDay(day, 1), shop.zone)).toISOString()
-    const visits = await t<
+    const completed = await t<
       {
         id: string
         code: string
@@ -33,6 +38,55 @@ export async function pos(uid: string | null, b: Input) {
     >`select b.id,b.code,b.title,b.price,coalesce(p.amount,0) credit,b.barber,s.name assigned from bookings b join staff s on s.id=b.barber left join payments p on p.booking=b.id
 where b.state='confirmed' and b.attendance='completed' and b.starts_at>=${from} and b.starts_at<${to}
 and not exists(select from settlements where booking=b.id) order by b.starts_at`
-    return { visits, owner, day, currency: shop.currency }
+    const manual = new Set(
+      (await records(t, day, addDay(day, 1), shop.currency)).flatMap((e) =>
+        e.value.kind === 'tender' && !['Unrecorded', 'Unpaid'].includes(e.value.method)
+          ? [e.value.booking]
+          : [],
+      ),
+    )
+    const visits = completed.filter((v) => !manual.has(v.id))
+    let sale: Sale | undefined
+    if (b.command === 'pay') {
+      const input = checkout.parse(b.input)
+      const fingerprint = digest(JSON.stringify(input))
+      const [prior] = await t<
+        (Sale & { fingerprint: string; cashier: string })[]
+      >`select id,created,receipt,fingerprint,cashier from sales where id=${input.id}`
+      if (prior) {
+        check(
+          prior.cashier === uid && prior.fingerprint === fingerprint,
+          'Payment already recorded. Check the receipt.',
+          409,
+        )
+        sale = { id: prior.id, created: prior.created, receipt: prior.receipt }
+      } else {
+        const visit = visits.find((v) => v.id === input.booking)
+        check(visit, 'This visit is no longer available for checkout.', 409)
+        const items: Line[] = [{ kind: 'service', id: visit.id, name: visit.title, price: visit.price }]
+        const bill = ticket(items, visit.credit)
+        check(
+          input.currency === shop.currency && bill.due === input.due && bill.change >= 0,
+          'Total changed. Refresh the ticket.',
+          409,
+        )
+        const receipt = {
+          ...bill,
+          shop: shop.name,
+          currency: shop.currency,
+          zone: shop.zone,
+          code: visit.code,
+          barber: visit.barber,
+          assigned: visit.assigned,
+        }
+        const [saved] = await t<
+          Sale[]
+        >`insert into sales(id,cashier,booking,receipt,fingerprint) values(${input.id},${uid},${visit.id},${t.json(receipt)},${fingerprint}) returning id,created,receipt`
+        await t`insert into settlements(booking,sale) values(${visit.id},${input.id})`
+        await audit(t, uid, 'Checkout recorded', visit.id, input.id)
+        sale = saved
+      }
+    }
+    return { sale, visits, owner, day, currency: shop.currency }
   })
 }

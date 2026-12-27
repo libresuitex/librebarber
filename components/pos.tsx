@@ -1,6 +1,8 @@
 'use client'
 import { useState } from 'react'
 import type { Register } from '@/lib/pos'
+import { api, useAction } from './ui'
+import { ticket, type Line, type Sale } from '@/lib/ticket'
 import { money } from '@/lib/model'
 import { useLoad, LoadState } from './ui'
 export default function Pos({ today }: { today: string }) {
@@ -29,9 +31,33 @@ export default function Pos({ today }: { today: string }) {
     </div>
   )
 }
-function Counter({ d }: { d: Register; refresh: () => Promise<void> }) {
+function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) {
   const [id, pick] = useState('')
   const visit = d.visits.find((v) => v.id === id)
+  const [sale, show] = useState<Sale>()
+  const action = useAction()
+  const [key, rotate] = useState('')
+  const items: Line[] = visit
+    ? [{ kind: 'service', id: visit.id, name: visit.title, price: visit.price }]
+    : []
+  const bill = ticket(items, visit?.credit ?? 0)
+  function reset(value = '') {
+    pick(value)
+    rotate(crypto.randomUUID())
+    show(undefined)
+  }
+  function pay() {
+    void action.run(async () => {
+      const result = await api<Register>('pos', {
+        day: d.day,
+        command: 'pay',
+        input: { id: key, booking: visit?.id, due: bill.due, currency: d.currency },
+      })
+      reset()
+      show(result.sale)
+      await refresh()
+    })
+  }
   const cash = (n: number) => money(n, d.currency)
   return (
     <div className="pos-grid">
@@ -39,7 +65,7 @@ function Counter({ d }: { d: Register; refresh: () => Promise<void> }) {
         <h2>Completed visits</h2>
         <label>
           Booking
-          <select value={visit?.id ?? ''} onChange={(e) => pick(e.target.value)}>
+          <select disabled={action.busy} value={visit?.id ?? ''} onChange={(e) => reset(e.target.value)}>
             <option value="">Choose a visit</option>
             {d.visits.map((v) => (
               <option key={v.id} value={v.id}>
@@ -52,13 +78,30 @@ function Counter({ d }: { d: Register; refresh: () => Promise<void> }) {
       </section>
       <section className="panel stack">
         <h2>Current ticket</h2>
-        {visit ? (
-          <div className="ticket-line">
-            {visit.title}
-            <b>{cash(visit.price)}</b>
+        {action.feedback}
+        {sale && (
+          <p role="status">
+            Paid · {sale.receipt.code} · {cash(sale.receipt.due)}
+          </p>
+        )}
+        {items.map((item, i) => (
+          <div key={i} className="ticket-line">
+            {item.name}
+            <b>{cash(item.price)}</b>
           </div>
-        ) : (
-          <p>Choose a booking to review the bill.</p>
+        ))}
+        {items.length > 0 && (
+          <>
+            <div className="ticket-line">
+              Verified deposit<b>−{cash(bill.credit)}</b>
+            </div>
+            <div className="pos-row total">
+              Due <span>{cash(bill.due)}</span>
+            </div>
+            <button className="btn" disabled={action.busy} onClick={pay}>
+              Record cash payment
+            </button>
+          </>
         )}
       </section>
     </div>

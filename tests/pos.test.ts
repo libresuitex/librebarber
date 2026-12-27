@@ -7,8 +7,7 @@ const fixture = await provision()
 Object.assign(process.env, fixture.env)
 const { db, transaction, plan } = await import('../lib/db')
 const { reserve } = await import('../lib/reservations')
-const { dashboard } = await import('../lib/admin')
-const { finance, recordFinance } = await import('../lib/finance')
+
 after(async () => {
   await db.end()
   await fixture.drop()
@@ -26,4 +25,50 @@ test('register permissions', async () => {
   await assert.rejects(pos(null, {}))
   await assert.rejects(pos(luis.uid, {}))
   assert.equal((await run()).owner, true)
+})
+
+const at = (d: number, m = 600) => new Date(midnight(addDay(today, d)) + m * minute).toISOString()
+let seq = 0
+const body = (time: string, barber: string = '', service = 'regular', mode = 'hold') => ({
+  time,
+  barber,
+  service,
+  mode,
+  price: service === 'regular' ? 12000 : 10000,
+  deposit: 5000,
+  duration: 30,
+  cleanup: 0,
+  key: randomUUID(),
+  name: 'Fixture ' + seq,
+  phone: '090' + String(++seq).padStart(8, '0'),
+})
+async function book(
+  b: ReturnType<typeof body> & { reminderEmail?: string },
+  who: { uid: string | null } = anon,
+) {
+  return (await reserve('book', b, who)) as { id: string; token: string }
+}
+const guest = (v: { token: string }) => ({ uid: null, guest: v.token })
+async function paid(v: { id: string; token: string }, ref: string) {
+  await reserve('claim', { id: v.id, reference: ref }, guest(v))
+  const details = await reserve('reference', { id: v.id }, owner)
+  return { id: v.id, ...details, matched: true }
+}
+
+test('apply a verified deposit once', async () => {
+  const confirmed = await book(body(at(2), marco.uid))
+  const data = await paid(confirmed, 'sim 009981')
+  await reserve('verify', data, owner)
+
+  await db`update uc.bookings set starts_at=starts_at-interval '3 days',ends_at=ends_at-interval '3 days',blocked_until=blocked_until-interval '3 days' where id=${confirmed.id}`
+  for (const status of ['checked-in', 'in-service', 'completed'])
+    await reserve('attendance', { id: confirmed.id, status }, owner)
+  const input = { booking: confirmed.id, id: randomUUID(), currency: 'PHP', due: 7000 }
+  const pay = (changes = {}) =>
+    run({ command: 'pay', day: addDay(today, -1), input: { ...input, ...changes } })
+  await assert.rejects(pay({ due: 12000 }))
+  const result = await pay()
+  assert.equal(result.sale?.receipt.credit, 5000)
+  assert.deepEqual((await pay()).sale, result.sale)
+  await assert.rejects(pay({ id: randomUUID() }))
 })
