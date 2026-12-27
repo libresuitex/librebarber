@@ -14,6 +14,13 @@ export async function financialOwner(t: Tx, uid: string | null) {
 const amount = z.number().int().min(0).max(1_000_000_000)
 const categories = z.enum(['Supplies', 'Rent', 'Utilities', 'Other'])
 const entrySchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('cash'), amount }),
+  z.object({
+    kind: z.literal('tender'),
+    booking: z.uuid(),
+    method: z.enum(['Cash', 'GCash', 'Other', 'Unpaid', 'Unrecorded']),
+    amount,
+  }),
   z.object({ kind: z.literal('expense'), category: categories, amount }),
   z.object({ kind: z.literal('rate'), barber: z.uuid(), amount: amount.max(10000) }),
 ])
@@ -22,6 +29,7 @@ const prefix = 'Business report · '
 // Append-only records share the shop's protected audit trail and backup lifecycle.
 // Latest revision of a key wins. Stale forms cannot overwrite another device's entry.
 function keyOf(e: Entry) {
+  if (e.kind === 'tender') return e.kind + e.booking
   if (e.kind === 'expense') return e.kind + e.category
   return e.kind === 'rate' ? e.kind + e.barber : e.kind
 }
@@ -46,6 +54,15 @@ export async function recordFinance(uid: string | null, b: Input) {
     check(shop.currency === b.currency, 'Currency changed. Refresh the report.', 409)
     const value = entrySchema.parse(b.value)
     if (value.kind === 'rate') check((await t`select id from staff where id=${value.barber}`).length)
+    if (value.kind === 'tender') {
+      const [v] =
+        await t`select starts_at,price-coalesce(p.amount,0) balance from bookings b left join payments p on p.booking=b.id where b.id=${value.booking} and b.state='confirmed' and b.attendance='completed'`
+      check(
+        v && dayOf(v.starts_at, shop.zone) === day && v.balance === value.amount && v.balance > 0,
+        'Visit changed. Refresh this report.',
+        409,
+      )
+    }
     const existing = (await records(t, day, addDay(day, 1), shop.currency)).find(
       (e) => keyOf(e.value) === keyOf(value),
     )
@@ -176,8 +193,50 @@ and b.starts_at<${from} and b.state='confirmed' and b.attendance='completed'))::
       }
     })
     const spend = expenses.reduce((sum, x) => sum + x.total, 0)
+
+    const tenders = new Map(
+      entries.flatMap((e) =>
+        e.value.kind === 'tender'
+          ? [[e.value.booking, { ...e.value, revision: e.revision }] as const]
+          : [],
+      ),
+    )
+    const balances = done
+      .filter((v) => v.price > v.credit)
+      .map((v) => {
+        const amount = v.price - v.credit
+        const tender = tenders.get(v.id)
+        return {
+          booking: v.id,
+          code: v.code,
+          amount,
+          method: tender?.amount === amount ? tender.method : 'Unrecorded',
+          revision: tender?.revision,
+        }
+      })
+    const collected = (method: string) =>
+      balances.reduce((sum, v) => sum + (v.method === method ? v.amount : 0), 0)
+    const outstanding = collected('Unpaid'),
+      unrecorded = collected('Unrecorded')
+    const reconcile = (kind: Entry['kind'], expected: number) => {
+      const counts = entries.filter((e) => e.value.kind === kind)
+      const actual =
+        counts.length === days.length ? counts.reduce((sum, e) => sum + e.value.amount, 0) : null
+      return {
+        expected,
+        actual,
+        difference: actual === null ? null : actual - expected,
+        revision: counts[0]?.revision,
+      }
+    }
+    const drawer = reconcile('cash', collected('Cash'))
+
     return {
       start,
+      drawer,
+      balances: period === 'day' ? balances : [],
+      outstanding,
+      unrecorded,
       expenses,
       spend,
       commissions,

@@ -117,5 +117,15 @@ test('opening through close', async () => {
   await record({ ...supplies, amount: 3200 }, expense.revision)
   assert.equal((await finance(owner.uid, { day, period: 'week' })).spend, 3200)
 
+  const tender = { kind: 'tender', booking: confirmed.id, method: 'Cash', amount: 7000 }
+  await assert.rejects(record({ ...tender, booking: missing.id }))
+  await assert.rejects(record({ ...tender, amount: 12000 }))
+  await record(tender)
+  await record({ kind: 'cash', amount: 6900 })
+  const counted = await updated()
+  assert.equal(counted.drawer.expected, 7000)
+  assert.equal(counted.drawer.difference, -100)
+  assert.equal(counted.unrecorded, 12000)
+
   assert.equal(+totals.deposits, 5000)
 })

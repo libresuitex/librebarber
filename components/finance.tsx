@@ -214,6 +214,55 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
           )}
           <p>Sales less expenses, before commissions · {cash(r.sales - r.spend)}</p>
         </section>
+
+        <section className="panel stack">
+          <h2>After deposits</h2>
+          <p>
+            Unpaid · {cash(r.outstanding)} · Unrecorded · {cash(r.unrecorded)}
+          </p>
+          {daily ? (
+            <>
+              {r.balances.map((v) => (
+                <label key={v.booking}>
+                  {v.code} · {cash(v.amount)}
+                  <select
+                    value={v.method}
+                    disabled={action.busy}
+                    onChange={(e) =>
+                      void save(
+                        { kind: 'tender', booking: v.booking, amount: v.amount, method: e.target.value },
+                        v.revision,
+                      )
+                    }
+                  >
+                    {['Unrecorded', 'Cash', 'GCash', 'Other', 'Unpaid'].map((m) => (
+                      <option key={m}>{m}</option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+              <p>Choose how each remaining balance was paid. This only records the payment method.</p>
+            </>
+          ) : (
+            <p>Open a day to record payments.</p>
+          )}
+        </section>
+        <section className="panel stack">
+          <h2>Cash check</h2>
+          <p>Recorded cash · {cash(r.drawer.expected)}</p>
+          {daily &&
+            entry(
+              'Cash from cuts, excluding opening float',
+              'cash',
+              r.drawer.actual ?? undefined,
+              r.drawer.revision,
+            )}
+          <p>
+            {r.drawer.difference === null
+              ? 'Daily count incomplete'
+              : 'Counted ' + cash(r.drawer.actual!) + ' · Difference ' + cash(r.drawer.difference)}
+          </p>
+        </section>
       </div>
     </>
   )
