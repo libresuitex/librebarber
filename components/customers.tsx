@@ -50,6 +50,7 @@ export default function Customers() {
           <button className="btn small">Search</button>
         </form>
       </header>
+      {l.data && <Insights stats={l.data.stats} />}
       {l.data && <Settings key={l.data.revision} d={l.data} refresh={l.refresh} />}
       {!l.data || l.error ? (
         <LoadState {...l} />
@@ -720,5 +721,38 @@ function Reminder({ d, refresh }: { d: Details; refresh: Refresh }) {
       </label>
       {a.feedback}
     </div>
+  )
+}
+
+function Insights({ stats: s }: { stats: Directory['stats'] }) {
+  return (
+    <details className="panel">
+      <summary>Customer insights · all linked accounts</summary>
+      <div className="client-row">
+        <p>
+          <b>{money(s.paid)}</b>
+          <br />
+          Lifetime payments after refunds, excluding tips
+        </p>
+        <p>
+          <b>
+            {s.repeat} of {s.visitors}{' '}
+            {s.visitors ? '(' + Math.round((100 * s.repeat) / s.visitors) + '%)' : ''}
+          </b>
+          <br />
+          Visitors who returned
+        </p>
+        <p>
+          <b>{s.members} members</b>
+          <br />
+          {s.redemptions} rewards used
+        </p>
+        <p>
+          <b>{s.rating ? s.rating + ' / 5' : 'No ratings yet'}</b>
+          <br />
+          Private feedback
+        </p>
+      </div>
+    </details>
   )
 }

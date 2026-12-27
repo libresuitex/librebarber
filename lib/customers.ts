@@ -39,7 +39,28 @@ left join bookings b on b.customer=c.id and b.attendance='completed' and b.state
 where position(lower(${q}) in lower(c.name))>0 or position(${q} in c.phone)>0
 group by c.id), results as (select h.*, (${days}>0 and h.count>=2 and h.last<now()-${days}*interval '1 day' and not exists(select from bookings x where x.customer=h.id and x.starts_at>now() and x.state in ('request','hold','review','confirmed'))) inactive from history h)
 select * from results where not ${inactive} or inactive order by last desc nulls last,id limit 31 offset ${page * 30}`
-    return { rows, zone: shop.zone, ...config }
+    const [stats] = await t<
+      {
+        paid: number
+        visitors: number
+        repeat: number
+        members: number
+        redemptions: number
+        rating: string | null
+      }[]
+    >`
+with totals as (
+select b.customer, count(*) filter(where b.state='confirmed' and b.attendance='completed') visits,
+sum(coalesce(p.amount,0)-case when c.refund_status='refunded' then c.refund_amount else 0 end+
+case when sc.sale is null then coalesce((a.receipt->>'due')::int-(a.receipt->>'tip')::int,0) else 0 end) paid
+from bookings b left join staff s on s.id=b.barber left join payments p on p.booking=b.id left join cases c on c.booking=b.id
+left join settlements l on l.booking=b.id left join sales a on a.id=l.sale left join sale_corrections sc on sc.sale=a.id
+where b.customer is not null group by b.customer)
+select coalesce(sum(paid),0)::float8 paid,count(*) filter(where visits>0)::int visitors,count(*) filter(where visits>=2)::int repeat,
+(select count(*)::int from members where joined) members,
+(select count(*)::int from reward_events e where perk in ('points','stamp','birthday') and not exists(select from sale_corrections sc where sc.sale=e.sale)) redemptions,
+(select round(avg(stars),1)::text from visit_feedback) rating from totals`
+    return { stats, rows, zone: shop.zone, ...config }
   })
 }
 

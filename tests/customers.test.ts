@@ -196,3 +196,12 @@ test('inactive list excludes recent and upcoming visits', async () => {
   await db`update uc.bookings set attendance='scheduled' where id=${future.id}`
   assert.deepEqual(await inactive(), [])
 })
+
+test('owner insights include all linked customers regardless of filter', async () => {
+  const { stats } = await directory(owner, { q: 'not found' })
+  assert.equal(stats.members, 2)
+  assert.equal(stats.redemptions, 2)
+  assert.equal(stats.rating, '5.0')
+  assert.equal(stats.paid, (await details(client, {})).spent + (await details(other, {})).spent)
+  assert.ok(stats.repeat >= 3)
+})
