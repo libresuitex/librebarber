@@ -6,6 +6,13 @@
 
 These changes are on `main`. The project has no published release yet. Use a commit SHA to identify the code you tested.
 
+### Booking and staff experience · Phase 13
+
+- Choose light, dark or system appearance. Find thumb-friendly navigation on staff, account and ticket screens. Loading, empty states and action feedback use the same shop palette.
+- Add optional barber portraits and service photos with permission. Review a barber’s next opening and see arrival and payment details together. Signed-in guests can revisit their usual cut and rewards.
+- Customize daily metrics on this browser, use permission-aware staff search and drag a future visit to propose a change. The guest keeps their current time until they accept.
+- Existing shops need the portraits and service photos migrations before publishing images. Back up before upgrading.
+
 ### Reliability · Phase 12
 
 - [Protect your shop](docs/reliability.md) with optional two-step sign-in, device sign-out, privacy requests, scheduled snapshots and guided recovery. Hosted upgrades require six migrations and a fresh sign-in.

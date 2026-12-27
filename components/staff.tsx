@@ -10,6 +10,7 @@ import { Scissors } from '@phosphor-icons/react/dist/ssr/Scissors'
 import { ListChecks } from '@phosphor-icons/react/dist/ssr/ListChecks'
 import { Gear } from '@phosphor-icons/react/dist/ssr/Gear'
 import { StaffSearch } from './staff-search'
+import { ArrowsClockwise } from '@phosphor-icons/react/dist/ssr/ArrowsClockwise'
 import { Empty } from './empty'
 import { Appearance } from './appearance'
 import { DayOverview } from './day-overview'
@@ -240,13 +241,24 @@ export function Staff({ section }: { section: Section }) {
       {d && !menuOpen && (
         <nav className="shift-switch" aria-label="Shift shortcuts">
           {nav
-            .filter((key) => key === 'calendar' || key === 'requests')
-            .map((key) => (
-              <Link key={key} href={'/staff/' + key} aria-current={section === key ? 'page' : undefined}>
-                <StaffLinkLabel label={key === 'calendar' ? 'Calendar' : 'Requests'} />
-              </Link>
-            ))}
-          <button onClick={() => void l.refresh()}>Refresh</button>
+            .filter((key) => key === 'calendar' || key === 'requests' || key === 'pos')
+            .map((key) => {
+              const Icon = navIcons[key]
+              return (
+                <Link
+                  key={key}
+                  href={'/staff/' + key}
+                  aria-current={section === key ? 'page' : undefined}
+                >
+                  <Icon size={20} aria-hidden />
+                  <StaffLinkLabel label={key === 'requests' ? 'Requests' : navigation[key]} />
+                </Link>
+              )
+            })}
+          <button onClick={() => void l.refresh()}>
+            <ArrowsClockwise size={20} aria-hidden />
+            Refresh
+          </button>
         </nav>
       )}
       <main id="main" className="staffbody">
@@ -388,40 +400,11 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
           now={d.now}
           owner={d.role === 'owner' ? d.uid : undefined}
         />
-        <div className="calendar-tools">
-          {d.role === 'owner' ? (
-            <OnlinePause
-              key={String(d.shop.online_paused)}
-              paused={!!d.shop.online_paused}
-              refresh={refresh}
-            />
-          ) : (
-            d.shop.online_paused && (
-              <p role="status">Online bookings paused. Walk-ins still available.</p>
-            )
-          )}
-          {d.paused && (
-            <p className="alert" role="status">
-              Closed for new bookings on {dateLabel(day)}. Review existing visits.
-            </p>
-          )}
-          {d.role === 'owner' && day >= d.today && day <= addDay(d.today, 60) && (
-            <Disruptions
-              key={day + String(d.paused)}
-              d={d}
-              day={day}
-              refresh={refresh}
-              open={(id) => {
-                setFilter('')
-                showNoShows(false)
-                open(id)
-              }}
-            />
-          )}
-
-          {d.role === 'owner' && <Devices />}
-          <Access />
-        </div>
+        {d.paused && (
+          <p className="alert" role="status">
+            Closed for new bookings on {dateLabel(day)}. Review existing visits.
+          </p>
+        )}
         {day === d.today && d.notices && (
           <ShiftTools>
             {d.role === 'owner' && <FirstDay key={d.uid} uid={d.uid} />}
@@ -539,6 +522,35 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
             </div>
           )}
         </section>
+        <div className="calendar-tools">
+          {d.role === 'owner' ? (
+            <OnlinePause
+              key={String(d.shop.online_paused)}
+              paused={!!d.shop.online_paused}
+              refresh={refresh}
+            />
+          ) : (
+            d.shop.online_paused && (
+              <p role="status">Online bookings paused. Walk-ins still available.</p>
+            )
+          )}
+          {d.role === 'owner' && day >= d.today && day <= addDay(d.today, 60) && (
+            <Disruptions
+              key={day + String(d.paused)}
+              d={d}
+              day={day}
+              refresh={refresh}
+              open={(id) => {
+                setFilter('')
+                showNoShows(false)
+                open(id)
+              }}
+            />
+          )}
+
+          {d.role === 'owner' && <Devices />}
+          <Access />
+        </div>
         <ShopFloor
           d={d}
           refresh={refresh}

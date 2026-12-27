@@ -1,4 +1,8 @@
 'use client'
+import { House } from '@phosphor-icons/react/dist/ssr/House'
+import { CalendarCheck } from '@phosphor-icons/react/dist/ssr/CalendarCheck'
+import { UserCircle } from '@phosphor-icons/react/dist/ssr/UserCircle'
+import { Scissors } from '@phosphor-icons/react/dist/ssr/Scissors'
 import { Appearance } from './appearance'
 import { InstallButton } from './install'
 import { defaults } from '@/lib/business'
@@ -337,7 +341,14 @@ export function Dialog({
     return () => d.close()
   }, [])
   return (
-    <dialog ref={ref} aria-label={title} onCancel={close}>
+    <dialog
+      ref={ref}
+      aria-label={title}
+      onCancel={(e) => {
+        e.preventDefault()
+        close()
+      }}
+    >
       <div className="row">
         <h2>{title}</h2>
         <button className="icon" onClick={close} aria-label="Close">
@@ -421,12 +432,33 @@ export function hoursText(c: Catalog) {
     : 'See opening hours'
 }
 export function Shell({ children, narrow = false }: { children: ReactNode; narrow?: boolean }) {
+  const path = usePathname()
   return (
     <>
       <Header />
       <main id="main" className={narrow ? 'narrow stack public-content' : 'wrap content public-content'}>
         {children}
       </main>
+      {(path === '/bookings' || path === '/account') && (
+        <nav className="guest-switch" aria-label="Customer shortcuts">
+          <Link href="/">
+            <House aria-hidden size={20} />
+            Home
+          </Link>
+          <Link href="/book">
+            <Scissors aria-hidden size={20} />
+            Book
+          </Link>
+          <Link href="/bookings" aria-current={path === '/bookings' ? 'page' : undefined}>
+            <CalendarCheck aria-hidden size={20} />
+            Visits
+          </Link>
+          <Link href="/account" aria-current={path === '/account' ? 'page' : undefined}>
+            <UserCircle aria-hidden size={20} />
+            Profile
+          </Link>
+        </nav>
+      )}
     </>
   )
 }

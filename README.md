@@ -59,6 +59,9 @@ Staff [verify the deposit](docs/media/review.webp) before Alex gets a receipt. A
 
 ### What’s new
 
+- **Daily overview** · Choose **Customize overview** on the owner calendar. Press **Ctrl K** or **⌘ K** to find bookings and open staff tools. Drag a future visit in the visual calendar to propose a change. The guest must accept it.
+- **Booking experience** · Publish portraits in **Team & chairs** and examples in **Services**. Customers can review a barber’s next opening, keep a digital ticket and repeat their usual cut. [Upgrade notes](docs/shop-setup.md#upgrading-an-existing-installation) cover existing installations.
+
 - **[Protect your shop](docs/reliability.md)** · Set up two-step sign-in, recover interrupted bookings, pause online requests and schedule backups.
 - **[Try a shift with a shop owner](docs/shop-pilot.md)** · Set up an anonymous queue screen, tablet kiosk and QR check in. Practice a shift and record device test results.
 - **[Your first working day](docs/working-day.md)** · Rehearse a shift without changing live records. Check the morning schedule, follow up on payments and leave tasks for the next shift.

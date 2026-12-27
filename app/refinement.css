@@ -631,3 +631,85 @@ body dialog {
 .timeline-track:has(.timeline-visit:active) {
   background-color: var(--tint);
 }
+.guest-switch {
+  display: none;
+}
+@media (max-width: 949px) {
+  .staff-shell .shift-switch,
+  .guest-switch {
+    display: flex;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 12;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    background: var(--surface);
+    color: var(--quiet);
+    border-top: 1px solid var(--stroke);
+    gap: 4px;
+  }
+  .staff-shell .shift-switch > *,
+  .guest-switch > * {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    font: 700 0.75rem/1rem var(--font-sans);
+    align-content: center;
+    gap: 4px;
+    min-height: 52px;
+    border: none;
+    border-radius: 10px;
+  }
+  .staff-shell .shift-switch a[aria-current],
+  .guest-switch a[aria-current] {
+    color: var(--action);
+    background: var(--tint);
+  }
+  .staff-shell .staffbody,
+  .public-content:has(+ .guest-switch) {
+    padding-bottom: calc(100px + env(safe-area-inset-bottom));
+  }
+  body:has(dialog[open], input:focus, textarea:focus, .public-head.open)
+    :is(.shift-switch, .guest-switch) {
+    display: none;
+  }
+  html:has(.shift-switch, .guest-switch) {
+    scroll-padding-bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+  .staff-shell .staffbody :is(button.link, summary) {
+    min-height: 44px;
+  }
+}
+[data-theme='dark'] .shop-strip {
+  color: #132044;
+}
+@media (min-width: 1201px) {
+  .staff-shell .staffhead > .wrap {
+    gap: 16px;
+    padding-block: 18px;
+  }
+  .staff-shell .staffhead nav .nav-group a {
+    padding: 8px;
+    min-height: 40px;
+  }
+}
+.day-overview:not(:has(> div:nth-child(3))) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+}
+.staff-shell .quick-find:focus-visible {
+  outline: 3px solid var(--uc-lime);
+  outline-offset: 3px;
+}
+@media (max-width: 949px) {
+  .quick-find kbd {
+    display: none;
+  }
+  .staff-shell .staffhead > .wrap {
+    padding-block: 8px;
+  }
+  .staff-shell .workspace > section {
+    gap: 14px;
+  }
+  .staff-shell .staffhead .quick-find {
+    font-size: 0.875rem;
+  }
+}
