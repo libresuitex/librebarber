@@ -145,7 +145,7 @@ export function ShopFloor({
     </div>
   )
   return (
-    <section className="shop-floor stack smallgap" aria-label="Live shop overview">
+    <section id="shop-floor" className="shop-floor stack smallgap" aria-label="Live shop overview">
       <div className="row flex-wrap">
         <h2>Shop floor</h2>
         <span className="caption" role="status">

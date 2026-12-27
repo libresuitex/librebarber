@@ -1,4 +1,4 @@
-import { morning } from './day'
+import { morning, notices } from './day'
 import { saveBusiness } from './business-settings'
 import { z } from 'zod'
 import {
@@ -151,6 +151,7 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
       ...(action === 'calendar'
         ? {
             workload,
+            ...(lead && day === today ? { notices: await notices(t) } : {}),
             ...(owner && day === today ? { briefing: await morning(t, p, today, from, to) } : {}),
             weeklyWorkload: Array.from({ length: 7 }, (_, offset) => {
               const forecastDay = addDay(today, offset)

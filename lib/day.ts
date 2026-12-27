@@ -20,3 +20,12 @@ export async function morning(t: Tx, p: Plan, day: string, from: string, to: str
     .map((m) => m.name)
   return { ...counts, low, roster }
 }
+
+export async function notices(t: Tx) {
+  const [row] = await t<{ requests: number; reviews: number; cases: number }[]>`
+ select count(*) filter(where state='request')::int requests,
+ count(*) filter(where state='review')::int reviews,
+ (select count(*)::int from cases where resolution is null) cases
+ from bookings where state in ('request','review')`
+  return row
+}

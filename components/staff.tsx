@@ -20,6 +20,7 @@ import {
 import { Loading, api, Arrow, Copy, Dialog, Feedback, Logo, LoadState, useAction, useLoad } from './ui'
 import { Move } from './booking'
 import { Briefing } from './briefing'
+import { DayCenter } from './day-center'
 import { FirstDay } from './first-day'
 import dynamic from 'next/dynamic'
 import { CheckoutLink, ShopFloor } from './shop-floor'
@@ -298,6 +299,7 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
         {heading}
         {d.role === 'owner' && <FirstDay key={d.uid} uid={d.uid} />}
         {day === d.today && <Briefing d={d} />}
+        {day === d.today && <DayCenter d={d} />}
         <hr />
         <ShopFloor
           d={d}
