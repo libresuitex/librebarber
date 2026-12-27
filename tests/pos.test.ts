@@ -76,3 +76,19 @@ test('apply a verified deposit once', async () => {
   assert.deepEqual((await pay(combined)).sale, result.sale)
   await assert.rejects(pay({ id: randomUUID() }))
 })
+
+async function retail() {
+  const product = (await run({ command: 'product', name: randomUUID(), price: 10000 })).catalog.filter(
+    (x) => x.kind === 'product',
+  )
+  const item = product[0]
+  return { id: randomUUID(), currency: 'PHP', due: 10000, extras: [item] }
+}
+const sell = (input: object) => run({ command: 'pay', input })
+test('standalone product sales preserve historical prices', async () => {
+  const input = await retail()
+  const result = await sell(input)
+  assert.equal(result.sale?.receipt.items[0].price, 10000)
+  await run({ command: 'retire', id: input.extras[0].id })
+  await assert.rejects(sell({ ...input, id: randomUUID() }))
+})

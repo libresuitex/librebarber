@@ -11,7 +11,7 @@ const cents = z.number().int().min(0).max(1_000_000_000)
 const checkout = z
   .object({
     id: z.uuid(),
-    booking: z.uuid(),
+    booking: z.uuid().optional(),
     currency: z.string(),
     due: cents,
     extras: z
@@ -62,6 +62,27 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
     const catalog: Line[] = p.services
       .filter((s) => s.visible)
       .map(({ id, name, price }) => ({ kind: 'service', id, name, price }))
+    if (b.command === 'product') {
+      check(owner)
+      const { name, price } = z
+        .object({ name: z.string().trim().min(1).max(80), price: cents.min(1) })
+        .parse(b)
+      const [product] =
+        await t`insert into products(name,price) values(${name},${price}) on conflict do nothing returning id`
+      check(product, 'This product already exists.', 409)
+      await audit(t, uid, 'Product added', null, name)
+    }
+    if (b.command === 'retire') {
+      check(owner)
+      const [retired] =
+        await t`update products set active=false where id=${z.uuid().parse(b.id)} and active returning name`
+      check(retired, 'Product already retired.', 409)
+      await audit(t, uid, 'Product retired', null, retired.name)
+    }
+    const products = await t<
+      Line[]
+    >`select 'product' kind,id,name,price from products where active order by name`
+    catalog.push(...products)
     let sale: Sale | undefined
     if (b.command === 'pay') {
       const input = checkout.parse(b.input)
@@ -78,8 +99,14 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
         sale = { id: prior.id, created: prior.created, receipt: prior.receipt }
       } else {
         const visit = visits.find((v) => v.id === input.booking)
-        check(visit, 'This visit is no longer available for checkout.', 409)
-        const items: Line[] = [{ kind: 'service', id: visit.id, name: visit.title, price: visit.price }]
+        check(
+          input.booking ? visit : input.extras.length && input.extras.every((e) => e.kind === 'product'),
+          'This visit is no longer available for checkout.',
+          409,
+        )
+        const items: Line[] = visit
+          ? [{ kind: 'service', id: visit.id, name: visit.title, price: visit.price }]
+          : []
         for (const extra of input.extras) {
           const line = catalog.find(
             (row) => row.kind === extra.kind && row.id === extra.id && row.price === extra.price,
@@ -87,7 +114,7 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
           check(line, 'An item has changed. Remove it and refresh the list.', 409)
           items.push(line)
         }
-        const bill = ticket(items, visit.credit)
+        const bill = ticket(items, visit?.credit ?? 0)
         check(
           input.currency === shop.currency && bill.due === input.due && bill.change >= 0,
           'Total changed. Refresh the ticket.',
@@ -98,15 +125,15 @@ and not exists(select from settlements where booking=b.id) order by b.starts_at`
           shop: shop.name,
           currency: shop.currency,
           zone: shop.zone,
-          code: visit.code,
-          barber: visit.barber,
-          assigned: visit.assigned,
+          code: visit?.code ?? '',
+          barber: visit?.barber ?? '',
+          assigned: visit?.assigned ?? '',
         }
         const [saved] = await t<
           Sale[]
-        >`insert into sales(id,cashier,booking,receipt,fingerprint) values(${input.id},${uid},${visit.id},${t.json(receipt)},${fingerprint}) returning id,created,receipt`
-        await t`insert into settlements(booking,sale) values(${visit.id},${input.id})`
-        await audit(t, uid, 'Checkout recorded', visit.id, input.id)
+        >`insert into sales(id,cashier,booking,receipt,fingerprint) values(${input.id},${uid},${visit?.id ?? null},${t.json(receipt)},${fingerprint}) returning id,created,receipt`
+        if (visit) await t`insert into settlements(booking,sale) values(${visit.id},${input.id})`
+        await audit(t, uid, 'Checkout recorded', visit?.id ?? null, input.id)
         sale = saved
       }
     }

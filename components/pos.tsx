@@ -68,8 +68,13 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
         <h2>Completed visits</h2>
         <label>
           Booking
-          <select disabled={action.busy} value={visit?.id ?? ''} onChange={(e) => reset(e.target.value)}>
+          <select
+            disabled={action.busy}
+            value={id === 'retail' ? id : (visit?.id ?? '')}
+            onChange={(e) => reset(e.target.value)}
+          >
             <option value="">Choose a visit</option>
+            <option value="retail">Product sale only</option>
             {d.visits.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.code} · {v.assigned} · {v.title}
@@ -78,21 +83,24 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
           </select>
         </label>
         {!d.visits.length && <p>No visits waiting. Mark a cut completed on the calendar first.</p>}
-        {visit && (
+        {(visit || id === 'retail') && (
           <>
-            <h2>Add a service</h2>
-            {d.catalog.map((item) => (
-              <button
-                key={item.kind + item.id}
-                disabled={action.busy || extras.length >= 40}
-                className="btn secondary small"
-                onClick={() => setExtras([...extras, item])}
-              >
-                + {item.name} · {cash(item.price)}
-              </button>
-            ))}
+            <h2>Add items</h2>
+            {d.catalog
+              .filter((x) => visit || x.kind === 'product')
+              .map((item) => (
+                <button
+                  key={item.kind + item.id}
+                  disabled={action.busy || extras.length >= 40}
+                  className="btn secondary small"
+                  onClick={() => setExtras([...extras, item])}
+                >
+                  + {item.name} · {cash(item.price)}
+                </button>
+              ))}
           </>
         )}
+        {d.owner && <Products d={d} refresh={refresh} />}
       </section>
       <section className="panel stack">
         <h2>Current ticket</h2>
@@ -106,18 +114,18 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
           <div key={i} className="ticket-line">
             {item.name}
             <b>{cash(item.price)}</b>
-            {i > 0 && (
+            {(i > 0 || !visit) && (
               <button
                 className="link"
                 disabled={action.busy}
-                onClick={() => setExtras(extras.filter((_, index) => index !== i - 1))}
+                onClick={() => setExtras(extras.filter((_, index) => index !== i - (visit ? 1 : 0)))}
               >
                 Remove
               </button>
             )}
           </div>
         ))}
-        {visit && (
+        {(visit || id === 'retail') && items.length > 0 && (
           <>
             <div className="ticket-line">
               Verified deposit<b>−{cash(bill.credit)}</b>
@@ -132,5 +140,63 @@ function Counter({ d, refresh }: { d: Register; refresh: () => Promise<void> }) 
         )}
       </section>
     </div>
+  )
+}
+
+function Products({ d, refresh }: { d: Register; refresh: () => Promise<void> }) {
+  const a = useAction()
+  return (
+    <details>
+      <summary>Manage products</summary>
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault()
+          const form = e.currentTarget,
+            data = new FormData(form)
+          void a.run(async () => {
+            await api('pos', {
+              command: 'product',
+              name: data.get('name'),
+              price: Math.round(Number(data.get('price')) * 100),
+            })
+            form.reset()
+            await refresh()
+          })
+        }}
+      >
+        <label>
+          Product name
+          <input name="name" required maxLength={80} />
+        </label>
+        <label>
+          Unit price
+          <input name="price" required type="number" step="0.01" min="0.01" />
+        </label>
+        <button className="btn small" disabled={a.busy}>
+          Add product
+        </button>
+      </form>
+      {a.feedback}
+      {d.catalog
+        .filter((x) => x.kind === 'product')
+        .map((item) => (
+          <div className="ticket-line" key={item.id}>
+            {item.name} · {money(item.price, d.currency)}
+            <button
+              disabled={a.busy}
+              className="link"
+              onClick={() =>
+                void a.run(async () => {
+                  await api('pos', { command: 'retire', id: item.id })
+                  await refresh()
+                })
+              }
+            >
+              Retire
+            </button>
+          </div>
+        ))}
+    </details>
   )
 }
