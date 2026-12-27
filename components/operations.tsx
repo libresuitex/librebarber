@@ -12,6 +12,9 @@ export function Operations() {
   return (
     <>
       <Privacy owner />
+      <a className="link" href="/help" target="_blank" rel="noreferrer">
+        Troubleshoot a shop problem
+      </a>
       <details className="panel" onToggle={(e) => toggle(e.currentTarget.open)}>
         <summary>System health{d?.warning ? ' · Check backups' : ''}</summary>
         <p>
