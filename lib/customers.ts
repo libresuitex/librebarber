@@ -1,3 +1,5 @@
+import { dayOf, addDay } from './model'
+import { profile as business } from './business'
 import { program, settings, wallets } from './rewards'
 import sharp from 'sharp'
 import { z } from 'zod'
@@ -164,6 +166,9 @@ and exists(select from bookings b join settlements l on l.booking=b.id where b.c
 and not exists(select from bookings b join settlements l on l.booking=b.id where b.customer=m.customer)
 returning m.customer`
       check(matched, 'Use a different member’s active code before your first checkout.', 409)
+    } else if (b.command === 'remind') {
+      check(viewer === 'self' && profile)
+      await t`insert into members(customer,reminders) values(${id},${z.boolean().parse(b.on)}) on conflict(customer) do update set reminders=excluded.reminders`
     } else check(!b.command)
     const visits =
       viewer === 'barber'
@@ -211,8 +216,36 @@ where b.customer=${id} order by b.starts_at desc`
           >`select case when paid then code::text else '' end code,not paid and referred_by is null canrefer from members cross join lateral(select exists(select from bookings b join settlements l on l.booking=b.id where b.customer=${id}) paid) x where customer=${id}`
         : []
 
+    const reminders =
+      viewer === 'self' && !!(await t`select reminders from members where customer=${id}`)[0]?.reminders
+    const recent = visits
+      .filter((v) => v.state === 'confirmed' && v.attendance === 'completed')
+      .slice(0, 6)
+    let reminder = null
+    if (
+      reminders &&
+      recent.length >= 2 &&
+      !visits.some(
+        (v) =>
+          Date.parse(v.starts_at) > Date.now() &&
+          ['request', 'hold', 'review', 'confirmed'].includes(v.state),
+      )
+    ) {
+      const zone = business((await t`select profile from shop where id=1`)[0].profile).zone
+      const last = recent[0]
+      const gap = Math.round(
+        (Date.parse(last.starts_at) - Date.parse(recent[recent.length - 1].starts_at)) /
+          86400000 /
+          (recent.length - 1),
+      )
+      const day = addDay(dayOf(last.starts_at, zone), Math.max(7, Math.min(90, gap)))
+      reminder = { day, due: day <= dayOf(Date.now(), zone), service: last.service, barber: last.barber }
+    }
     return {
       viewer,
+      reminders,
+      reminder,
+      hasProfile: !!profile,
       invite,
       tier:
         wallet && rules.tiersEnabled

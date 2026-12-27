@@ -139,6 +139,7 @@ export function ClientCard({ client, visit }: { client?: string; visit?: string 
   const d = l.data
   return (
     <section className="stack">
+      {d.viewer === 'self' && d.hasProfile && <Reminder d={d} refresh={l.refresh} />}
       {d.viewer !== 'barber' && <Wallet d={d} refresh={l.refresh} />}
       {d.viewer !== 'self' && (
         <Note key={d.note?.revision} client={client} visit={visit} note={d.note} refresh={l.refresh} />
@@ -274,7 +275,7 @@ export function PassportPanel({ visit }: { visit?: string }) {
   const [open, set] = useState(false)
   return (
     <details className="panel" onToggle={(e) => set(e.currentTarget.open)}>
-      <summary>{visit ? 'Customer preferences' : 'Haircut passport'}</summary>
+      <summary>{visit ? 'Customer preferences' : 'Haircut passport, rewards & reminders'}</summary>
       {open && <ClientCard visit={visit} />}
     </details>
   )
@@ -663,5 +664,40 @@ function Wallet({ d, refresh }: { d: Details; refresh: Refresh }) {
       )}
       {a.feedback}
     </section>
+  )
+}
+
+function Reminder({ d, refresh }: { d: Details; refresh: Refresh }) {
+  const a = useAction(),
+    next = d.reminder
+  return (
+    <div className="stack">
+      {next && (
+        <a
+          className="link"
+          href={
+            '/book?' +
+            new URLSearchParams({ service: next.service, barber: next.barber || '', repeat: '1' })
+          }
+        >
+          {next.due ? 'Time for a trim? Book again' : 'Suggested visit · ' + dateLabel(next.day)}
+        </a>
+      )}
+      <label>
+        <input
+          type="checkbox"
+          checked={d.reminders}
+          disabled={a.busy}
+          onChange={() =>
+            void a.run(async () => {
+              await api('client-details', { command: 'remind', on: !d.reminders })
+              await refresh()
+            })
+          }
+        />{' '}
+        Suggest my next cut here after two visits when I have no upcoming bookings
+      </label>
+      {a.feedback}
+    </div>
   )
 }

@@ -176,3 +176,11 @@ test('referral awards once and reverses with the source sale', async () => {
   await correct(sale.sale!.id)
   assert.equal((await details(client, {})).wallet!.points, w.wallet!.points)
 })
+
+test('personal reminder follows visit frequency and opt out', async () => {
+  assert.equal((await details(other, {})).reminder, null)
+  const d = await details(other, { command: 'remind', on: true })
+  assert.ok(d.reminder?.due)
+  assert.equal((await details(owner, { client: other })).reminder, null)
+  assert.equal((await details(other, { command: 'remind', on: false })).reminder, null)
+})
