@@ -1,3 +1,4 @@
+import { Rehearsal } from './rehearsal'
 import { useState } from 'react'
 import { api, useAction } from '../ui'
 import type { StageProps } from './stages'
@@ -85,6 +86,7 @@ export function Preview({ d, move, next, record }: StageProps) {
       <button className="btn" disabled={!result} onClick={next}>
         Review launch checklist
       </button>
+      <Rehearsal services={services} />
     </>
   )
 }
