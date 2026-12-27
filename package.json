@@ -34,7 +34,8 @@
     "maintenance": "node --env-file-if-exists=.env.host scripts/maintenance.mjs",
     "providers": "node scripts/providers.mjs",
     "test:recovery": "node --env-file=.env.local --import tsx tests/database.test.ts --restored",
-    "backup:schedule": "node scripts/run-backups.mjs"
+    "backup:schedule": "node scripts/run-backups.mjs",
+    "restore:guide": "node scripts/restore-guide.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
