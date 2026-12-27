@@ -1,0 +1,56 @@
+.lobby {
+  background: #101e3e;
+  color: #fff;
+  min-height: 100dvh;
+  padding: clamp(1rem, 4vw, 4rem);
+  display: grid;
+  align-content: start;
+  gap: 2rem;
+  font:
+    500 1.125rem/1.75rem var(--font-manrope),
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.lobby header {
+  justify-content: space-between;
+  color: #ddff64;
+}
+.lobby-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 2rem;
+}
+.lobby h1,
+.lobby h2 {
+  font-family: inherit;
+  font-size: 1.875rem;
+  line-height: 2.25rem;
+  font-weight: 600;
+  text-wrap: balance;
+  margin-bottom: 1rem;
+}
+.lobby-line {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  background: #203358;
+  border-radius: 1rem;
+  padding: 1rem;
+  margin-block: 0.75rem;
+}
+.lobby-line strong,
+.lobby-number {
+  font-size: 2.25rem;
+  line-height: 2.5rem;
+  color: #ddff64;
+  font-variant-numeric: tabular-nums;
+}
+.lobby p {
+  color: #dce5fc;
+  text-wrap: pretty;
+}
+.lobby .link {
+  color: #ddff64;
+}

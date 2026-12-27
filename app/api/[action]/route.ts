@@ -1,3 +1,4 @@
+import { pair, screen } from '@/lib/lobby'
 import { handover } from '@/lib/day'
 import { directory, configureClub, cutPhoto, details } from '@/lib/customers'
 import { stockReport, inventory, inventoryPhoto, movements } from '@/lib/inventory'
@@ -53,7 +54,9 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
         ? req.headers.get('x-real-ip')
         : null
     await throttle(ip && isIP(ip) ? ip : 'local', action)
+    if (action === 'screen') return json(await screen(b))
     const who = await identity()
+    if (action === 'pair') return json(await pair(who.uid, b))
     if (action === 'client-details') return json(await details(who.uid, b))
     if (action === 'cut-photo') return json(await cutPhoto(who.uid, b))
     if (action === 'club') return json(await configureClub(who.uid, b))

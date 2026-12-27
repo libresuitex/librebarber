@@ -1,3 +1,4 @@
+import { ticketNumber } from './lobby'
 import { closing, morning, notices, pendingNotes } from './day'
 import { saveBusiness } from './business-settings'
 import { z } from 'zod'
@@ -147,7 +148,7 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
       role: r,
       chairs,
       visits: visits.map((v) => present(v, lead ? 'lead' : 'barber')),
-      floor,
+      floor: floor?.map((v) => ({ ...v, ticket: ticketNumber(v.id) })),
       ...(action === 'calendar'
         ? {
             workload,

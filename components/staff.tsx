@@ -21,6 +21,7 @@ import { Loading, api, Arrow, Copy, Dialog, Feedback, Logo, LoadState, useAction
 import { Move } from './booking'
 import { ShiftTools } from './shift-tools'
 import { Briefing } from './briefing'
+import { Devices } from './devices'
 import { ClosingChecklist, DayCenter } from './day-center'
 import { Handover } from './handover'
 import { FirstDay } from './first-day'
@@ -309,6 +310,7 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
           </ShiftTools>
         )}
         <hr />
+        {d.role === 'owner' && <Devices />}
         <ShopFloor
           d={d}
           refresh={refresh}

@@ -188,7 +188,7 @@ export type Dashboard = Catalog & { regionLocked?: boolean } & Pick<
       scheduled_balance: number
     }
   }
-export type FloorVisit = Pick<
+export type FloorVisit = { ticket?: string } & Pick<
   Visit,
   | 'id'
   | 'name'

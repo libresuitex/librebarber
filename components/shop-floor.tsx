@@ -85,6 +85,7 @@ export function ShopFloor({
           <div key={v.id} className="stack smallgap">
             <button className="floor-visit" onClick={() => open(v.id)}>
               <b>{v.name}</b>
+              {v.ticket && <span className="caption">Ticket {v.ticket}</span>}
               <span>
                 {clock(v.starts_at)} · {v.assigned || v.title}
               </span>
@@ -215,6 +216,7 @@ export function ShopFloor({
             <div key={v.id} className="row flex-wrap">
               <button className="floor-visit" onClick={() => open(v.id)}>
                 <b>{v.name}</b>
+                {v.ticket && <span className="caption">Ticket {v.ticket}</span>}
                 <span>
                   {clock(v.starts_at)} · {v.title}
                 </span>
@@ -239,6 +241,7 @@ export function ShopFloor({
           {late.map((v) => (
             <button key={v.id} className="floor-visit late-visit" onClick={() => open(v.id)}>
               <b>{v.name}</b>
+              {v.ticket && <span className="caption">Ticket {v.ticket}</span>}
               <span>
                 {lateMinutes(v.starts_at, v.attendance, d.now)} min late · {clock(v.starts_at)}
               </span>
