@@ -45,13 +45,14 @@ export default function Inventory() {
         </div>
       </section>
       <nav className="inv-tabs" aria-label="Inventory tools">
-        {['Stock', 'Suppliers', 'Orders'].map((x) => (
+        {['Stock', 'Suppliers', 'History', 'Orders'].map((x) => (
           <button aria-pressed={tab === x} key={x} onClick={() => openTab(x)}>
             {x}
           </button>
         ))}
       </nav>
       {tab === 'Orders' && <Orders d={d} refresh={l.refresh} />}
+      {tab === 'History' && <History d={d} />}
       {tab === 'Suppliers' && (
         <section className="panel">
           <h2>Suppliers</h2>
@@ -504,6 +505,78 @@ function Orders({ d, refresh }: { d: InventoryData; refresh: Refresh }) {
           )}
         </details>
       ))}
+    </section>
+  )
+}
+
+function History({ d }: { d: InventoryData }) {
+  const [id, choose] = useState(''),
+    [offset, page] = useState(0)
+  const l = useLoad<Awaited<ReturnType<typeof import('@/lib/inventory').movements>>>(
+    'inventory-history',
+    { id: id || null, offset },
+  )
+  return (
+    <section className="panel stack">
+      <h2>Stock movements</h2>
+      <label>
+        Item history
+        <select
+          value={id}
+          onChange={(e) => {
+            choose(e.target.value)
+            page(0)
+          }}
+        >
+          <option value="">All items</option>
+          {d.items.map((i) => (
+            <option key={i.id} value={i.id}>
+              {i.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {!l.data || l.error ? (
+        <LoadState {...l} />
+      ) : (
+        <>
+          {!l.data.rows.length && <p>No movements recorded.</p>}
+          {l.data.rows.slice(0, 30).map((x) => (
+            <div className="inv-row" key={x.id}>
+              <div>
+                <b>
+                  {x.name} · {x.kind}
+                </b>
+                <p>
+                  {new Date(x.created).toLocaleString('en-GB', { timeZone: d.zone })} · {x.actor}
+                </p>
+                <small>
+                  {x.note} {x.source?.slice(0, 8)}
+                </small>
+              </div>
+              <div>
+                {x.delta > 0 ? '+' : ''}
+                {x.delta} {x.unit} · {money(Number(x.cost), d.currency)}
+                <p>
+                  Balance {x.balance} {x.unit}
+                </p>
+              </div>
+            </div>
+          ))}
+          <div className="inv-head">
+            <button className="link" disabled={!offset} onClick={() => page(offset - 30)}>
+              Newer
+            </button>
+            <button
+              className="link"
+              disabled={l.data.rows.length <= 30}
+              onClick={() => page(offset + 30)}
+            >
+              Older
+            </button>
+          </div>
+        </>
+      )}
     </section>
   )
 }

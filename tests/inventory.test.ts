@@ -108,3 +108,14 @@ test('receive a multi-line order only once under contention', async () => {
   assert.equal((await stock(x.id)).quantity, 4)
   assert.equal(+(await stock(y.id)).worth, 6000)
 })
+
+test('movement history isolates private actor and cost information', async () => {
+  const { movements } = await import('../lib/inventory')
+  await assert.rejects(movements(null, {}))
+  const x = await create('Cape')
+  await receive(x, 7, 4567)
+  const { rows } = await movements(owner, { id: x.id })
+  assert.equal(rows[0].balance, 7)
+  assert.equal(rows.length, 1)
+  assert.equal(+rows[0].cost, 4567)
+})

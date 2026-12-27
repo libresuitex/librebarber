@@ -166,3 +166,36 @@ export async function inventoryPhoto(uid: string | null, b: Input) {
     return { photo: row?.photo as string | undefined }
   })
 }
+
+export async function movements(uid: string | null, b: Input) {
+  return catalogSnapshot(async (t) => {
+    const shop = await financialOwner(t, uid)
+    const id = z
+      .uuid()
+      .nullable()
+      .parse(b.id ?? null)
+    const offset = z
+      .number()
+      .int()
+      .min(0)
+      .max(10000000)
+      .parse(b.offset ?? 0)
+    const rows = await t<
+      {
+        id: string
+        created: string
+        actor: string
+        name: string
+        unit: string
+        kind: string
+        delta: number
+        balance: number
+        cost: string
+        note: string
+        source: string | null
+      }[]
+    >`select m.id,m.created,s.name actor,p.name,p.unit,m.kind,m.delta,m.balance,m.cost,m.note,coalesce(m.sale,m.purchase,m.booking) source from stock_moves m join products p on p.id=m.product join staff s on s.id=m.actor
+where (${id}::uuid is null or m.product=${id}) order by m.created desc,m.id desc limit 31 offset ${offset}`
+    return { rows, zone: shop.zone }
+  })
+}
