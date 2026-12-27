@@ -16,7 +16,19 @@ export function Staffing({ starter, d, refresh, next }: StageProps) {
         Choose who cuts hair, the services they offer and when they work. Each barber needs at least one
         shift and an available chair.
       </p>
-      {starter && <p className="panel">{starters[starter].team}</p>}
+      {starter && (
+        <section className="panel stack smallgap">
+          <b>{starters[starter].title} · staffing check</b>
+          <p>{starters[starter].team}</p>
+          <p>
+            {working.length} scheduled barbers · {d.chairs.filter((c) => c.active).length} active chairs
+          </p>
+          <p>
+            Suggested capacity · {starters[starter].capacity} simultaneous cuts. Check chair types and
+            overlapping shifts before opening.
+          </p>
+        </section>
+      )}
       {solo && (
         <details className="panel">
           <summary>I cut hair at this shop</summary>

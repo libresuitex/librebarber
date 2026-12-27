@@ -2,6 +2,10 @@
 export const starters = {
   solo: {
     title: 'Solo barber',
+    cutoff: 120,
+    hold: 15,
+    review: 45,
+    capacity: 1,
     opens: '09:00',
     closes: '17:00',
     off: [0, 1],
@@ -12,6 +16,10 @@ export const starters = {
   },
   small: {
     title: 'Small team',
+    cutoff: 90,
+    hold: 15,
+    review: 30,
+    capacity: 2,
     opens: '09:00',
     closes: '19:00',
     off: [0],
@@ -22,6 +30,10 @@ export const starters = {
   },
   large: {
     title: 'Extended team',
+    cutoff: 60,
+    hold: 10,
+    review: 20,
+    capacity: 4,
     opens: '08:00',
     closes: '21:00',
     off: [] as number[],

@@ -40,7 +40,8 @@ export function Policies({ starter, d, next, refresh }: StageProps) {
       {preset && (
         <button type="button" className="btn secondary" onClick={() => setApply(!apply)}>
           {apply ? 'Restore saved rules' : 'Use ' + preset.title + ' defaults'} · {preset.days} days
-          ahead, {preset.grid} min intervals, {preset.lead} min notice
+          ahead, {preset.grid} min intervals, {preset.lead} min notice · {preset.cutoff} min change
+          cutoff · {preset.hold} min deposit window · {preset.review} min review
         </button>
       )}
       <div className="fields">
@@ -52,12 +53,8 @@ export function Policies({ starter, d, next, refresh }: StageProps) {
               type="number"
               min={min}
               max={max}
-              key={String(apply && ['days', 'grid', 'lead'].includes(name))}
-              defaultValue={
-                apply && preset && (name === 'days' || name === 'lead' || name === 'grid')
-                  ? preset[name]
-                  : shop[name]
-              }
+              key={String(apply)}
+              defaultValue={apply && preset ? preset[name] : shop[name]}
               required
             />
           </label>

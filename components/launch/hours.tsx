@@ -63,7 +63,7 @@ export function Week({ d, refresh, next, chooseStarter, starter }: StageProps) {
       {starter && (
         <p className="setup-note">
           Review before saving. We’ll suggest {starters[starter].grid} minute intervals and{' '}
-          {starters[starter].lead} minutes’ notice at Booking and cancellation during this session. Staff
+          {starters[starter].lead} minutes’ notice at Booking and cancellation on this device. Staff
           shifts stay unchanged.
         </p>
       )}

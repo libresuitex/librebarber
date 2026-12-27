@@ -51,7 +51,21 @@ function Journey({ d, refresh, error }: { d: Dashboard; refresh: () => Promise<v
     }
   })
   const [remember, setRemember] = useState(true)
-  const [starter, chooseStarter] = useState<import('@/lib/starters').Starter>()
+  const [starter, storeStarter] = useState<import('@/lib/starters').Starter | undefined>(() => {
+    try {
+      const saved = localStorage.getItem(key + ':starter')
+      if (saved === 'solo' || saved === 'small' || saved === 'large') return saved
+    } catch {}
+  })
+  function chooseStarter(value?: typeof starter) {
+    storeStarter(value)
+    try {
+      if (value) localStorage.setItem(key + ':starter', value)
+      else localStorage.removeItem(key + ':starter')
+    } catch {
+      setRemember(false)
+    }
+  }
   const [proof, record] = useState('')
   const page = useRef<HTMLDivElement>(null)
   const { View, title } = stages[index]
