@@ -1,0 +1,113 @@
+/* Surfaces follow the owner's primary color. Keep the editorial wordmark intact. */
+:root {
+  --surface: #fff;
+  --canvas: #f5f6fa;
+  --stroke: #dce0ea;
+  --tint: color-mix(in srgb, var(--uc-blue) 8%, var(--surface));
+  --action: var(--uc-blue);
+  --quiet: #56617a;
+  --radius: 16px;
+  --control: 12px;
+  --lift: 0 2px 4px #13204408;
+}
+.heading-4,
+.staff-shell .staffbody h1,
+.public-content h1 {
+  font: 700 1.875rem/2.25rem var(--font-sans);
+  letter-spacing: -0.035em;
+  text-transform: none;
+}
+.heading-6,
+.staff-shell .staffbody h2,
+.public-content h2 {
+  font: 700 1.25rem/1.75rem var(--font-sans);
+  letter-spacing: -0.025em;
+}
+.body-5 {
+  font: 500 0.875rem/1.25rem var(--font-sans);
+}
+.caption-3 {
+  font: 600 0.75rem/1rem var(--font-sans);
+  letter-spacing: 0.04em;
+}
+.staff-shell .staffbody,
+.staff-shell .workspace,
+body:has(.public-content) {
+  background: var(--canvas);
+}
+:is(.staffbody, .public-content, dialog, .narrow)
+  :is(.panel, .choice, .time, .day, .payment-guide, .shop-floor, .floor-group),
+body dialog {
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--lift);
+}
+:is(.staffbody, .public-content, dialog, .narrow)
+  :is(
+    input:not([type='checkbox'], [type='radio'], [type='color']),
+    select,
+    textarea,
+    .time,
+    .day,
+    .btn,
+    .icon
+  ) {
+  border-radius: var(--control);
+  font-variant-numeric: tabular-nums;
+}
+:is(.staffbody, .public-content, dialog, .narrow)
+  :is(input:not([type='checkbox'], [type='radio'], [type='color']), select, textarea) {
+  background: var(--surface);
+  color: var(--uc-ink);
+  border-color: var(--stroke);
+}
+:is(.staffbody, .public-content, dialog, .narrow) .btn.secondary {
+  border-color: var(--stroke);
+  background: var(--surface);
+  color: var(--uc-ink);
+}
+:is(.staffbody, .public-content, dialog, .narrow) :is(.btn.secondary, .day, .time, .choice):hover {
+  background: var(--tint);
+}
+:is(.staffbody, .public-content, dialog, .narrow) :is(.btn.secondary, .time, .day)[aria-pressed='true'] {
+  background: var(--uc-blue);
+  color: white;
+  border-color: var(--uc-blue);
+}
+:is(.staffbody, .public-content) .choice:has(:checked) {
+  border-color: var(--action);
+  box-shadow: 0 0 0 1px var(--action);
+  background: var(--tint);
+}
+:is(.staffbody, .public-content, dialog, .narrow) .link {
+  color: var(--action);
+}
+:is(.staffbody, .public-content) :is(.success, .alert, .info, .badge) {
+  border-radius: 12px;
+}
+:is(.staffbody, .public-content) details.panel > summary {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding-block: 4px;
+}
+:is(.staffbody, .public-content) details.panel[open] > summary {
+  margin-bottom: 12px;
+  color: var(--action);
+}
+:is(.staffbody, .public-content, dialog) :focus-visible {
+  outline: 3px solid var(--action);
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .staff-shell .staffbody h1,
+  .public-content h1 {
+    font-size: 1.5rem;
+    line-height: 2rem;
+  }
+  :is(.staffbody, .public-content) .panel {
+    padding: 16px;
+  }
+}
