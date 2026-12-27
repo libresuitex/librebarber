@@ -1,4 +1,7 @@
 'use client'
+import { api, useAction } from './ui'
+import { money, dateLabel } from '@/lib/model'
+import type { Client, Details } from '@/lib/customers'
 import { useState } from 'react'
 import type { Directory } from '@/lib/customers'
 import { useLoad, LoadState } from './ui'
@@ -70,6 +73,8 @@ export default function Customers() {
                 <p>
                   {selected.preference} · {selected.phone}
                 </p>
+                <Contact key={selected.id} c={selected} refresh={l.refresh} />
+                <ClientCard key={'profile' + selected.id} client={selected.id} />
               </>
             ) : (
               <p>Select a customer to see contact preferences.</p>
@@ -78,5 +83,73 @@ export default function Customers() {
         </div>
       )}
     </div>
+  )
+}
+
+function Contact({ c, refresh }: { c: Client; refresh: () => Promise<void> }) {
+  const a = useAction()
+  return (
+    <details>
+      <summary>Edit contact</summary>
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault()
+          const data = Object.fromEntries(new FormData(e.currentTarget))
+          void a.run(async () => {
+            await api('client-details', { client: c.id, command: 'contact', ...data })
+            await refresh()
+          }, 'Contact saved.')
+        }}
+      >
+        <label>
+          Name
+          <input required name="name" defaultValue={c.name} maxLength={80} />
+        </label>
+        <label>
+          Mobile number
+          <input
+            required
+            name="phone"
+            pattern="09[0-9]{9}"
+            placeholder="09XXXXXXXXX"
+            defaultValue={c.phone}
+          />
+        </label>
+        <label>
+          Contact preference
+          <select name="preference" defaultValue={c.preference}>
+            <option>Phone</option>
+            <option>Facebook</option>
+          </select>
+        </label>
+        {a.feedback}
+        <button disabled={a.busy} className="btn small">
+          Save contact
+        </button>
+      </form>
+    </details>
+  )
+}
+export function ClientCard({ client, visit }: { client?: string; visit?: string }) {
+  const l = useLoad<Details>('client-details', { client, visit })
+  if (!l.data || l.error) return <LoadState {...l} />
+  const d = l.data
+  return (
+    <section className="stack">
+      <h3>Visit history</h3>
+      <p>Verified deposits and checkout payments, less refunds and tips · {money(d.spent)}</p>
+      {!d.visits.length && <p>No linked bookings yet.</p>}
+      {d.visits.map((v) => (
+        <div className="panel stack" key={v.id}>
+          <b>
+            {v.title} · {dateLabel(v.starts_at)}
+          </b>
+          <p>
+            {v.assigned} · {v.state === 'confirmed' ? v.attendance : v.state} · {money(v.paid)}
+          </p>
+        </div>
+      ))}
+    </section>
   )
 }

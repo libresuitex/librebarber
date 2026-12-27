@@ -15,8 +15,41 @@ after(async () => {
   await fixture.drop()
 })
 await db`insert into uc.customers(id,name,phone) values(${client},'Casey','09000000001'),(${other},'Lee','09000000001')`
+const { details } = await import('../lib/customers')
+const { pos } = await import('../lib/pos')
+const drawer = (await pos(owner, { command: 'open', amount: 0 })).drawer
+async function cut(customer = client, days = 1) {
+  const [b] =
+    await db`insert into uc.bookings(request_key,customer,name,phone,source,service,title,price,deposit,duration,cleanup,kind,barber,chair,starts_at,ends_at,blocked_until,state,attendance)
+select ${randomUUID()},${customer},'Fixture','09000000001','website','regular','Cut',12000,5000,30,0,'adult',s.id,(select min(id) from uc.chairs),d,d+interval '30 minutes',d+interval '30 minutes','confirmed','completed'
+from uc.staff s cross join (select now()-${days}*interval '1 day' d) times where s.name='Marco' returning id,starts_at,barber`
+  return b
+}
+const { dayOf } = await import('../lib/model')
+const pay = (b: Awaited<ReturnType<typeof cut>>, options = {}) =>
+  pos(owner, {
+    command: 'pay',
+    drawer,
+    day: dayOf(b.starts_at),
+    input: { id: randomUUID(), booking: b.id, currency: 'PHP', due: 12000, ...options },
+  })
+const first = await cut()
 test('owner directory keeps shared phone numbers separate', async () => {
   await assert.rejects(directory(other, {}))
   assert.equal((await directory(owner, { q: '09000000001' })).rows.length, 2)
   assert.equal((await directory(owner, { q: 'CASEY' })).rows[0].id, client)
+})
+
+test('account history and contact changes stay scoped', async () => {
+  await assert.rejects(details(other, { client }))
+  await pay(first)
+  assert.equal((await details(client, {})).spent, 12000)
+  assert.equal((await details(other, {})).spent, 0)
+  await details(owner, {
+    command: 'contact',
+    client,
+    name: 'Casey',
+    phone: '09000000001',
+    preference: 'Phone',
+  })
 })
