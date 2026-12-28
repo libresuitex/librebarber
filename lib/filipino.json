@@ -1383,5 +1383,12 @@
   "Items restored. Review the total and enter payment details again.": "Naibalik ang mga item. Suriin ang kabuuan at ilagay muli ang detalye ng bayad.",
   "Ticket changed or expired. Check the current visit, prices and stock.": "Nagbago o napaso ang tiket. Suriin ang pagbisita, presyo at stock.",
   "Offline. Keep editing items. Reconnect before collecting payment.": "Offline. Puwede pang baguhin ang mga item. Kumonekta bago maningil.",
-  "Keep this tab open. The browser could not save your draft.": "Panatilihing bukas ang tab. Hindi na-save ang draft."
+  "Keep this tab open. The browser could not save your draft.": "Panatilihing bukas ang tab. Hindi na-save ang draft.",
+  "Launch readiness": "Kahandaan sa pagbubukas",
+  "Shop checks": "Pagsusuri ng tindahan",
+  "Demo only. Live services are not checked.": "Demo lang. Hindi sinuri ang mga aktuwal na serbisyo.",
+  "Checking hosted services…": "Sinusuri ang mga serbisyo ng host…",
+  "Hosted services checked": "Nasuri ang mga serbisyo ng host",
+  "Check the installation before opening.": "Suriin ang pag-install bago magbukas.",
+  "Verify a real email and your payment arrangements separately.": "Tiyakin din ang pagtanggap ng email at paraan ng pagbabayad."
 }
