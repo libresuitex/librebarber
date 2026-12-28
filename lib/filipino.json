@@ -641,7 +641,7 @@
   "Installation doctor": "Suriin ang pag-install",
   "cuts without a rate": "gupit na walang rate",
   "Returning customers": "Bumalik na customer",
-  "Missed appointments": "Hindi nasipot na iskedyul",
+  "Missed appointments": "Mga hindi sinipot na booking",
   "Public contact page": "Pampublikong contact page",
   "Map link (optional)": "Link ng mapa (opsyonal)",
   "min change cutoff ·": "min bago isara ang pagbabago ·",
@@ -1404,5 +1404,10 @@
   "Returned from previous period": "Bumalik mula sa naunang panahon",
   "Returned less often": "Mas madalang bumalik",
   "Did not return": "Hindi bumalik",
-  "Completed visits on linked accounts only. Guest visits are excluded.": "Mga natapos na pagbisita lang na may account. Hindi kasama ang mga bisita na walang account."
+  "Completed visits on linked accounts only. Guest visits are excluded.": "Mga natapos na pagbisita lang na may account. Hindi kasama ang mga bisita na walang account.",
+  "Payments to review": "Mga bayad na susuriin",
+  "Marked unpaid": "Minarkahang hindi bayad",
+  "No payment method recorded": "Walang naitalang paraan ng pagbabayad",
+  "Discounts of 25% or more": "Mga diskuwentong 25% pataas",
+  "Review receipts and deposits before following up. These flags are not a loss total.": "Suriin muna ang resibo at deposito. Hindi ito kabuuang pagkalugi."
 }

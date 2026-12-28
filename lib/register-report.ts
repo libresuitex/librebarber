@@ -21,6 +21,8 @@ export async function registerReport(
     tips: 0,
     products: 0,
     extras: 0,
+    largeDiscounts: 0,
+    largeDiscountAmount: 0,
     discounts: 0,
     refunds: 0,
     transactions: 0,
@@ -73,6 +75,10 @@ where c.kind='refund' and c.created>=${from} and c.created<${to}`
       } else {
         totals.transactions++
         totals.discounts += r.discount
+        if (r.subtotal > 0 && r.discount * 4 >= r.subtotal) {
+          totals.largeDiscounts++
+          totals.largeDiscountAmount += r.discount
+        }
         adjustment -= r.discount
         // The original service is already recognized on the appointment day.
         for (const item of r.items.slice(booking ? 1 : 0)) {
