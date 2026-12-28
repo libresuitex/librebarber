@@ -1,3 +1,4 @@
+import { readInput } from '@/lib/request-body'
 import { staffAccess } from '@/lib/admin'
 import { setDigest } from '@/lib/digest'
 import { returnPreference } from '@/lib/returns'
@@ -61,9 +62,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
               ? 65536
               : 16384
     check(Number(req.headers.get('content-length')) <= limit, 'Request too large.', 413)
-    const raw = await req.text()
-    check(raw.length <= limit, 'Request too large.', 413)
-    const b = JSON.parse(raw) as Input
+    const b = (await readInput(req, limit)) as Input
     check(b && typeof b === 'object' && !Array.isArray(b), 'Invalid request.', 400)
     // Only trust a client address overwritten by the configured reverse proxy.
     const ip = process.env.NETLIFY

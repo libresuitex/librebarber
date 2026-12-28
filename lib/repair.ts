@@ -1,4 +1,6 @@
 export function repair(issue: string) {
+  if (/Row security|Browser roles|administrative privileges/i.test(issue))
+    return 'Pause bookings. Ask the database operator to compare permissions with the tracked migrations. Remove unexpected grants and rerun these checks before reopening.'
   if (/origin|APP_ORIGIN/i.test(issue))
     return 'Open the correct shop address. In your host settings, set APP_ORIGIN to that exact address including https:// and remove the final slash. Restart the site.'
   if (/storage/i.test(issue))
