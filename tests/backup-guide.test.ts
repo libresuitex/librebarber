@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cp, mkdtemp, writeFile, rm } from 'node:fs/promises'
+import { cp, mkdtemp, writeFile, rm, readFile, readdir } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawn, execFileSync } from 'node:child_process'
@@ -28,8 +28,13 @@ test('scheduled backup and guided recovery into an empty shop', async (t) => {
   await writeFile(join(folder, '.env.install'), 'MIGRATION_DATABASE_URL=' + url.href, { mode: 0o600 })
   execFileSync(process.execPath, [resolve('scripts/run-backups.mjs'), '--once'], {
     cwd: folder,
-    timeout: 30000,
+    timeout: 90000,
   })
+  const root = join(folder, '.local', 'backups')
+  const [snapshot] = await readdir(root)
+  const verified = JSON.parse(await readFile(join(root, snapshot, 'verified.json'), 'utf8'))
+  assert.ok(verified.tables > 0)
+  assert.equal(verified.images, 0)
   url.pathname = '/' + target
   await writeFile(join(folder, '.env.restore'), 'RESTORE_DATABASE_URL=' + url.href, { mode: 0o600 })
   const child = spawn(process.execPath, [resolve('scripts/restore-guide.mjs')], {

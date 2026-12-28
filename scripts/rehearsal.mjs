@@ -4,12 +4,20 @@ import { join } from 'node:path'
 import { createServer } from 'node:net'
 import { once } from 'node:events'
 import { randomBytes, createHash } from 'node:crypto'
-import { execFile } from 'node:child_process'
-import { promisify } from 'node:util'
+import { spawn } from 'node:child_process'
+
 import { restore } from './recover.mjs'
 import { withDatabase } from './hosting.mjs'
 import { verifyDatabase } from './verify-restore.mjs'
 import { root } from './snapshot.mjs'
+
+// On Windows a background postgres can inherit pg_ctl's output handles.
+// Wait for the utility itself to exit, without pipes tied to server lifetime.
+async function exec(file, args) {
+  const child = spawn(file, args, { stdio: 'ignore', windowsHide: true })
+  const [code] = await once(child, 'exit')
+  if (code !== 0) throw Error('Temporary PostgreSQL command failed.')
+}
 
 // Never accept an operator URL as a rehearsal destination.
 export async function scratchDatabase(run) {
@@ -19,7 +27,6 @@ export async function scratchDatabase(run) {
   const data = join(dir, 'cluster'),
     file = join(dir, 'password')
   const password = randomBytes(32).toString('hex')
-  const exec = promisify(execFile)
   let started = false
   try {
     await writeFile(file, password, { mode: 0o600 })
@@ -57,7 +64,7 @@ export async function scratchDatabase(run) {
     )
   } finally {
     if (started) await exec(pg_ctl, ['-D', data, 'stop', '-m', 'fast', '-w'])
-    await rm(dir, { recursive: true, force: true })
+    await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
   }
 }
 export async function rehearse(id) {
