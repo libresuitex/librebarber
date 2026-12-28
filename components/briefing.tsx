@@ -33,6 +33,24 @@ export function Briefing({ d }: { d: Dashboard }) {
         <p>
           {words('Scheduled barbers ·')} {b.roster.join(', ') || 'None'}
         </p>
+        <section className="panel stack smallgap">
+          <strong>{words('Staffing today')}</strong>
+          <p>
+            {b.coverage.reserved} / {b.coverage.capacity} {words('barber minutes reserved')}
+          </p>
+          <small>
+            {b.coverage.expected === null
+              ? words('Using reservations until three comparable weekdays have visits.')
+              : words('Average minutes on recent matching weekdays') + ' · ' + b.coverage.expected}
+          </small>
+          <p>
+            {b.coverage.gap
+              ? words('Consider adding coverage in minutes') + ' · ' + b.coverage.gap
+              : b.coverage.busy
+                ? words('Review overloaded shifts before adding visits.')
+                : words('Planned minutes cover expected demand. Check individual time slots.')}
+          </p>
+        </section>
         <details className="panel stack smallgap">
           <summary>{words('Shop insights · last 28 full days')}</summary>
           {peak ? (

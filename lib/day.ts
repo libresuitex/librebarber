@@ -1,3 +1,4 @@
+import { coverage } from './coverage'
 import { insights } from './insights'
 import { installed } from './register-report'
 import { manualPayments } from './finance'
@@ -21,10 +22,15 @@ export async function morning(t: Tx, p: Plan, day: string, from: string, to: str
         await t`select count(*)::int n from products where active and tracked and quantity<=threshold`
       )[0].n as number)
     : null
-  const roster = barberWorkload(p, day)
-    .filter((m) => m.capacity > 0)
-    .map((m) => m.name)
-  return { ...counts, low, roster, insights: await insights(t, day, p.shop.profile.zone) }
+  const workload = barberWorkload(p, day)
+  const roster = workload.filter((m) => m.capacity > 0).map((m) => m.name)
+  return {
+    ...counts,
+    low,
+    roster,
+    coverage: await coverage(t, day, p.shop.profile.zone, workload),
+    insights: await insights(t, day, p.shop.profile.zone),
+  }
 }
 
 export async function notices(t: Tx) {

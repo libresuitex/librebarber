@@ -1390,5 +1390,12 @@
   "Checking hosted services…": "Sinusuri ang mga serbisyo ng host…",
   "Hosted services checked": "Nasuri ang mga serbisyo ng host",
   "Check the installation before opening.": "Suriin ang pag-install bago magbukas.",
-  "Verify a real email and your payment arrangements separately.": "Tiyakin din ang pagtanggap ng email at paraan ng pagbabayad."
+  "Verify a real email and your payment arrangements separately.": "Tiyakin din ang pagtanggap ng email at paraan ng pagbabayad.",
+  "Staffing today": "Mga barbero ngayon",
+  "barber minutes reserved": "minutong nakalaan sa mga barbero",
+  "Using reservations until three comparable weekdays have visits.": "Mga booking muna ang basehan hanggang may tala sa tatlong kaparehong araw.",
+  "Average minutes on recent matching weekdays": "Karaniwang minuto sa mga nakaraang kaparehong araw",
+  "Consider adding coverage in minutes": "Pag-isipang dagdagan ang oras ng trabaho sa minuto",
+  "Review overloaded shifts before adding visits.": "Suriin ang mga buong shift bago tumanggap pa.",
+  "Planned minutes cover expected demand. Check individual time slots.": "Sapat ang kabuuang oras. Tingnan ang bawat iskedyul."
 }
