@@ -19,6 +19,7 @@ export default function Inventory() {
   const l = useLoad<InventoryData>('inventory')
   if (!l.data || l.error) return <LoadState {...l} />
   const d = l.data
+  const byId = new Map(d.items.map((i) => [i.id, i]))
   const categories = [...new Set(d.items.map((i) => i.category).filter(Boolean))]
   const low = d.items.filter((i) => i.tracked && i.quantity <= i.threshold)
   const visible = d.items.filter(
@@ -93,6 +94,23 @@ export default function Inventory() {
               {words('Add item')}
             </button>
           </div>
+          {d.outlook.length > 0 && (
+            <details className="panel stack smallgap">
+              <summary>{words('Days of stock left')}</summary>
+              <small>
+                {words(
+                  'Estimate based on sales and supplies used over 28 full days. Incoming orders are excluded.',
+                )}
+              </small>
+              {d.outlook.map((x) => (
+                <p key={x.id}>
+                  <strong>{byId.get(x.id)?.name}</strong> ·{' '}
+                  {x.days === null ? words('No recent use') : x.days + ' ' + words('full days left')} ·{' '}
+                  {x.used} {byId.get(x.id)?.unit} {words('used or sold')}
+                </p>
+              ))}
+            </details>
+          )}
           {low.length > 0 && (
             <details className="panel">
               <summary>

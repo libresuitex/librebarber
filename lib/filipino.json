@@ -1409,5 +1409,10 @@
   "Marked unpaid": "Minarkahang hindi bayad",
   "No payment method recorded": "Walang naitalang paraan ng pagbabayad",
   "Discounts of 25% or more": "Mga diskuwentong 25% pataas",
-  "Review receipts and deposits before following up. These flags are not a loss total.": "Suriin muna ang resibo at deposito. Hindi ito kabuuang pagkalugi."
+  "Review receipts and deposits before following up. These flags are not a loss total.": "Suriin muna ang resibo at deposito. Hindi ito kabuuang pagkalugi.",
+  "Days of stock left": "Ilang araw pa ang stock",
+  "Estimate based on sales and supplies used over 28 full days. Incoming orders are excluded.": "Tantiya mula sa nabenta at nagamit sa 28 buong araw. Hindi kasama ang paparating na order.",
+  "No recent use": "Walang kamakailang paggamit",
+  "full days left": "buong araw pa",
+  "used or sold": "nagamit o nabenta"
 }
