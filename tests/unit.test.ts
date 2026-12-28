@@ -396,3 +396,18 @@ test('queue forecast accounts for overruns, turnaround and breaks without moving
   const closed = waitForecast(at(600), [cut], queue, [closure, rest], () => 30)
   assert.equal(closed.estimatedWait.get('next'), 65)
 })
+
+import { readiness } from '../lib/readiness'
+test('readiness distinguishes a hosted check, skipped demo and unresolved risks', () => {
+  const health = { warning: '', failed: 0, incidents: [], summary: false, email: false }
+  assert.equal(readiness(health).remaining, 1)
+  assert.equal(readiness(health, { demo: true, issues: [] }).remaining, 1)
+  assert.equal(readiness(health, { demo: false, issues: [] }).remaining, 0)
+  assert.equal(
+    readiness(
+      { ...health, summary: true, failed: 2, warning: 'Missing' },
+      { demo: false, issues: ['Repair'] },
+    ).remaining,
+    4,
+  )
+})
