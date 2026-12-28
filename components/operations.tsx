@@ -41,7 +41,7 @@ export function Operations() {
             <p>
               {words('Database connected · Checked at')} {clock(d.checked)}
             </p>
-            <Doctor />
+            <Doctor health={d} />
             <Updates />
             <RecoveryPlan />
             <section className="panel stack smallgap">
