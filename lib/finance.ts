@@ -194,6 +194,28 @@ and b.starts_at<${from} and b.state='confirmed' and b.attendance='completed'))::
       if (rate) row.due += Math.round((visit.price * rate.value.amount) / 10000)
       else row.missing++
     }
+    const performance = await t<
+      {
+        id: string
+        minutes: number | null
+        timed: number
+        ratings: number
+        stars: number | null
+        returning: number
+        linked: number
+      }[]
+    >`
+      with visits as (
+        select b.barber,b.customer,f.stars,
+        case when b.completed_at>b.service_started_at then extract(epoch from b.completed_at-b.service_started_at)/60 end as duration,
+        exists(select from uc.bookings earlier where earlier.customer=b.customer and earlier.barber=b.barber
+         and earlier.state='confirmed' and earlier.attendance='completed' and earlier.starts_at<b.starts_at) as repeated
+        from uc.bookings b left join uc.visit_feedback f on f.booking=b.id and f.customer=b.customer
+        where b.starts_at>=${from} and b.starts_at<${to} and b.state='confirmed' and b.attendance='completed')
+      select barber id,round(avg(duration))::int minutes,count(duration)::int timed,count(stars)::int ratings,
+      case when count(stars)>=3 then round(avg(stars),1)::float8 end stars,
+      count(distinct customer) filter(where repeated)::int as "returning",count(distinct customer)::int linked
+      from visits group by barber`
     const expenses = categories.options.map((category) => {
       const rows = entries.filter((e) => e.value.kind === 'expense' && e.value.category === category)
       return {
@@ -280,6 +302,7 @@ and b.starts_at<${from} and b.state='confirmed' and b.attendance='completed'))::
       expenses,
       spend,
       commissions,
+      performance,
       losses,
       services,
       hours,

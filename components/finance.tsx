@@ -312,7 +312,54 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
             ))}
           </section>
         )}
-        <Ranking title="Barber performance" rows={r.barbers} currency={r.currency} />
+        <section className="panel stack smallgap">
+          <h2>{words('Barber performance')}</h2>
+          {!r.barbers.length && <p>{words('Complete a visit to see results.')}</p>}
+          {r.commissions.map((row) => {
+            const stats = r.performance.find((item) => item.id === row.id)
+            return (
+              <details key={row.id}>
+                <summary>
+                  {row.label} · {row.count} {words('cuts')} · {cash(row.sales)}
+                </summary>
+                <dl className="stack smallgap">
+                  <div>
+                    <dt>{words('Average time on recorded cuts')}</dt>
+                    <dd>
+                      {stats?.minutes == null
+                        ? '—'
+                        : stats.minutes + ' min · ' + stats.timed + ' ' + words('cuts')}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{words('Returning to this barber · linked customers')}</dt>
+                    <dd>{stats?.linked ? stats.returning + ' / ' + stats.linked : '—'}</dd>
+                  </div>
+                  <div>
+                    <dt>{words('Customer rating')}</dt>
+                    <dd>
+                      {stats?.stars == null
+                        ? words('At least three ratings needed')
+                        : stats.stars.toFixed(1) + ' / 5 · ' + stats.ratings + ' ' + words('ratings')}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{words('Estimated commissions')}</dt>
+                    <dd>
+                      {cash(row.due)}
+                      {row.missing > 0 && (
+                        <>
+                          {' '}
+                          · {row.missing} {words('cuts without a rate')}
+                        </>
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+              </details>
+            )
+          })}
+        </section>
         <section className="panel">
           <h2>{words('Returning customers')}</h2>
           <div className="metric">
