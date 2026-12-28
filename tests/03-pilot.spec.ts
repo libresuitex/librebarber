@@ -91,3 +91,24 @@ test('a keyboard user resumes setup at large text without saving a password', as
   await page.getByRole('button', { name: 'Reset checklist only' }).click()
   await expect(page.getByLabel('I saved the app password')).not.toBeChecked()
 })
+test('installation observer can report a timed blocker and unfinished setup without entering personal details', async ({
+  page,
+}) => {
+  await page.goto('/pilot')
+  await page.getByText('Optional installation and setup check').click()
+  const sheet = page.locator('section').filter({ hasText: 'First day setup' }).last()
+  await sheet.getByText('Time this task').click()
+  await sheet.getByText('Pause timer').click()
+  await sheet.getByLabel('What got in the way?').selectOption('Unclear wording')
+  await sheet.getByRole('button', { name: 'Blocked' }).click()
+  await sheet.getByText(/Stop here/).click()
+  const url = await sheet.getByText('Save results').getAttribute('href')
+  const report = JSON.parse(decodeURIComponent(url!.split(',')[1]))
+  expect(report.answers[0]).toMatchObject({
+    result: 'Blocked',
+    reason: 'Unclear wording',
+    seconds: expect.any(Number),
+  })
+  expect(report.answers.slice(1).every((a: { result: string }) => a.result === 'Skipped')).toBe(true)
+  expect(report.retest).toHaveLength(6)
+})

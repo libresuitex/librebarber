@@ -14,7 +14,19 @@ export function Worksheet({
 }) {
   const words = useWords()
 
-  const [answers, set] = useState<{ task: string; result: Result; reason: string }[]>([])
+  const [answers, set] = useState<{ task: string; result: Result; reason: string; seconds?: number }[]>(
+    [],
+  )
+  const setup = title === 'First day setup'
+  const [started, start] = useState<number | null>(null)
+  const [elapsed, hold] = useState(0)
+  function timeNow() {
+    return elapsed + (started === null ? 0 : performance.now() - started)
+  }
+  function resetTimer() {
+    start(null)
+    hold(0)
+  }
   const [reason, note] = useState('')
   const [kind, select] = useState('')
   const index = answers.length
@@ -44,6 +56,29 @@ export function Worksheet({
             </small>
             <h2>{steps[index]}</h2>
           </div>
+          {setup && (
+            <div className="flex gap-3 flex-wrap items-center">
+              <button
+                className="link"
+                onClick={() => {
+                  if (started === null) start(performance.now())
+                  else {
+                    hold(timeNow())
+                    start(null)
+                  }
+                }}
+              >
+                {started !== null ? 'Pause timer' : elapsed ? 'Resume timer' : 'Time this task'}
+              </button>
+              <small role="status">
+                {started !== null
+                  ? 'Timing this task'
+                  : elapsed
+                    ? Math.round(elapsed / 1000) + ' s paused'
+                    : 'Optional · start when the owner begins'}
+              </small>
+            </div>
+          )}
           <label>
             {words('What got in the way?')}
             <select value={reason} onChange={(e) => note(e.target.value)}>
@@ -67,7 +102,9 @@ export function Worksheet({
                 className="btn small secondary"
                 disabled={device && !kind}
                 onClick={() => {
-                  set([...answers, { task: steps[index], result, reason }])
+                  const seconds = started !== null || elapsed ? Math.round(timeNow() / 1000) : undefined
+                  set([...answers, { task: steps[index], result, reason, seconds }])
+                  resetTimer()
                   note('')
                 }}
               >
@@ -75,6 +112,30 @@ export function Worksheet({
               </button>
             ))}
           </div>
+          {setup && (
+            <button
+              className="link self-start"
+              onClick={() => {
+                set([
+                  ...answers,
+                  ...steps
+                    .slice(index)
+                    .map((task, i) => ({
+                      task,
+                      result: 'Skipped' as const,
+                      reason: i === 0 ? reason : '',
+                      seconds:
+                        i === 0 && (started !== null || elapsed)
+                          ? Math.round(timeNow() / 1000)
+                          : undefined,
+                    })),
+                ])
+                resetTimer()
+              }}
+            >
+              Stop here and mark remaining tasks skipped
+            </button>
+          )}
         </>
       ) : (
         <>
@@ -92,12 +153,19 @@ export function Worksheet({
               <strong>{words('Try these tasks again')}</strong> · {retest.join(', ')}
             </p>
           )}
+          {setup && answers.every((a) => a.seconds !== undefined) && (
+            <p>
+              Recorded time · {answers.reduce((total, a) => total + (a.seconds ?? 0), 0)} seconds · Goal
+              under 30 minutes
+            </p>
+          )}
           {answers.map((a, i) => (
             <p key={a.task}>
               <b>
                 {i + 1}. {words(a.result)}
               </b>{' '}
-              · {a.task} {a.reason && ' — ' + a.reason}
+              · {a.task} {a.seconds !== undefined && ' · ' + a.seconds + ' s'}{' '}
+              {a.reason && ' — ' + a.reason}
             </p>
           ))}
           <a
@@ -138,6 +206,7 @@ export function Worksheet({
         <button
           className="link"
           onClick={() => {
+            resetTimer()
             note(answers[index - 1].reason)
             set(answers.slice(0, -1))
           }}
