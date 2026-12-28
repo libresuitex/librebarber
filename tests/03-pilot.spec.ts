@@ -1,3 +1,4 @@
+import { worksheets } from '../lib/pilot-steps'
 import { expect, test } from '@playwright/test'
 import { pathToFileURL } from 'node:url'
 import { parseEnv } from 'node:util'
@@ -133,4 +134,33 @@ test('practice gives feedback, resets and makes no shop writes', async ({ page }
   await page.getByText('Practice again').click()
   await expect(page.getByText(/Front desk · 1/)).toBeVisible()
   expect(writes).toEqual([])
+})
+
+test('pilot feedback prioritizes blockers and only clears a task with a passing repeat', async ({
+  page,
+}) => {
+  await page.goto('/pilot')
+  await page.getByText('Review pilot results').click()
+  const sheet = worksheets[0]
+  const upload = (results: string[]) =>
+    page.getByLabel('First day setup · JSON').setInputFiles({
+      name: 'test.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(
+        JSON.stringify({
+          title: sheet.name,
+          simulated: false,
+          answers: sheet.steps.map((task, i) => ({ task, result: results[i] || 'Passed' })),
+        }),
+      ),
+    })
+  await upload(['Skipped', 'Blocked'])
+  await expect(page.getByText('Pilot feedback · 2 open')).toBeVisible()
+  await expect(page.locator('article').first()).toContainText('Blocked')
+  await page.getByLabel('Follow up').first().selectOption('Retest')
+  await expect(page.getByText(/Pilot pending/)).toBeVisible()
+  await upload([])
+  await expect(page.getByText('Pilot feedback · 0 open')).toBeVisible()
+  await expect(page.getByText('Passed retest')).toHaveCount(2)
+  await expect(page.getByText(/Pilot pending/)).toBeVisible()
 })

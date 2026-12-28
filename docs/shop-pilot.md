@@ -10,6 +10,15 @@ On an existing installation, back up the shop. Apply [the new scheduling indexes
 2. Choose **Run a practice shift with an owner**. Ask the owner to work through the seven tasks. Record where they needed help. Select **Save results** before closing the tab.
 3. Choose **Run a device check** on each test device. Use **Skipped** for anything you did not verify. Results download locally. Review them before sharing.
 
+## Record a trial
+
+1. Open `/pilot` on a separate device. For installation, expand **Optional installation and setup check**. Start each timer as the owner begins. Pause for unrelated breaks. Record any help, even if the owner finishes.
+2. Use **Time a first visit** for a first booking, walk-in or checkout. Aim for under 60, 20 and 30 seconds respectively. The setup goal is under 30 minutes. Aim for at least 90% independent completion. These are targets.
+3. Save each worksheet. In **Review pilot results**, load the setup, shift and device files. Work through blockers first. Mark changes **Retest** and load a fresh worksheet for the same device type. An issue closes when its task passes without an issue recorded.
+4. Download your feedback before reloading. This tab keeps no permanent record. Timings and feedback downloads are for your records. Only the three worksheets go into the review.
+
+For staff training, open **Practice difficult situations**. Try the shift without tips first if you are measuring independent use.
+
 ## At the front desk
 
 Open **Calendar → Lobby devices**. Keep the staff account on the staff computer.

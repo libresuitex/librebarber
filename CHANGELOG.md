@@ -6,6 +6,13 @@
 
 The project has no published release yet. Use a commit SHA to identify the code you tested.
 
+### Shop trials and daily work · Phase 17
+
+- Owners can switch Calendar to **Essentials only**. Front desks can use **Express desk** for ticket numbers, arrivals and bill review. Barbers see their current guest under **My chair**.
+- Closing shows the next task and flags differences in counted cash. A lost stock update reply prompts a stock check before another adjustment.
+- Open [the pilot guide](docs/shop-pilot.md) for staff practice, timed tasks and feedback review. The kiosk uses larger controls on tablets.
+- Automated checks cover a fresh database, a crowded queue, interrupted requests and mobile browsers. Physical devices and independent shop owners still need a separate trial.
+
 ### Shop readiness and operations · Phase 16
 
 - Resume installation on the same browser. The owner setup checklist now includes hosting checks and instructions for correcting connection problems. The companion guide includes 40 migrations and two new screenshots.

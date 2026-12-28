@@ -9,7 +9,7 @@ export const metadata = { title: 'Shop owner pilot', robots: { index: false } }
 export default function Page() {
   return (
     <main className="wrap stack py-8" id="main">
-      <p>Owner practice · Fictional shift</p>
+      <h1>Practice and review</h1>
       <p>
         Ask a shop owner to try each task without instructions. Record any help you give. Repeat blocked
         or skipped tasks after fixes. Nothing here changes bookings, stock or payments.

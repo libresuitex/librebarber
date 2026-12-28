@@ -36,3 +36,12 @@ export const worksheets = [
     ],
   },
 ]
+
+export const reasons = [
+  'Could not find the action',
+  'Unclear wording',
+  'Hard to read or tap',
+  'Connection issue',
+  'Feature unavailable',
+  'Unexpected result',
+] as const

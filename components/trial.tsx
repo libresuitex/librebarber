@@ -1,4 +1,5 @@
 'use client'
+import { reasons } from '@/lib/pilot-steps'
 import { useWords } from '@/components/words'
 import { useState } from 'react'
 type Result = 'Passed' | 'Needed help' | 'Blocked' | 'Skipped'
@@ -35,7 +36,7 @@ export function Worksheet({
   const simulated = kind === 'Emulated browser'
   return (
     <section className="panel stack">
-      <h1>{title}</h1>
+      {device ? <h1>{title}</h1> : <h2>{title}</h2>}
       {device && (
         <label>
           {words('Device being tested')}
@@ -83,14 +84,7 @@ export function Worksheet({
             {words('What got in the way?')}
             <select value={reason} onChange={(e) => note(e.target.value)}>
               <option value="">{words('No issue recorded')}</option>
-              {[
-                'Could not find the action',
-                'Unclear wording',
-                'Hard to read or tap',
-                'Connection issue',
-                'Feature unavailable',
-                'Unexpected result',
-              ].map((r) => (
+              {reasons.map((r) => (
                 <option key={r}>{r}</option>
               ))}
             </select>
@@ -118,17 +112,15 @@ export function Worksheet({
               onClick={() => {
                 set([
                   ...answers,
-                  ...steps
-                    .slice(index)
-                    .map((task, i) => ({
-                      task,
-                      result: 'Skipped' as const,
-                      reason: i === 0 ? reason : '',
-                      seconds:
-                        i === 0 && (started !== null || elapsed)
-                          ? Math.round(timeNow() / 1000)
-                          : undefined,
-                    })),
+                  ...steps.slice(index).map((task, i) => ({
+                    task,
+                    result: 'Skipped' as const,
+                    reason: i === 0 ? reason : '',
+                    seconds:
+                      i === 0 && (started !== null || elapsed)
+                        ? Math.round(timeNow() / 1000)
+                        : undefined,
+                  })),
                 ])
                 resetTimer()
               }}
