@@ -378,6 +378,15 @@ function Receipt({
           {v.title} · {v.assigned || v.preference || 'Any available barber'}
         </p>
         <p>{v.duration} min</p>
+        {v.estimatedStart !== undefined &&
+          (v.attendance === 'checked-in' || v.estimatedStart > Date.parse(v.starts_at) + 4 * 60000) && (
+            <p className="info" role="status">
+              {v.estimatedStart > Date.parse(v.starts_at) + 4 * 60000
+                ? words('Your barber or chair may be running late. Your booked time stays the same.')
+                : words('Your place in the queue is saved.')}{' '}
+              {words('Estimated start')} · {clock(v.estimatedStart)}
+            </p>
+          )}
         {v.balance_method && (
           <p>
             {words('At the shop ·')} {v.balance_method}

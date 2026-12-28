@@ -1437,5 +1437,8 @@
   "Check with the owner before closing.": "Magtanong sa may-ari bago magsara.",
   "Compare the counted cash with the shift total. Leave a handover note about the difference.": "Ihambing ang binilang sa kabuuan ng shift. Mag-iwan ng tala tungkol sa diperensya.",
   "Count the cash in each drawer before closing the shift.": "Bilangin ang pera sa bawat kaha bago tapusin ang shift.",
-  "Open the item below and return here to check progress.": "Buksan ang nakalista sa ibaba at bumalik dito para makita ang progreso."
+  "Open the item below and return here to check progress.": "Buksan ang nakalista sa ibaba at bumalik dito para makita ang progreso.",
+  "Your barber or chair may be running late. Your booked time stays the same.": "Maaaring mahuli ang serbisyo. Hindi nagbago ang oras ng booking mo.",
+  "Your place in the queue is saved.": "Nakatala na ang puwesto mo sa pila.",
+  "Estimated start": "Tinatayang simula"
 }
