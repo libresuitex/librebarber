@@ -20,6 +20,10 @@ flowchart TD
   style B fill:#d7ff43,color:#122142,stroke:#122142
 ```
 
+## Before the first stable release
+
+The candidate includes opening checks, demand forecasts, private queue updates and a 90 day automated simulation. [Release checks](docs/release.md) still require an observed owner trial, physical phone tests and a hosted recovery rehearsal. The install button uses the default branch. Confirm the version before testing.
+
 ## Choose a track
 
 [Shop setup](#shop-setup) · [Hosting](#hosting) · [Apps](#apps) · [Pilot](#pilot)
@@ -56,11 +60,11 @@ flowchart TD
 
 The [installable web app](docs/mobile.md) now supports shop branding, safe draft recovery, optional visit reminders and update prompts. Next we’ll test home-screen launch, screen readers and notification delivery on physical devices. Native apps remain concepts.
 
-| Future concept | First task to validate |
-| --- | --- |
+| Future concept                       | First task to validate                                                  |
+| ------------------------------------ | ----------------------------------------------------------------------- |
 | Desktop for Windows, macOS and Linux | Run the front desk through a full shift with appointments and walk-ins. |
-| Android | Accept a waitlist offer before it expires. |
-| iOS | Rebook a favorite service and save the confirmed time to a calendar. |
+| Android                              | Accept a waitlist offer before it expires.                              |
+| iOS                                  | Rebook a favorite service and save the confirmed time to a calendar.    |
 
 ### Pilot
 

@@ -19,6 +19,12 @@ On an existing installation, back up the shop. Apply [the new scheduling indexes
 
 For staff training, open **Practice difficult situations**. Try the shift without tips first if you are measuring independent use.
 
+## Review the new owner tools
+
+Open **Calendar → Pin tools** and add Reports. Reload and check that Reports is still visible. In **Today’s briefing**, follow the first opening action, then compare **Last seven full days** and **Seven day demand forecast**. A new shop may have too little history for a forecast.
+
+On a second device, open a confirmed visit in **My bookings**. Check in at the desk. Verify the estimate updates while the ticket stays open and that the original booking time stays unchanged.
+
 ## At the front desk
 
 Open **Calendar → Lobby devices**. Keep the staff account on the staff computer.
@@ -57,4 +63,4 @@ On a test shift, add an item. Disconnect before payment, reconnect, then reload 
 
 ## Automated month
 
-Run `npm run test:db` with the local demo database server running. The month exercise creates its own empty shop and checks the connected database name before opening a drawer. It runs 30 shifts, assigns their records to consecutive dates, and reconciles sales after simultaneous requests, disputed transfers, cancellations and lost payment replies. It uses fictional payments. This simulation does not establish that an independent owner can complete a shift.
+Run `npm run test:db` with the local demo database server running. The 90 day exercise creates its own empty shop and checks the connected database name before opening a drawer. It runs 90 shifts, assigns their records to consecutive dates, and reconciles sales after simultaneous requests, disputed transfers, cancellations and lost payment replies. It uses fictional payments. This simulation does not establish that an independent owner can complete a shift.
