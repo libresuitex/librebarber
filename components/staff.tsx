@@ -46,7 +46,7 @@ import { useScheduleSync } from './sync'
 import { Disruptions } from './disruptions'
 import { ClosingChecklist, DayCenter } from './day-center'
 import { Handover } from './handover'
-import { FirstDay } from './first-day'
+import { FirstDay, DayTour } from './first-day'
 import dynamic from 'next/dynamic'
 const Operations = dynamic(() => import('./operations').then((m) => m.Operations))
 import { CheckoutLink, ShopFloor } from './shop-floor'
@@ -297,6 +297,7 @@ export function Staff({ section }: { section: Section }) {
         ) : (
           <>
             <Feedback error={l.error} retry={l.refresh} />
+            {d.role === 'owner' && <DayTour key={d.uid} uid={d.uid} section={section} />}
             {section === 'settings' && d.role === 'owner' && <Operations />}
             {section === 'customers' ? (
               <Customers />
