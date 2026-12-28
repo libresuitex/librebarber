@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { addDay, dayOf, midnight, minute, type Plan, type Service } from './model'
-import { slots } from './schedule'
+import { compactOpening, slots } from './schedule'
 import type { Input, Tx } from './db'
 
 export async function recommendations(
@@ -33,7 +33,18 @@ export async function recommendations(
         return { time, at, score: preference === 'usual' ? Math.abs(at - target) : at }
       })
       .filter((item) => preference === 'usual' || item.at < 720 === (preference === 'morning'))
-    const best = options.sort((a, b) => a.score - b.score)[0]
+    const ranked = options.sort((a, b) => a.score - b.score)
+    // A usual-time request keeps its closest match. Other requests stay in the chosen half day.
+    const fit =
+      preference === 'usual'
+        ? undefined
+        : compactOpening(
+            p,
+            service,
+            ranked.map((o) => o.time),
+            barber,
+          )
+    const best = ranked.find((o) => o.time === fit) ?? ranked[0]
     if (best) matches.push(best)
     if (preference !== 'usual' && matches.length === 3) break
   }

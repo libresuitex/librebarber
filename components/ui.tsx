@@ -105,11 +105,19 @@ export function useLoad<T>(
       if (!enabled || !navigator.onLine || document.visibilityState !== 'visible') return
       clearTimeout(scheduled)
       scheduled = setTimeout(() => {
-        if (!active.current && document.visibilityState === 'visible') void refresh()
+        if (navigator.onLine && !active.current && document.visibilityState === 'visible') void refresh()
       }, 80)
     }
-    const timer = poll && enabled ? setInterval(update, poll) : undefined
     if (!enabled) return
+    let timer: ReturnType<typeof setInterval> | undefined
+    function syncPolling() {
+      clearInterval(timer)
+      if (poll && navigator.onLine && !document.hidden) timer = setInterval(update, poll)
+    }
+    syncPolling()
+    window.addEventListener('offline', syncPolling)
+    window.addEventListener('online', syncPolling)
+    document.addEventListener('visibilitychange', syncPolling)
     window.addEventListener('focus', update)
     window.addEventListener('online', update)
     document.addEventListener('visibilitychange', update)
@@ -119,6 +127,9 @@ export function useLoad<T>(
       active.current = null
       clearTimeout(scheduled)
       clearInterval(timer)
+      window.removeEventListener('offline', syncPolling)
+      window.removeEventListener('online', syncPolling)
+      document.removeEventListener('visibilitychange', syncPolling)
       window.removeEventListener('focus', update)
       window.removeEventListener('online', update)
       document.removeEventListener('visibilitychange', update)
@@ -176,7 +187,7 @@ export function Feedback({
   const words = useWords()
 
   return (
-    <div aria-live="polite" className="feedback">
+    <div className="feedback">
       {error ? (
         <div role="alert" className="alert">
           {words(error)}{' '}
@@ -194,7 +205,9 @@ export function Feedback({
           )}
         </div>
       ) : notice ? (
-        <div className="success">{words(notice)}</div>
+        <div className="success" role="status">
+          {words(notice)}
+        </div>
       ) : null}
     </div>
   )
@@ -255,7 +268,7 @@ export function Header({ home = false }: { home?: boolean }) {
         menu.current?.focus()
       }
     }
-    const outside = (e: PointerEvent) => {
+    const outside = (e: PointerEvent | FocusEvent) => {
       if (e.target instanceof Node && !header.current?.contains(e.target)) toggle(false)
     }
     const wide = window.matchMedia('(min-width: 861px)')
@@ -264,10 +277,12 @@ export function Header({ home = false }: { home?: boolean }) {
     }
     document.addEventListener('keydown', close)
     document.addEventListener('pointerdown', outside)
+    document.addEventListener('focusin', outside)
     wide.addEventListener('change', resize)
     return () => {
       document.removeEventListener('keydown', close)
       document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('focusin', outside)
       wide.removeEventListener('change', resize)
     }
   }, [open])

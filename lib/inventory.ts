@@ -1,3 +1,5 @@
+import { stockOutlook } from './supply-forecast'
+import { dayOf } from './model'
 import { z } from 'zod'
 import { audit } from './db'
 import sharp from 'sharp'
@@ -186,7 +188,16 @@ export async function inventory(uid: string | null, b: Input) {
     const recipes = await t<
       { product: string; service: string; amount: number }[]
     >`select * from recipes order by service,product`
-    return { items, services, recipes, orders, suppliers, currency: shop.currency, zone: shop.zone }
+    return {
+      outlook: await stockOutlook(t, dayOf(Date.now(), shop.zone), shop.zone),
+      items,
+      services,
+      recipes,
+      orders,
+      suppliers,
+      currency: shop.currency,
+      zone: shop.zone,
+    }
   }
   return b.command === undefined ? catalogSnapshot(run) : transaction(run)
 }

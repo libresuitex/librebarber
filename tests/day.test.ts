@@ -12,6 +12,7 @@ test('one business day from opening through an interrupted payment, refund and h
     await db.end()
     await fixture.drop()
   })
+  await fixture.assertIsolated(db)
   const { dashboard } = await import('../lib/admin')
   const { reserve } = await import('../lib/reservations')
   const { handover } = await import('../lib/day')
@@ -70,7 +71,14 @@ test('one business day from opening through an interrupted payment, refund and h
   await reserve('verify', { id, ...details, matched: true }, { uid: owner })
   await db`update uc.bookings set starts_at=starts_at-interval '2 days',ends_at=ends_at-interval '2 days',blocked_until=blocked_until-interval '2 days' where id=${id}`
   assert.equal((await calendar()).briefing?.value, 12000)
-  for (const status of ['checked-in', 'in-service', 'completed'])
+  await reserve('attendance', { id, status: 'checked-in' }, { uid: lead })
+  const mine = (await reserve('mine', {}, { uid: null, guest: token })) as {
+    visits: { estimatedStart?: number }[]
+  }
+  assert.ok(mine.visits[0].estimatedStart)
+  const other = (await reserve('mine', {}, { uid: null, guest: 'unrelated' })) as { visits: unknown[] }
+  assert.equal(other.visits.length, 0)
+  for (const status of ['in-service', 'completed'])
     await reserve('attendance', { id, status }, { uid: lead })
   assert.equal((await calendar()).closing?.checkout, 1)
   // A manual tender closes the same bill. Reverting it should put the visit back in both queues.
@@ -87,6 +95,7 @@ test('one business day from opening through an interrupted payment, refund and h
   const revision = (await finance(owner, { day })).balances[0].revision!
   await tender('Unrecorded', revision)
   assert.equal((await calendar()).closing?.checkout, 1)
+  assert.deepEqual((await calendar()).closing?.unpaid, [id])
   assert.equal((await pos(owner, { day })).visits[0].id, id)
   const input = { id: randomUUID(), booking: id, currency: 'PHP', due: 7000 }
   const pay = (changes = {}) =>
@@ -102,6 +111,7 @@ test('one business day from opening through an interrupted payment, refund and h
   assert.equal((await pos(lead, lookup)).sale, undefined)
   await assert.rejects(pos(barber, lookup))
   assert.equal((await calendar()).closing?.checkout, 0)
+  assert.deepEqual((await calendar()).closing?.unpaid, [])
   const refund = {
     command: 'correct',
     drawer,
@@ -141,4 +151,9 @@ test('one business day from opening through an interrupted payment, refund and h
   const closed = await pos(owner, { command: 'close', drawer, amount: 5000 })
   assert.equal(Number(closed.shifts[0].expected), 5000)
   assert.equal((await calendar()).closing?.drawers, 0)
+  assert.equal((await calendar()).closing?.discrepancies, 0)
+  const extra = await pos(owner, { command: 'open', amount: 100 })
+  await pos(owner, { command: 'close', drawer: extra.drawer, amount: 90 })
+  assert.equal((await calendar()).closing?.discrepancies, 1)
+  assert.equal((await calendar(lead)).closing?.discrepancies, 0)
 })

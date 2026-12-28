@@ -6,6 +6,7 @@ import { addDay, midnight, minute, dayOf } from '../lib/model'
 const fixture = await provision()
 Object.assign(process.env, fixture.env)
 const { db, transaction, plan } = await import('../lib/db')
+await fixture.assertIsolated(db)
 const { reserve } = await import('../lib/reservations')
 
 after(async () => {

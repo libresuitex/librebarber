@@ -690,6 +690,29 @@ function Settings({ d, refresh, day, setDay }: AdminProps) {
             name="directions"
             value={s.directions}
           />
+          <details className="info">
+            <summary>{words('How do booking times work?')}</summary>
+            <p>
+              {words(
+                'Start interval sets the spacing between options. A 15 minute interval offers 9:00, 9:15 and 9:30.',
+              )}
+            </p>
+            <p>
+              {words(
+                'Advance notice sets the earliest online booking. The booking window limits how far ahead customers can book.',
+              )}
+            </p>
+            <p>
+              {words(
+                'Checkout hold reserves the slot during payment. Review alert sets the time allowed for staff to check proof.',
+              )}
+            </p>
+            <p>
+              {words(
+                'Change cutoff limits edits before a visit. Existing bookings keep their original cutoff.',
+              )}
+            </p>
+          </details>
           <div className="fields">
             {(
               [

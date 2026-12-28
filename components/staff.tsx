@@ -1,4 +1,5 @@
 'use client'
+import { PinnedTools } from './pinned-tools'
 import { useDataSaver } from './data-saver'
 import { useWords } from '@/components/words'
 
@@ -21,7 +22,7 @@ import { Access } from './access'
 import { useDeskLock } from './desk-lock'
 import Link, { useLinkStatus } from 'next/link'
 import { shopInstant, zoneLabel } from '@/lib/business'
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowLeft } from '@phosphor-icons/react/dist/ssr/ArrowLeft'
 import { X } from '@phosphor-icons/react/dist/ssr/X'
 import {
@@ -37,17 +38,23 @@ import {
   type Visit,
 } from '@/lib/model'
 import { Loading, api, Arrow, Copy, Dialog, Feedback, Logo, LoadState, useAction, useLoad } from './ui'
-import { Move } from './booking'
+
+import { DeskQueue } from './desk-queue'
 import { ShiftTools } from './shift-tools'
 import { Briefing } from './briefing'
-import { Devices } from './devices'
 
 import { useScheduleSync } from './sync'
-import { Disruptions } from './disruptions'
+
 import { ClosingChecklist, DayCenter } from './day-center'
-import { Handover } from './handover'
+
 import { FirstDay, DayTour } from './first-day'
 import dynamic from 'next/dynamic'
+const Move = dynamic(() => import('./booking').then((m) => m.Move), { loading: Loading })
+const Devices = dynamic(() => import('./devices').then((m) => m.Devices), { loading: Loading })
+const Disruptions = dynamic(() => import('./disruptions').then((m) => m.Disruptions), {
+  loading: Loading,
+})
+const Handover = dynamic(() => import('./handover').then((m) => m.Handover), { loading: Loading })
 const Operations = dynamic(() => import('./operations').then((m) => m.Operations))
 import { CheckoutLink, ShopFloor } from './shop-floor'
 import { ServiceTimer } from './service-timer'
@@ -149,7 +156,7 @@ export function Staff({ section }: { section: Section }) {
         : date
           ? { day: date }
           : {},
-      30000,
+      lean ? 60000 : 30000,
       true,
       section === 'settings',
     )
@@ -338,17 +345,39 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
     [noShowsOnly, showNoShows] = useState(false),
     [columns, toggle] = useState(false)
   const mobile = useCompactStaff()
+  const [quick, express] = useState(false)
+  const desk = quick && day === d.today && d.role !== 'barber'
+  const preference = 'librebarber:essentials:' + d.uid
+  const [simple, setSimple] = useState(() => {
+    try {
+      return d.role === 'owner' && localStorage.getItem(preference) === 'on'
+    } catch {
+      return false
+    }
+  })
+  const essentials = simple && d.role === 'owner'
   const barber = d.role === 'barber',
     team = d.team.filter((m) => !barber || m.id === d.uid),
     scoped = d.visits.filter((v) => !filter || v.barber === filter),
     visits = scoped.filter((v) => !noShowsOnly || v.state === 'no-show'),
     chosen = visits.find((v) => v.id === focus)
+  const own =
+    barber && day === d.today
+      ? visits.filter(
+          (v) => v.barber === d.uid && v.state === 'confirmed' && v.attendance !== 'completed',
+        )
+      : []
+  const current =
+    own.find((v) => v.attendance === 'in-service') ??
+    own.find((v) => v.attendance === 'checked-in') ??
+    own[0]
   function open(id: string) {
     select(id)
   }
   const panel =
     focus === 'walk' ? (
       <Walk
+        ticket={desk}
         d={d}
         day={day}
         refresh={async () => {
@@ -423,12 +452,58 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
     <div className={'workspace ' + (focus ? '' : 'wide')}>
       <section className="stack">
         {heading}
-        <DayOverview
-          key={d.uid + d.role}
-          visits={scoped}
-          now={d.now}
-          owner={d.role === 'owner' ? d.uid : undefined}
-        />
+        {d.role === 'owner' && <PinnedTools key={d.uid} uid={d.uid} />}
+        {barber && day === d.today && (
+          <section className="panel stack smallgap" aria-label={words('My chair')}>
+            <div className="row flex-wrap">
+              <h2>{words('My chair')}</h2>
+              <strong>
+                {own.length} {words('remaining today')}
+              </strong>
+            </div>
+            {current ? (
+              <>
+                <p>
+                  {clock(current.starts_at)} · <b>{current.name}</b> · {current.title} ·{' '}
+                  {words(stateName(current))}
+                </p>
+                <button className="btn self-start" onClick={() => open(current.id)}>
+                  {words('Open service controls')}
+                </button>
+              </>
+            ) : (
+              <p>{words('No more confirmed visits today.')}</p>
+            )}
+          </section>
+        )}
+        {d.role === 'owner' && (
+          <div className="flex gap-3 flex-wrap items-center">
+            <button
+              className="btn secondary small"
+              aria-pressed={essentials}
+              onClick={() => {
+                toggle(false)
+                setSimple(!essentials)
+                try {
+                  localStorage.setItem(preference, essentials ? 'off' : 'on')
+                } catch {}
+              }}
+            >
+              {words('Essentials only')}
+            </button>
+            {essentials && (
+              <small>{words('Turn off to see summaries, calendar views and advanced tools.')}</small>
+            )}
+          </div>
+        )}
+        {!essentials && (!barber || day !== d.today) && (
+          <DayOverview
+            key={d.uid + d.role}
+            visits={scoped}
+            now={d.now}
+            owner={d.role === 'owner' ? d.uid : undefined}
+          />
+        )}
         {d.paused && (
           <p className="alert" role="status">
             {words('Closed for new bookings on')} {dateLabel(day)}
@@ -447,112 +522,140 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
         <section className="agenda-card panel stack" id="agenda">
           <div className="row flex-wrap">
             <h3>{words('Daily agenda')}</h3>
+            {day === d.today && !barber && (
+              <button
+                className="btn secondary small"
+                aria-pressed={desk}
+                onClick={() => {
+                  express(!desk)
+                  showNoShows(false)
+                  toggle(false)
+                  setFilter('')
+                  select('')
+                }}
+              >
+                {words('Express desk')}
+              </button>
+            )}
             <button className="btn small" onClick={() => open('walk')}>
               {words('Add a walk-in')}
             </button>
           </div>
-          <div className="row">
-            {!barber && (
-              <select
-                aria-label={words('Filter by barber')}
-                className="fit"
-                value={filter}
-                onChange={(e) => {
-                  setFilter(e.target.value)
-                  select('')
-                }}
-              >
-                <option value="">{words('All barbers')}</option>
-                {team.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
-            )}
-            <button
-              className="link"
-              aria-pressed={noShowsOnly}
-              onClick={() => {
-                showNoShows(!noShowsOnly)
-                toggle(false)
-                select('')
-              }}
-            >
-              {noShowsOnly
-                ? 'Show all visits'
-                : 'No-shows · ' + scoped.filter((v) => v.state === 'no-show').length}
-            </button>
-            {!barber && (
-              <button
-                className="link column-toggle"
-                onClick={() => {
-                  toggle(!columns)
-                  showNoShows(false)
-                }}
-              >
-                {columns ? words('Agenda view') : words('Visual calendar')}
-              </button>
-            )}
-          </div>
-          <div className="agenda-summary" aria-label="Agenda summary">
-            <span>
-              <b>{visits.length}</b> {words('visits')}
-            </span>
-            <span>
-              <b>{visits.filter((v) => v.attendance === 'in-service').length}</b> {words('in service')}
-            </span>
-            <span>
-              <b>{visits.filter((v) => v.attendance === 'scheduled').length}</b> {words('scheduled')}
-            </span>
-          </div>
-          <DailyOperations visits={scoped} owner={d.role === 'owner'} />
-          {columns ? (
-            <VisualCalendar
-              refresh={refresh}
-              key={day}
-              d={d}
+          {desk ? (
+            <DeskQueue
+              rows={d.visits}
+              unpaid={d.closing?.unpaid ?? []}
               day={day}
-              team={team.filter((m) => !filter || m.id === filter)}
-              visits={visits}
               open={open}
+              refresh={refresh}
             />
-          ) : visits.length === 0 ? (
-            <Empty title={noShowsOnly ? 'All caught up' : 'Open schedule'}>
-              <p>
-                {noShowsOnly
-                  ? 'No no-shows recorded for this date.'
-                  : 'No visits on this schedule. Add a walk-in or choose another day.'}
-              </p>
-              {noShowsOnly ? (
-                <button className="link self-start" onClick={() => showNoShows(false)}>
-                  {words('Return to daily agenda')}
-                </button>
-              ) : (
-                day !== d.today && (
-                  <button className="link self-start" onClick={() => setDay(d.today)}>
-                    {words('Back to today')}
-                  </button>
-                )
-              )}
-              {filter && (
-                <button className="link self-start" onClick={() => setFilter('')}>
-                  {words('Show all barbers')}
-                </button>
-              )}
-            </Empty>
           ) : (
-            <div>
-              <div className="visit-row labels">
-                {['Time', 'Customer', 'Barber', 'Chair', 'Status'].map((t) => (
-                  <span key={t}>{t}</span>
-                ))}
+            <>
+              <div className="row">
+                {!barber && (
+                  <select
+                    aria-label={words('Filter by barber')}
+                    className="fit"
+                    value={filter}
+                    onChange={(e) => {
+                      setFilter(e.target.value)
+                      select('')
+                    }}
+                  >
+                    <option value="">{words('All barbers')}</option>
+                    {team.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <button
+                  className="link"
+                  aria-pressed={noShowsOnly}
+                  onClick={() => {
+                    showNoShows(!noShowsOnly)
+                    toggle(false)
+                    select('')
+                  }}
+                >
+                  {noShowsOnly
+                    ? 'Show all visits'
+                    : 'No-shows · ' + scoped.filter((v) => v.state === 'no-show').length}
+                </button>
+                {!barber && !essentials && (
+                  <button
+                    className="link column-toggle"
+                    onClick={() => {
+                      toggle(!columns)
+                      showNoShows(false)
+                    }}
+                  >
+                    {columns ? words('Agenda view') : words('Visual calendar')}
+                  </button>
+                )}
               </div>
-              {visits.map(row)}
-            </div>
+              <div className="agenda-summary" aria-label="Agenda summary">
+                <span>
+                  <b>{visits.length}</b> {words('visits')}
+                </span>
+                <span>
+                  <b>{visits.filter((v) => v.attendance === 'in-service').length}</b>{' '}
+                  {words('in service')}
+                </span>
+                <span>
+                  <b>{visits.filter((v) => v.attendance === 'scheduled').length}</b> {words('scheduled')}
+                </span>
+              </div>
+              {!essentials && <DailyOperations visits={scoped} owner={d.role === 'owner'} />}
+              {columns ? (
+                <VisualCalendar
+                  refresh={refresh}
+                  key={day}
+                  d={d}
+                  day={day}
+                  team={team.filter((m) => !filter || m.id === filter)}
+                  visits={visits}
+                  open={open}
+                />
+              ) : visits.length === 0 ? (
+                <Empty title={noShowsOnly ? 'All caught up' : 'Open schedule'}>
+                  <p>
+                    {noShowsOnly
+                      ? 'No no-shows recorded for this date.'
+                      : 'No visits on this schedule. Add a walk-in or choose another day.'}
+                  </p>
+                  {noShowsOnly ? (
+                    <button className="link self-start" onClick={() => showNoShows(false)}>
+                      {words('Return to daily agenda')}
+                    </button>
+                  ) : (
+                    day !== d.today && (
+                      <button className="link self-start" onClick={() => setDay(d.today)}>
+                        {words('Back to today')}
+                      </button>
+                    )
+                  )}
+                  {filter && (
+                    <button className="link self-start" onClick={() => setFilter('')}>
+                      {words('Show all barbers')}
+                    </button>
+                  )}
+                </Empty>
+              ) : (
+                <div>
+                  <div className="visit-row labels">
+                    {['Time', 'Customer', 'Barber', 'Chair', 'Status'].map((t) => (
+                      <span key={t}>{t}</span>
+                    ))}
+                  </div>
+                  {visits.map(row)}
+                </div>
+              )}
+            </>
           )}
         </section>
-        <div className="calendar-tools">
+        <div className="calendar-tools" id="booking-controls">
           {d.role === 'owner' ? (
             <OnlinePause
               key={String(d.shop.online_paused)}
@@ -564,7 +667,7 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
               <p role="status">{words('Online bookings paused. Walk-ins still available.')}</p>
             )
           )}
-          {d.role === 'owner' && day >= d.today && day <= addDay(d.today, 60) && (
+          {!essentials && d.role === 'owner' && day >= d.today && day <= addDay(d.today, 60) && (
             <Disruptions
               key={day + String(d.paused)}
               d={d}
@@ -578,7 +681,7 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
             />
           )}
 
-          {d.role === 'owner' && <Devices />}
+          {!essentials && d.role === 'owner' && <Devices />}
           <Access />
         </div>
         <ShopFloor
@@ -611,7 +714,7 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
     </div>
   )
 }
-function Walk({ d, day, refresh }: Props & { day: string }) {
+function Walk({ d, day, refresh, ticket }: Props & { day: string; ticket: boolean }) {
   const words = useWords()
 
   const services =
@@ -624,7 +727,7 @@ function Walk({ d, day, refresh }: Props & { day: string }) {
     [arrived, setArrived] = useState(true),
     [time, pick] = useState(''),
     a = useAction(),
-    key = useRef(crypto.randomUUID())
+    [key] = useState(() => crypto.randomUUID())
   const l = useLoad<{
     times: string[]
     closed: boolean
@@ -655,7 +758,7 @@ function Walk({ d, day, refresh }: Props & { day: string }) {
             barber,
             service,
             time: start,
-            key: key.current,
+            key,
             arrived: source === 'walk-in' && day === d.today && arrived,
           })
           await refresh()
@@ -683,7 +786,12 @@ function Walk({ d, day, refresh }: Props & { day: string }) {
       )}
       <label>
         {s?.chair === 'kids' ? 'Guardian name' : words('First name or nickname')}
-        <input required name="name" maxLength={80} />
+        <input
+          required
+          name="name"
+          maxLength={80}
+          defaultValue={ticket && s.chair === 'adult' ? 'Walk-in ' + key.slice(0, 4).toUpperCase() : ''}
+        />
       </label>
       {source === 'walk-in' && s.chair === 'adult' && (
         <button
@@ -691,7 +799,7 @@ function Walk({ d, day, refresh }: Props & { day: string }) {
           className="link self-start"
           onClick={(e) => {
             const field = e.currentTarget.form!.elements.namedItem('name') as HTMLInputElement
-            if (!field.value.trim()) field.value = 'Walk-in ' + key.current.slice(0, 4).toUpperCase()
+            if (!field.value.trim()) field.value = 'Walk-in ' + key.slice(0, 4).toUpperCase()
             field.focus()
             field.select()
           }}

@@ -1,4 +1,6 @@
 import { useWords } from '@/components/words'
+import type { installation } from '@/lib/installation'
+import { repair } from '@/lib/repair'
 import { useState } from 'react'
 import type { StageProps } from './stages'
 import { useLoad, useAction, api, LoadState, Feedback } from '../ui'
@@ -8,15 +10,56 @@ export function Launch({ d, proof, move }: StageProps) {
   const words = useWords()
 
   const l = useLoad<Report>('setup-launch', { proof }, 0, true, true)
+  const env = useLoad<Awaited<ReturnType<typeof installation>>>('installation', {}, 0)
   const a = useAction()
   const [deposits, enable] = useState(false)
   const [done, finish] = useState(false)
   const r = l.data
   if (!r) return <LoadState {...l} />
-  const ready = r.checks.every((c) => c.ok)
+  const complete = r.checks.filter((c) => c.ok).length
+  const verified = !!env.data && !env.data.issues.length && !env.error && !env.loading
+  const ready = complete === r.checks.length && (r.demo || verified)
   const open = done || r.open
   return (
     <>
+      <section className="panel stack smallgap">
+        <h2>{words('Launch readiness')}</h2>
+        <label htmlFor="launch-progress">
+          {words('Shop checks')} · {complete} / {r.checks.length}
+        </label>
+        <progress id="launch-progress" value={complete} max={r.checks.length} className="w-full" />
+        <p role="status">
+          {words(
+            r.demo
+              ? 'Demo only. Live services are not checked.'
+              : env.loading
+                ? 'Checking hosted services…'
+                : verified
+                  ? 'Hosted services checked'
+                  : 'Check the installation before opening.',
+          )}
+        </p>
+        {!r.demo && (
+          <>
+            {env.data?.issues.map((issue) => (
+              <p key={issue}>
+                <strong>{issue}</strong> {repair(issue)}
+              </p>
+            ))}
+            <button
+              className="link"
+              disabled={l.loading || env.loading}
+              onClick={() => {
+                void l.refresh()
+                void env.refresh()
+              }}
+            >
+              {words('Run checks again')}
+            </button>
+          </>
+        )}
+        <small>{words('Verify a real email and your payment arrangements separately.')}</small>
+      </section>
       {open ? (
         <div className="panel" role="status">
           <b>{r.demo ? 'The demo is open for practice.' : 'Online reservations are open.'}</b>

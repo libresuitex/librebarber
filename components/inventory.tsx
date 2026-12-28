@@ -4,7 +4,7 @@ import { Empty } from './empty'
 import { Barcode } from './barcode'
 import { useState } from 'react'
 import Image from 'next/image'
-import { api, useAction } from './ui'
+import { api, ApiError, useAction } from './ui'
 import type { Product } from '@/lib/inventory'
 import type { InventoryData } from '@/lib/inventory'
 import { money } from '@/lib/model'
@@ -19,6 +19,7 @@ export default function Inventory() {
   const l = useLoad<InventoryData>('inventory')
   if (!l.data || l.error) return <LoadState {...l} />
   const d = l.data
+  const byId = new Map(d.items.map((i) => [i.id, i]))
   const categories = [...new Set(d.items.map((i) => i.category).filter(Boolean))]
   const low = d.items.filter((i) => i.tracked && i.quantity <= i.threshold)
   const visible = d.items.filter(
@@ -93,6 +94,23 @@ export default function Inventory() {
               {words('Add item')}
             </button>
           </div>
+          {d.outlook.length > 0 && (
+            <details className="panel stack smallgap">
+              <summary>{words('Days of stock left')}</summary>
+              <small>
+                {words(
+                  'Estimate based on sales and supplies used over 28 full days. Incoming orders are excluded.',
+                )}
+              </small>
+              {d.outlook.map((x) => (
+                <p key={x.id}>
+                  <strong>{byId.get(x.id)?.name}</strong> ·{' '}
+                  {x.days === null ? words('No recent use') : x.days + ' ' + words('full days left')} ·{' '}
+                  {x.used} {byId.get(x.id)?.unit} {words('used or sold')}
+                </p>
+              ))}
+            </details>
+          )}
           {low.length > 0 && (
             <details className="panel">
               <summary>
@@ -346,6 +364,7 @@ function Adjust({ item, refresh }: { item: Product; refresh: Refresh }) {
   const words = useWords()
 
   const [kind, setKind] = useState('receive')
+  const [uncertain, checkStock] = useState(false)
   const a = useAction()
   return (
     <details>
@@ -353,17 +372,32 @@ function Adjust({ item, refresh }: { item: Product; refresh: Refresh }) {
       <form
         onSubmit={(e) => {
           e.preventDefault()
+          if (uncertain) return
           const data = new FormData(e.currentTarget)
           void a.run(async () => {
-            await api('inventory', {
-              command: kind === 'receive' ? 'receive' : 'loss',
-              kind,
-              id: item.id,
-              revision: item.revision,
-              qty: Number(data.get('qty')),
-              total: minor(data.get('total')),
-              note: data.get('note'),
-            })
+            try {
+              await api('inventory', {
+                command: kind === 'receive' ? 'receive' : 'loss',
+                kind,
+                id: item.id,
+                revision: item.revision,
+                qty: Number(data.get('qty')),
+                total: minor(data.get('total')),
+                note: data.get('note'),
+              })
+            } catch (error) {
+              if (
+                error instanceof ApiError &&
+                (error.status === 0 ||
+                  error.status >= 500 ||
+                  error.status === 200 ||
+                  error.status === 409)
+              ) {
+                checkStock(true)
+                return
+              }
+              throw error
+            }
             await refresh()
           })
         }}
@@ -394,9 +428,30 @@ function Adjust({ item, refresh }: { item: Product; refresh: Refresh }) {
           <input name="note" required={kind !== 'receive'} maxLength={180} />
         </label>
         {a.feedback}
-        <button disabled={a.busy} className="btn small">
-          {kind === 'receive' ? 'Add stock' : 'Record loss'}
-        </button>
+        {uncertain ? (
+          <div className="stack info">
+            <p role="alert">
+              {words('Reconnect and check stock before trying again. The change may already be saved.')}
+            </p>
+            <button
+              type="button"
+              className="btn small"
+              disabled={a.busy}
+              onClick={() =>
+                void a.run(async () => {
+                  await refresh()
+                  checkStock(false)
+                })
+              }
+            >
+              {words('Check latest stock')}
+            </button>
+          </div>
+        ) : (
+          <button disabled={a.busy} className="btn small">
+            {kind === 'receive' ? 'Add stock' : 'Record loss'}
+          </button>
+        )}
       </form>
     </details>
   )

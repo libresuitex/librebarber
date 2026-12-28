@@ -5,6 +5,7 @@ import { provision } from './fixture'
 const fixture = await provision()
 Object.assign(process.env, fixture.env)
 const { db } = await import('../lib/db')
+await fixture.assertIsolated(db)
 const { directory } = await import('../lib/customers')
 const [admin] = await db`select id from uc.staff where owner`
 const owner = admin.id as string,

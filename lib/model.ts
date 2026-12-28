@@ -63,6 +63,7 @@ export type WaitlistHold = {
   blocked_until: string
 }
 export type Visit = {
+  estimatedStart?: number
   change_cutoff?: number
   balance_method?: string
   id: string

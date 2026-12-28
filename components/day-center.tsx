@@ -50,8 +50,8 @@ export function ClosingChecklist({ d }: { d: Dashboard }) {
   const words = useWords()
 
   if (!d.closing || !d.notices) return null
-  const { checkout, drawers } = d.closing
-  const checks: [string, number | null, string][] = [
+  const { checkout, drawers, discrepancies } = d.closing
+  const checks: [string, number | null, string, string?][] = [
     [
       'Unfinished visits today',
       d.floor?.filter((v) => v.attendance !== 'completed').length ?? 0,
@@ -60,8 +60,21 @@ export function ClosingChecklist({ d }: { d: Dashboard }) {
     ['Completed visits awaiting checkout', checkout, drawers === null ? '/staff/reports' : '/staff/pos'],
     ['Deposits to review', d.notices.reviews, '/staff/requests'],
     ['Open payment cases', d.notices.cases, '/staff/requests'],
-    [d.role === 'owner' ? 'Open drawers' : 'Your open drawers', drawers, '/staff/pos'],
   ]
+  checks.push([
+    d.role === 'owner' ? 'Open drawers' : 'Your open drawers',
+    drawers,
+    '/staff/pos',
+    'Count the cash in each drawer before closing the shift.',
+  ])
+  if (discrepancies)
+    checks.push([
+      'Cash counts to review today',
+      discrepancies,
+      '/staff/pos',
+      'Compare the counted cash with the shift total. Leave a handover note about the difference.',
+    ])
+  const next = checks.find(([, count]) => count !== 0)
   const open = checks.filter(([, n]) => n !== 0).length
   return (
     <ShiftPanel
@@ -69,17 +82,29 @@ export function ClosingChecklist({ d }: { d: Dashboard }) {
       status={<>{open ? open + ' remaining' : words('Clear')}</>}
     >
       <div className="stack">
+        {next && (
+          <div className="info" role="status">
+            <strong>
+              {words('Next step')} · {words(next[0])}
+            </strong>
+            <p>
+              {next[1] === null
+                ? words('Check with the owner before closing.')
+                : words(next[3] ?? 'Open the item below and return here to check progress.')}
+            </p>
+          </div>
+        )}
         {checks.map(([label, n, url]) => (
           <div className="row flex-wrap" key={label}>
             {n === 0 ? (
-              <span>✓ {label}</span>
+              <span>✓ {words(label)}</span>
             ) : n === null || (url === '/staff/reports' && d.role !== 'owner') ? (
               <span>
-                {label} {words('· Check with owner')}
+                {words(label)} {words('· Check with owner')}
               </span>
             ) : (
               <Link className="link" href={url}>
-                {label} · {n}
+                {words(label)} · {n}
               </Link>
             )}
           </div>

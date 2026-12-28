@@ -8,6 +8,7 @@ import { monitoredBackup } from '../scripts/monitored-backup.mjs'
 const fixture = await provision(true)
 Object.assign(process.env, fixture.env)
 const { db, plan, transaction, digest } = await import('../lib/db')
+await fixture.assertIsolated(db)
 const { arrival, screen, pair, kiosk, ticketNumber } = await import('../lib/lobby')
 const { interrupt } = await import('../lib/interruptions')
 const { operations } = await import('../lib/operations')
@@ -125,4 +126,16 @@ test('tablet accepts one walk in per retry key and rejects a replaced device', a
   assert.equal((await db`select id from uc.bookings where source='walk-in'`).length, 1)
   await pair(owner, { mode: 'kiosk' })
   await assert.rejects(kiosk(k))
+})
+
+test('only the owner receives forecasts and installation diagnostics', async () => {
+  const { installation } = await import('../lib/installation')
+  for (const uid of [lead, barber]) {
+    const agenda = await dashboard('calendar', { day: today }, uid)
+    assert.equal('briefing' in agenda, false)
+    await assert.rejects(installation(uid))
+    await assert.rejects(operations(uid))
+  }
+  assert.equal((await installation(owner)).demo, true)
+  assert.equal((await dashboard('calendar', { day: today }, owner)).briefing?.week.minutes.length, 7)
 })

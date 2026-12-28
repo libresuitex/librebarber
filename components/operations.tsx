@@ -1,3 +1,4 @@
+import { RecoveryPlan } from './recovery-plan'
 import { useWords } from '@/components/words'
 import { Updates } from './updates'
 import { Doctor } from './doctor'
@@ -40,8 +41,9 @@ export function Operations() {
             <p>
               {words('Database connected · Checked at')} {clock(d.checked)}
             </p>
-            <Doctor />
+            <Doctor health={d} />
             <Updates />
+            <RecoveryPlan />
             <section className="panel stack smallgap">
               <h3>{words('Daily email summary')}</h3>
               <small>
@@ -57,8 +59,8 @@ export function Operations() {
               <label className="check">
                 <input
                   type="checkbox"
-                  checked={d.summary}
-                  disabled={retry.busy}
+                  checked={Boolean(d.summary)}
+                  disabled={retry.busy || !d.supportsSummary}
                   onChange={(e) => {
                     const enabled = e.target.checked
                     void retry.run(async () => {

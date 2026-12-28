@@ -6,6 +6,7 @@ import { addDay, dayOf, midnight, minute, type Catalog } from '../lib/model'
 const fixture = await provision()
 Object.assign(process.env, fixture.env)
 const { db } = await import('../lib/db')
+await fixture.assertIsolated(db)
 const { staffSearch } = await import('../lib/staff-search')
 const { reserve } = await import('../lib/reservations')
 const { shopImage } = await import('../lib/shop-image')

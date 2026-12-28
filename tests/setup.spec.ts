@@ -72,6 +72,8 @@ test('guided setup protects owner access, resumes public edits and walks through
   await expect(p.getByText('Practice booking passed')).toBeVisible()
   await button('Review launch checklist').click()
   await step(15)
+  await expect(p.getByRole('heading', { name: 'Launch readiness' })).toBeVisible()
+  await expect(p.locator('#launch-progress')).toHaveAttribute('value', '7')
   await expect(p.getByText('The demo is open for practice.')).toBeVisible()
   await expect(p.getByRole('button', { name: /Review Practice booking/ })).toHaveCount(0)
   await button('Back').click()

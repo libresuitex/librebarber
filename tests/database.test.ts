@@ -6,6 +6,7 @@ import { addDay, midnight, minute, dayOf } from '../lib/model'
 const fixture = await provision()
 Object.assign(process.env, fixture.env)
 const { db, transaction, plan } = await import('../lib/db')
+await fixture.assertIsolated(db)
 const { reserve } = await import('../lib/reservations')
 const { dashboard, configure } = await import('../lib/admin')
 const { choose } = await import('../lib/schedule')
@@ -608,6 +609,7 @@ test('fresh shop setup shifts schedules, requires price acknowledgement and disa
   const { default: postgres } = await import('postgres')
   const empty = await provision(true)
   const sql = postgres(empty.env.DATABASE_URL, { max: 1 })
+  await empty.assertIsolated(sql)
   try {
     const changes = { zone: 'Asia/Kolkata', currency: 'INR', language: 'fil' }
     const apply = (confirmPrices: boolean) =>
@@ -648,6 +650,7 @@ test('fresh shop setup shifts schedules, requires price acknowledgement and disa
 
 test('independent rate upserts keep one shared limit under concurrency', async () => {
   const { rate } = await import('../lib/db')
+  await fixture.assertIsolated(db)
   const key = randomUUID()
   const attempts = await Promise.allSettled(Array.from({ length: 10 }, () => rate(db, key, 4, 60)))
   assert.equal(attempts.filter((x) => x.status === 'fulfilled').length, 4)

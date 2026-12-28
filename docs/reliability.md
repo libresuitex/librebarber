@@ -3,7 +3,7 @@
 ## Before updating a hosted shop
 
 1. Back up the current version. Keep the matching code, private files, Supabase Auth identities and original `SESSION_SECRET` securely. Store the secret separately from snapshots. Authenticator accounts need it after recovery.
-2. Apply the six new migrations using the [same method you used to install](self-hosting.md#backup-and-recovery). Update dependencies and rebuild. Hosted users must sign in again.
+2. Apply only pending migrations using the [same method you used to install](self-hosting.md#backup-and-recovery). Update dependencies and rebuild. Hosted users must sign in again.
 3. Test sign-in and a booking in a private test copy before reopening. The local demo applies pending migrations on startup.
 
 ## Protect your sign-in
@@ -38,3 +38,11 @@ For installations using LibreBarber’s operator tools, run `npm run backup:sche
 For an existing task scheduler use `npm run backup:schedule -- --once` instead. Check the job logs and keep encrypted off-machine copies. This process is separate from the website. On a serverless host, use a separate operator machine or your provider’s backup service.
 
 For recovery, follow the [empty database preparation steps](self-hosting.md#backup-and-recovery). Run `npm run restore:guide` to select a snapshot and confirm the destination. Verify the restored counts, recover Auth and private images separately and test the restored shop before switching over.
+
+## Scheduled restore checks
+
+Run the scheduler as an ordinary user on a trusted computer with the optional embedded PostgreSQL package installed. Keep enough local disk space for the snapshot and an additional temporary database. The machine must allow PostgreSQL to start on a local port.
+
+Each scheduled backup is loaded into a new local cluster. LibreBarber checks the restored tables and private image files before writing `verified.json` in the snapshot folder. A failure stops rotation and marks the backup cycle as failed. Check the operator log, permissions and free space before retrying. Keep failed snapshots private and review disk use.
+
+A manual `npm run backup` creates a snapshot only. Back up Supabase Auth separately. Test identity recovery, image access and owner sign-in in an isolated project before reopening a restored shop.

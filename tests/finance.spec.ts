@@ -14,6 +14,19 @@ test('owner closes a day and downloads reports on mobile', async ({ page: p }, i
   await p.goto('/staff/reports')
   await p.getByLabel('Report date').fill('2024-02-29')
   await expect(p.getByText(/2024-02-29 ·/)).toBeVisible()
+  for (const label of [
+    'Compare with previous period',
+    'Payments to review',
+    'Customer retention · last 28 full days',
+  ]) {
+    const panel = p
+      .locator('details')
+      .filter({ has: p.locator('summary').filter({ hasText: label }) })
+      .last()
+    await panel.locator('summary').first().click()
+    await expect(panel.locator('p').first()).toBeVisible()
+    await panel.locator('summary').first().click()
+  }
   const expense = p.getByRole('spinbutton', { name: 'Supplies' })
   await expense.fill('42.75')
   await button('Save Supplies').click()

@@ -4,6 +4,8 @@
 
 [![Set up my barbershop](docs/media/start.svg)](#start-a-new-shop)
 
+**Before taking real bookings** · This version is in testing. Try a fictional shift first and review the [release checklist](docs/release.md).
+
 ## Start a new shop
 
 1. **On a computer**, [create your Netlify site](https://app.netlify.com/start/deploy?repository=https://github.com/libresuitex/librebarber&fullConfiguration=true). Confirm the copy in Netlify. This publishes a site with bookings switched off.

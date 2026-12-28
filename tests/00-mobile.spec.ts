@@ -98,3 +98,17 @@ test('offline navigation returns a private-data-free document and recovers onlin
   await page.getByText('Try again').click()
   await expect(page.getByText('Let’s reconnect.')).toHaveCount(0)
 })
+
+test('private pages prevent embedding, external connections and browser caching', async ({
+  request,
+}) => {
+  for (const route of ['/account', '/staff/login', '/bookings']) {
+    const page = await request.get(route)
+    expect(page.ok()).toBe(true)
+    const headers = page.headers()
+    expect(headers['cache-control']).toContain('no-store')
+    expect(headers['referrer-policy']).toBe('no-referrer')
+    for (const directive of ["connect-src 'self';", "object-src 'none';", "frame-ancestors 'none'"])
+      expect(headers['content-security-policy']).toContain(directive)
+  }
+})

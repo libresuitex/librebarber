@@ -396,3 +396,35 @@ test('queue forecast accounts for overruns, turnaround and breaks without moving
   const closed = waitForecast(at(600), [cut], queue, [closure, rest], () => 30)
   assert.equal(closed.estimatedWait.get('next'), 65)
 })
+
+import { readiness } from '../lib/readiness'
+test('readiness distinguishes a hosted check, skipped demo and unresolved risks', () => {
+  const health = { warning: '', failed: 0, incidents: [], summary: false, email: false }
+  assert.equal(readiness(health).remaining, 1)
+  assert.equal(readiness(health, { demo: true, issues: [] }).remaining, 1)
+  assert.equal(readiness(health, { demo: false, issues: [] }).remaining, 0)
+  assert.equal(
+    readiness(
+      { ...health, summary: true, failed: 2, warning: 'Missing' },
+      { demo: false, issues: ['Repair'] },
+    ).remaining,
+    4,
+  )
+})
+
+import { openingChecks } from '../lib/opening-checks'
+import type { Dashboard as ShopView } from '../lib/model'
+test('opening recommendations are ranked and restricted to owners', () => {
+  const day = {
+    role: 'owner',
+    briefing: { roster: [], low: 1 },
+    shop: { reservations: true },
+    chairs: [{ active: true }],
+    notices: { cases: 1 },
+  } as unknown as ShopView
+  assert.deepEqual(
+    openingChecks(day).map((item) => item.href),
+    ['/staff/team', '/staff/requests', '/staff/inventory'],
+  )
+  assert.deepEqual(openingChecks({ ...day, role: 'barber' }), [])
+})

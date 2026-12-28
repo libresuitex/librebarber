@@ -1,3 +1,4 @@
+import { coverageAdvice, outlook } from './coverage'
 import { insights } from './insights'
 import { installed } from './register-report'
 import { manualPayments } from './finance'
@@ -21,10 +22,17 @@ export async function morning(t: Tx, p: Plan, day: string, from: string, to: str
         await t`select count(*)::int n from products where active and tracked and quantity<=threshold`
       )[0].n as number)
     : null
-  const roster = barberWorkload(p, day)
-    .filter((m) => m.capacity > 0)
-    .map((m) => m.name)
-  return { ...counts, low, roster, insights: await insights(t, day, p.shop.profile.zone) }
+  const workload = barberWorkload(p, day)
+  const roster = workload.filter((m) => m.capacity > 0).map((m) => m.name)
+  const week = await outlook(t, day, p.shop.profile.zone)
+  return {
+    ...counts,
+    week,
+    low,
+    roster,
+    coverage: coverageAdvice(workload, week.minutes[new Date(day).getUTCDay()]),
+    insights: await insights(t, day, p.shop.profile.zone),
+  }
 }
 
 export async function notices(t: Tx) {
@@ -87,13 +95,13 @@ export async function closing(
  where b.state='confirmed' and b.attendance='completed' and b.starts_at>=${from} and b.starts_at<${to}
  ${enabled ? t`and not exists(select from settlements where booking=b.id)` : t``}`
   const manual = completed.length ? await manualPayments(t, day, currency) : new Set<string>()
-  const checkout = completed.filter((b) => !manual.has(b.id)).length
-  const drawers = enabled
-    ? (
-        await t<
-          { n: number }[]
-        >`select count(*)::int n from register_shifts where closed is null and (cashier=${uid} or ${owner})`
-      )[0].n
-    : null
-  return { checkout, drawers }
+  const unpaid = completed.filter((b) => !manual.has(b.id)).map((b) => b.id)
+  const checkout = unpaid.length
+  if (!enabled) return { checkout, unpaid: [] as string[], drawers: null, discrepancies: null }
+  const [summary] = await t<{ drawers: number; discrepancies: number }[]>`
+    select count(*) filter(where closed is null)::int drawers,
+           count(*) filter(where closed is not null and counted<>expected)::int discrepancies
+    from register_shifts where (cashier=${uid} or ${owner})
+      and (closed is null or (closed>=${from} and closed<${to}))`
+  return { checkout, unpaid, ...summary }
 }

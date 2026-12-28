@@ -1,3 +1,5 @@
+import { Opening } from './opening'
+import { Forecast } from './forecast'
 import { useWords } from '@/components/words'
 import { ShiftPanel } from './shift-tools'
 import { money, type Dashboard } from '@/lib/model'
@@ -17,6 +19,7 @@ export function Briefing({ d }: { d: Dashboard }) {
       }
     >
       <div className="stack">
+        <Opening d={d} />
         <div className="operations-grid">
           {[
             ['Service value', money(b.value, d.shop.profile.currency)],
@@ -33,6 +36,49 @@ export function Briefing({ d }: { d: Dashboard }) {
         <p>
           {words('Scheduled barbers ·')} {b.roster.join(', ') || 'None'}
         </p>
+        <Forecast d={d} />
+        {b.week && (
+          <details className="panel">
+            <summary>Last seven full days</summary>
+            {sales && (
+              <div className="info">
+                <strong>Checkout sales · {money(sales.week, d.shop.profile.currency)}</strong>
+                <p>Previous week · {money(sales.prior, d.shop.profile.currency)}</p>
+                <small>Excludes deposits, tips and reversed sales.</small>
+              </div>
+            )}
+            <p>
+              {b.week.current.cuts} cuts · {money(b.week.current.value, d.shop.profile.currency)} in
+              booked service prices · {b.week.guests} distinct customer accounts
+            </p>
+            <p>
+              Previous week · {b.week.previous.cuts} cuts ·{' '}
+              {money(b.week.previous.value, d.shop.profile.currency)}
+            </p>
+            <small>
+              Completed visits only. Prices exclude adjustments. Guest visits without accounts count
+              toward cuts only.
+            </small>
+          </details>
+        )}
+        <section className="panel stack smallgap">
+          <strong>{words('Staffing today')}</strong>
+          <p>
+            {b.coverage.reserved} / {b.coverage.capacity} {words('barber minutes reserved')}
+          </p>
+          <small>
+            {b.coverage.expected === null
+              ? words('Using reservations until three comparable weekdays have visits.')
+              : words('Average minutes on recent matching weekdays') + ' · ' + b.coverage.expected}
+          </small>
+          <p>
+            {b.coverage.gap
+              ? words('Consider adding coverage in minutes') + ' · ' + b.coverage.gap
+              : b.coverage.busy
+                ? words('Review overloaded shifts before adding visits.')
+                : words('Planned minutes cover expected demand. Check individual time slots.')}
+          </p>
+        </section>
         <details className="panel stack smallgap">
           <summary>{words('Shop insights · last 28 full days')}</summary>
           {peak ? (

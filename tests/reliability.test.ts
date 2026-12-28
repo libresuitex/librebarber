@@ -7,6 +7,7 @@ import { bookingProof } from '../lib/booking-proof'
 const f = await provision(true)
 Object.assign(process.env, f.env)
 const { db, digest } = await import('../lib/db')
+await f.assertIsolated(db)
 const { incident } = await import('../lib/incidents')
 const { operations } = await import('../lib/operations')
 const { privacy } = await import('../lib/privacy')

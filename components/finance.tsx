@@ -140,6 +140,56 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
         {words('· Completed cuts by appointment date. Sales include deposits.')}
       </p>
       <details className="panel stack smallgap">
+        <summary>{words('Payments to review')}</summary>
+        <p>
+          {words('Marked unpaid')} · {cash(r.outstanding)}
+        </p>
+        <p>
+          {words('No payment method recorded')} · {cash(r.unrecorded)}
+        </p>
+        <p>
+          {words('Missed appointments')} · {r.losses.find((x) => x.state === 'no-show')?.count ?? 0}
+        </p>
+        <p>
+          {words('Discounts of 25% or more')} · {r.register.largeDiscounts} ·{' '}
+          {cash(r.register.largeDiscountAmount)}
+        </p>
+        <small>
+          {words('Review receipts and deposits before following up. These flags are not a loss total.')}
+        </small>
+      </details>
+      <details className="panel stack smallgap">
+        <summary>{words('Customer retention · last 28 full days')}</summary>
+        <p>
+          {words('Active accounts')} · {r.loyalty.current} · {words('Previous 28 days')} ·{' '}
+          {r.loyalty.prior}
+        </p>
+        <p>
+          {words('Returned from previous period')} · {r.loyalty.retained}{' '}
+          {r.loyalty.rate === null ? '' : '(' + r.loyalty.rate + '%)'}
+        </p>
+        <p>
+          {words('Returned less often')} · {r.loyalty.declining}
+        </p>
+        <p>
+          {words('Did not return')} · {r.loyalty.prior - r.loyalty.retained}
+        </p>
+        <small>{words('Completed visits on linked accounts only. Guest visits are excluded.')}</small>
+      </details>
+      <details className="panel stack smallgap">
+        <summary>{words('Compare with previous period')}</summary>
+        <small>
+          {r.previous.start} – {r.previous.end} ·{' '}
+          {words('Full previous period. The selected period may still be in progress.')}
+        </small>
+        <p>
+          {words('Net sales')} · {cash(r.previous.net)} → {cash(r.net)} ({cash(r.net - r.previous.net)})
+        </p>
+        <p>
+          {words('Completed cuts')} · {r.previous.count} → {r.count}
+        </p>
+      </details>
+      <details className="panel stack smallgap">
         <summary>
           {words('Upcoming service revenue')} · {r.forecast.start} – {r.forecast.end}
         </summary>

@@ -4,7 +4,38 @@
 
 ## Unreleased
 
-These changes are on `main`. The project has no published release yet. Use a commit SHA to identify the code you tested.
+The project has no published release yet. Use a commit SHA to identify the code you tested.
+
+### Release preparation · Phase 20
+
+- Added a [release checklist](docs/release.md) for a fresh install, upgrades, rollback and independent trial evidence. There is no published 1.0 release.
+- The source check validates tracked filenames, local documentation links and the installer migration list. CI runs the device suite with Chromium, WebKit and Firefox.
+
+### Quality and reliability · Phase 19
+
+- Production pages limit browser connections to the shop origin and block embedded objects. Tests check private response headers and owner permissions.
+- Database suites check that their connection points to the disposable test database before writing. The backup rehearsal uses a separate empty restore target.
+
+### Shop planning and readiness · Phase 18
+
+- Calendar now lets owners pin tools and review opening issues, weekly checkout sales and seven days of staffing estimates. Forecasts require three matching weekdays with completed visits.
+- Weekly suggestions prefer gaps between cuts. Customers can see a delay notice or queue estimate on their open ticket. These notices do not send messages or move appointments.
+- Data saver reduces background polling. System health includes recovery instructions and a readiness review. Automated simulations cover 90 trading days.
+
+### Shop trials and daily work · Phase 17
+
+- Owners can switch Calendar to **Essentials only**. Front desks can use **Express desk** for ticket numbers, arrivals and bill review. Barbers see their current guest under **My chair**.
+- Closing shows the next task and flags differences in counted cash. A lost stock update reply prompts a stock check before another adjustment.
+- Open [the pilot guide](docs/shop-pilot.md) for staff practice, timed tasks and feedback review. The kiosk uses larger controls on tablets.
+- Automated checks cover a fresh database, a crowded queue, interrupted requests and mobile browsers. Physical devices and independent shop owners still need a separate trial.
+
+### Shop readiness and operations · Phase 16
+
+- Resume installation on the same browser. The owner setup checklist now includes hosting checks and instructions for correcting connection problems. The companion guide includes 40 migrations and two new screenshots.
+- In Calendar, compare scheduled barber minutes with demand on recent matching weekdays. Inventory estimates stock coverage from 28 full days of use and sales.
+- In Reports, compare the previous period, review returning customers and check missing payments, missed appointments and discounts of 25% or more. These are prompts for review. They never change a booking or charge.
+- Scheduled backups run a temporary PostgreSQL restore before rotating older copies. [Check the operator requirements](docs/reliability.md#scheduled-restore-checks). A separate recovery exercise combines a test owner login, private image and restored shop.
+- Keyboard navigation, text wrapping and loading of staff tools have improved. The database suite now includes a [30 day shop simulation](docs/shop-pilot.md#automated-month).
 
 ### First shift and owner reports · Phase 15
 

@@ -8,6 +8,7 @@ test('large shop, simultaneous requests for a single resource', async (t) => {
   const fixture = await provision(true)
   Object.assign(process.env, fixture.env)
   const { db, transaction, plan } = await import('../lib/db')
+  await fixture.assertIsolated(db)
   t.after(async () => {
     await db.end()
     await fixture.drop()

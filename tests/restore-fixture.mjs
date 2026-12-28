@@ -1,3 +1,4 @@
+import { rehearse } from '../scripts/rehearsal.mjs'
 import { verifyRestore } from '../scripts/verify-restore.mjs'
 import { upgradeCheck } from '../scripts/upgrade-check.mjs'
 import assert from 'node:assert/strict'
@@ -17,6 +18,8 @@ export async function recoveryFixture(control, url, name) {
   })
   const directory = join(root, id)
   try {
+    const proof = await rehearse(id)
+    assert.ok(proof.tables > 0)
     const identities = await withDatabase(url.href, async (sql) => {
       assert.deepEqual(await upgradeCheck(sql, id), [])
       return new Set(

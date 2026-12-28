@@ -137,7 +137,7 @@ test('an owner pauses and resumes intake, previews cleanup and reviews a setup w
   await page.getByText('Optional installation and setup check').click()
   const panel = page.locator('details').filter({ hasText: 'First day setup' })
   for (const label of ['Needed help', 'Blocked', 'Skipped', 'Skipped', 'Skipped', 'Skipped'])
-    await panel.getByRole('button', { name: label }).click()
+    await panel.getByRole('button', { name: label, exact: true }).click()
   await expect(panel.getByText('0 of 6 passed')).toBeVisible()
   await expect(panel.getByText(/1 needed help.*1 blocked.*4 skipped/)).toBeVisible()
   await expect(panel.getByText('Save results')).toHaveAttribute('download', 'first-day-setup.json')

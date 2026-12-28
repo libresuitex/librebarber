@@ -10,6 +10,7 @@ import { translate } from '../components/words'
 const fixture = await provision(true)
 Object.assign(process.env, fixture.env)
 const { db, transaction } = await import('../lib/db')
+await fixture.assertIsolated(db)
 const { installation, providerChecks } = await import('../lib/installation')
 const { insights } = await import('../lib/insights')
 const { returnPreference, returnDate, deliverReturns } = await import('../lib/returns')
