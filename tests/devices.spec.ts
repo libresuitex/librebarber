@@ -102,3 +102,28 @@ test('Android install assets, blocked camera and denied notification permission'
   await expect(page.getByText(/Allow notifications in browser settings/)).toBeVisible()
   expect(commands).toEqual(['status'])
 })
+
+test('iPhone Safari offers Home Screen guidance, then standalone keeps booking reachable', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'iPhone emulation')
+  await page.goto('/book?service=regular')
+  const menu = page.getByRole('button', { name: 'Open menu' })
+  await menu.click()
+  const install = page.getByRole('button', { name: 'Install app' })
+  await install.first().click()
+  await expect(page.getByRole('dialog')).toContainText('Add to Home Screen')
+  await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
+  await page.reload()
+  await menu.click()
+  await expect(install).toHaveCount(0)
+  await page.getByRole('button', { name: 'Close menu' }).click()
+  await page.getByRole('button', { name: 'See available times' }).click()
+  await page.getByRole('button', { name: 'Next dates', exact: true }).click()
+  await page.locator('.time').first().click()
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await page.getByLabel('Your name').fill('Sample')
+  await page.getByLabel('Mobile number').fill('09121234567')
+  await expect(page.getByLabel('Your name')).toHaveValue('Sample')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391)
+})
