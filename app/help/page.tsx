@@ -6,6 +6,9 @@ export default function Page() {
       <h1>Shop troubleshooting</h1>
       <p>Choose the problem you see. Keep passwords and customer details private.</p>
       <Help />
+      <a className="link" href="https://libresuitex.github.io/LibreBarber-Docs/">
+        Installation guide
+      </a>
       <a className="link" href="/">
         Return to the shop
       </a>

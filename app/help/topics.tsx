@@ -1,6 +1,36 @@
 'use client'
 import { useState, useEffect } from 'react'
-const issues = [
+export const issues = [
+  [
+    'Set up a new shop',
+    'Open the installation guide and connect a new database.',
+    'Verify your email and use the owner setup code.',
+    'Open Settings and run a practice booking before sharing the link.',
+  ],
+  [
+    'Add a walk-in',
+    'Open Calendar and choose Add a walk-in.',
+    'Select the haircut and check the suggested start.',
+    'Confirm the guest details and check the appointment appears once.',
+  ],
+  [
+    'A barber is absent',
+    'In Calendar open Emergency closure or barber absence.',
+    'Choose the date and barber. Review affected appointments.',
+    'Offer a replacement. Wait for each guest to accept the change.',
+  ],
+  [
+    'Close the register',
+    'Open Checkout. Review unpaid visits and pending receipts.',
+    'Count the drawer and enter the actual total.',
+    'Review discrepancies before closing. Open Reports to check the day.',
+  ],
+  [
+    'No reminder received',
+    'Check the appointment is confirmed and the reminder was requested.',
+    'Check the email address and spam folder.',
+    'Ask the owner to review Notification delivery under System health.',
+  ],
   [
     'No times available',
     'Open Calendar. Check Online booking controls and any emergency closures.',
@@ -50,9 +80,39 @@ export function Help() {
     if (location.hash === '#origin') set('Invalid request origin')
     if (location.hash === '#connection') set('The shop stopped responding')
   }, [])
+  const [query, search] = useState('')
+  const matches = issues.filter((row) =>
+    query
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .every((term) => row.join(' ').toLowerCase().includes(term)),
+  )
   const issue = issues.find(([label]) => label === selected)
   return (
     <div className="stack">
+      <label>
+        Search help
+        <input
+          type="search"
+          value={query}
+          placeholder="Try deposit or walk-in"
+          onChange={(e) => {
+            search(e.target.value)
+            set('')
+          }}
+        />
+      </label>
+      {query.trim() && (
+        <div className="stack smallgap">
+          <p role="status">{matches.length ? 'Matching topics' : 'No matches. Try a shorter word.'}</p>
+          {matches.map(([label]) => (
+            <button type="button" key={label} className="link self-start" onClick={() => set(label)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       <label>
         What happened?
         <select value={selected} onChange={(e) => set(e.target.value)}>

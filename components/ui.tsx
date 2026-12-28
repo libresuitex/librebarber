@@ -347,6 +347,7 @@ export function SiteFooter({ demo = false }: { demo?: boolean }) {
         <Logo />
         <div className="footer-links">
           <DataButton />
+          <a href="/help">{words('Help center')}</a>
           <InstallButton />
           <a href="/about">{words('About')}</a>
           <a href="/journal">{words('Journal')}</a>
