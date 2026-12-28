@@ -23,7 +23,7 @@ test('estimates require history and diagnostics never echo private values', () =
   assert.equal(errors.length, 4)
   assert.doesNotMatch(errors.join(' '), /private/)
 })
-test('30 trading days: peak races, cancellations, payment disputes, dropped replies and reconciled drawers', async (t) => {
+test('90 trading days: peak races, cancellations, payment disputes, dropped replies and reconciled drawers', async (t) => {
   const fixture = await provision(true)
   Object.assign(process.env, fixture.env)
   const { db } = await import('../lib/db')
@@ -49,8 +49,8 @@ test('30 trading days: peak races, cancellations, payment disputes, dropped repl
     previous = 0
   // The shop clock is real. Exercise each shift through the app, then date its
   // records in chronological order on this disposable database only.
-  for (let i = 0; i < 30; i++) {
-    const day = addDay(today, i - 30)
+  for (let i = 0; i < 90; i++) {
+    const day = addDay(today, i - 90)
     const { drawer } = await pos(owner, { command: 'open', amount: 5000 })
     const ids: string[] = []
     const payload = (minutes: number, n: number) => ({
@@ -138,10 +138,12 @@ test('30 trading days: peak races, cancellations, payment disputes, dropped repl
     visits += count
     previous = revenue
   }
-  assert.equal(visits, 70)
-  assert.equal(total, 810000)
-  assert.equal((await db`select id from uc.sales`).length, 70)
-  assert.equal((await db`select from uc.cases where resolution is not null`).length, 6)
-  assert.equal((await db`select from uc.bookings where state='cancelled'`).length, 24)
-  t.diagnostic('30 balanced shifts · 70 sales · 24 cancellations · 6 resolved disputes · PHP 8,100 net')
+  assert.equal(visits, 210)
+  assert.equal(total, 2430000)
+  assert.equal((await db`select id from uc.sales`).length, 210)
+  assert.equal((await db`select from uc.cases where resolution is not null`).length, 18)
+  assert.equal((await db`select from uc.bookings where state='cancelled'`).length, 72)
+  t.diagnostic(
+    '90 balanced shifts · 210 sales · 72 cancellations · 18 resolved disputes · PHP 24,300 net',
+  )
 })
