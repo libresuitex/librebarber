@@ -134,7 +134,11 @@ export function Staff({ section }: { section: Section }) {
     }),
     [menuOpen, setMenuOpen] = useState(false),
     l = useLoad<Dashboard>(
-      ['calendar', 'requests'].includes(section) ? section : 'admin',
+      ['customers', 'inventory', 'pos', 'reports'].includes(section)
+        ? 'staff-access'
+        : ['calendar', 'requests'].includes(section)
+          ? section
+          : 'admin',
       section === 'customers' ||
         section === 'inventory' ||
         section === 'pos' ||

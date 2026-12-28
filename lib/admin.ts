@@ -5,6 +5,7 @@ import { saveBusiness } from './business-settings'
 import { z } from 'zod'
 import {
   audit,
+  catalogSnapshot,
   db,
   live,
   check,
@@ -25,6 +26,15 @@ import { choose, covered, quote, role, slots } from './schedule'
 import { present, publicInfo } from './reservations'
 import { barberWorkload } from './staff-ops'
 import { sendDueReminders } from '../scripts/reminders.mjs'
+// Standalone tools fetch their own authorized data. Skip the shift board and its write lock.
+export async function staffAccess(uid: string | null, b: Input) {
+  check(uid)
+  return catalogSnapshot(async (_t, p) => {
+    const r = role(p, uid)
+    check(r === 'owner' || (r === 'lead' && b.section === 'pos'))
+    return { uid, role: r, today: dayOf(p.now, p.shop.profile.zone) }
+  })
+}
 export async function dashboard(action: string, b: Input, uid: string | null) {
   return transaction(async (t) => {
     const p = await plan(t),

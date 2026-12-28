@@ -88,6 +88,16 @@ export async function catalogSnapshot<T>(read: (t: Tx, p: Plan) => Promise<T>) {
     return read(t, await loadPlan(t, true))
   }) as Promise<T>
 }
+// Read-only suggestions must never queue behind a cashier's write lock.
+// Booking and scheduling mutations always recheck the plan under the original lock.
+export async function previewSnapshot<T>(read: (t: Tx, p: Plan) => Promise<T>) {
+  return db.begin('isolation level repeatable read read only', async (tx) => {
+    const t = tx as unknown as Tx
+    await t`set local search_path=uc,pg_catalog`
+    await t`set local time zone 'UTC'`
+    return read(t, await plan(t))
+  }) as Promise<T>
+}
 export function plan(t: Tx) {
   return loadPlan(t, false)
 }

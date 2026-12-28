@@ -5,6 +5,7 @@ import { z } from 'zod'
 import {
   audit,
   catalogSnapshot,
+  previewSnapshot,
   check,
   daySchema,
   digest,
@@ -477,6 +478,22 @@ export async function reserve(action: string, b: Input, who: Identity) {
       return row ? { found: true, token } : { found: false }
     })
   }
+  if (action === 'suggest' || action === 'barberpreview')
+    return previewSnapshot(async (t, p) => {
+      const uid = who.uid
+      if (action === 'suggest')
+        return {
+          matches: await recommendations(t, p, findService(p, b.service), barberId(b.barber), uid, b),
+        }
+      {
+        const service = findService(p, b.service)
+        return {
+          previews: p.team
+            .filter((m) => m.active && m.barber && m.skills.includes(service.id))
+            .map((m) => ({ id: m.id, next: nextAvailable(p, service, m.id) })),
+        }
+      }
+    })
   if (action === 'catalog') {
     return catalogSnapshot(async (t, p) => {
       const { uid } = who
@@ -526,18 +543,6 @@ export async function reserve(action: string, b: Input, who: Identity) {
       }
       check(!b.entry, 'That opening is no longer available.', 409)
       return {}
-    }
-    if (action === 'suggest')
-      return {
-        matches: await recommendations(t, p, findService(p, b.service), barberId(b.barber), uid, b),
-      }
-    if (action === 'barberpreview') {
-      const service = findService(p, b.service)
-      return {
-        previews: p.team
-          .filter((m) => m.active && m.barber && m.skills.includes(service.id))
-          .map((m) => ({ id: m.id, next: nextAvailable(p, service, m.id) })),
-      }
     }
     if (action === 'waitlist') {
       check(uid, 'Sign in to view your waitlist.')

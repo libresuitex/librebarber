@@ -1,3 +1,4 @@
+import { staffAccess } from '@/lib/admin'
 import { setDigest } from '@/lib/digest'
 import { returnPreference } from '@/lib/returns'
 import { checkRelease } from '@/lib/updates'
@@ -82,6 +83,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
       return json(demo ? { status: 'demo' } : await checkRelease())
     }
     if (action === 'installation') return json(await installation(who.uid))
+    if (action === 'staff-access') return json(await staffAccess(who.uid, b))
     if (action === 'staff-search') return json(await staffSearch(b, who.uid))
     if (action === 'sessions') return json(await sessions(who.uid, b))
     if (action === 'factor' && b.mode === 'start') await reauthenticate(who.uid, b.password)
