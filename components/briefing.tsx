@@ -1,3 +1,4 @@
+import { Forecast } from './forecast'
 import { useWords } from '@/components/words'
 import { ShiftPanel } from './shift-tools'
 import { money, type Dashboard } from '@/lib/model'
@@ -33,6 +34,7 @@ export function Briefing({ d }: { d: Dashboard }) {
         <p>
           {words('Scheduled barbers ·')} {b.roster.join(', ') || 'None'}
         </p>
+        <Forecast d={d} />
         {b.week && (
           <details className="panel">
             <summary>Last seven full days</summary>
