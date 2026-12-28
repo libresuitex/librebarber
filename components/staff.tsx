@@ -343,6 +343,15 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
     [noShowsOnly, showNoShows] = useState(false),
     [columns, toggle] = useState(false)
   const mobile = useCompactStaff()
+  const preference = 'librebarber:essentials:' + d.uid
+  const [simple, setSimple] = useState(() => {
+    try {
+      return d.role === 'owner' && localStorage.getItem(preference) === 'on'
+    } catch {
+      return false
+    }
+  })
+  const essentials = simple && d.role === 'owner'
   const barber = d.role === 'barber',
     team = d.team.filter((m) => !barber || m.id === d.uid),
     scoped = d.visits.filter((v) => !filter || v.barber === filter),
@@ -428,12 +437,34 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
     <div className={'workspace ' + (focus ? '' : 'wide')}>
       <section className="stack">
         {heading}
-        <DayOverview
-          key={d.uid + d.role}
-          visits={scoped}
-          now={d.now}
-          owner={d.role === 'owner' ? d.uid : undefined}
-        />
+        {d.role === 'owner' && (
+          <div className="flex gap-3 flex-wrap items-center">
+            <button
+              className="btn secondary small"
+              aria-pressed={essentials}
+              onClick={() => {
+                toggle(false)
+                setSimple(!essentials)
+                try {
+                  localStorage.setItem(preference, essentials ? 'off' : 'on')
+                } catch {}
+              }}
+            >
+              {words('Essentials only')}
+            </button>
+            {essentials && (
+              <small>{words('Turn off to see summaries, calendar views and advanced tools.')}</small>
+            )}
+          </div>
+        )}
+        {!essentials && (
+          <DayOverview
+            key={d.uid + d.role}
+            visits={scoped}
+            now={d.now}
+            owner={d.role === 'owner' ? d.uid : undefined}
+          />
+        )}
         {d.paused && (
           <p className="alert" role="status">
             {words('Closed for new bookings on')} {dateLabel(day)}
@@ -488,7 +519,7 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
                 ? 'Show all visits'
                 : 'No-shows · ' + scoped.filter((v) => v.state === 'no-show').length}
             </button>
-            {!barber && (
+            {!barber && !essentials && (
               <button
                 className="link column-toggle"
                 onClick={() => {
@@ -511,7 +542,7 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
               <b>{visits.filter((v) => v.attendance === 'scheduled').length}</b> {words('scheduled')}
             </span>
           </div>
-          <DailyOperations visits={scoped} owner={d.role === 'owner'} />
+          {!essentials && <DailyOperations visits={scoped} owner={d.role === 'owner'} />}
           {columns ? (
             <VisualCalendar
               refresh={refresh}
@@ -569,7 +600,7 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
               <p role="status">{words('Online bookings paused. Walk-ins still available.')}</p>
             )
           )}
-          {d.role === 'owner' && day >= d.today && day <= addDay(d.today, 60) && (
+          {!essentials && d.role === 'owner' && day >= d.today && day <= addDay(d.today, 60) && (
             <Disruptions
               key={day + String(d.paused)}
               d={d}
@@ -583,7 +614,7 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
             />
           )}
 
-          {d.role === 'owner' && <Devices />}
+          {!essentials && d.role === 'owner' && <Devices />}
           <Access />
         </div>
         <ShopFloor
