@@ -1,3 +1,4 @@
+import { setDigest } from '@/lib/digest'
 import { returnPreference } from '@/lib/returns'
 import { checkRelease } from '@/lib/updates'
 import { financialOwner } from '@/lib/finance'
@@ -88,6 +89,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
     if (action === 'privacy') return json(await privacy(who.uid, b))
     if (action === 'cleanup') return json(await cleanup(who.uid, b))
     if (action === 'online-pause') return json(await onlinePause(who.uid, b))
+    if (action === 'daily-digest') return json(await setDigest(who.uid, b.enabled))
     if (action === 'operations') return json(await operations(who.uid))
     if (action === 'changes') return json({ cursor: await changes(who.uid) })
     if (action === 'interrupt') return json(await interrupt(who.uid, b))

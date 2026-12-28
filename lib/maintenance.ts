@@ -1,3 +1,4 @@
+import { sendDigests } from './digest'
 import { deliverReturns, verifiedAddress } from './returns'
 import { live } from './db'
 import { pushReminders } from './push'
@@ -46,6 +47,7 @@ export async function runMaintenance() {
     offers,
     closures,
     reminders: { enabled: true, ...(await sendDueReminders(db, sendEmail)) },
+    summaries: live() ? await sendDigests(sendEmail, verifiedAddress) : undefined,
     returns:
       live() && process.env.APP_ORIGIN && process.env.ALLOW_LIVE_RESERVATIONS === 'true'
         ? await deliverReturns(sendEmail, verifiedAddress)

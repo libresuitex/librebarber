@@ -19,6 +19,7 @@ export async function operations(uid: string | null) {
     incidents: await db<
       { area: string; hits: number; latest: string }[]
     >`select area,sum(hits)::int hits,max(latest) latest from uc.incidents where day>=(now() at time zone 'UTC')::date-6 group by area order by latest desc`,
+    summary: !!(await db`select from uc.daily_digest where account=${uid} and enabled`).length,
     checked: row.checked as string,
     failed: row.failed as number,
     email: live() && emailConfigured(),

@@ -51,7 +51,7 @@ In **Settings → Import and export**, choose an import type and use **Load samp
 
 The standalone demo applies migrations at startup. Keep the existing database and sign in with your current password. Updating the app does not reseed the shop.
 
-For a hosted installation, back up PostgreSQL and apply only pending [migrations](../supabase/migrations) in filename order through [20270103000100_rebooking.sql](../supabase/migrations/20270103000100_rebooking.sql). Confirm the shop name, address, contact link and payment details in Settings before accepting new bookings. The sample address has no directions link.
+For a hosted installation, back up PostgreSQL and apply only pending [migrations](../supabase/migrations) in filename order through [20270104000100_daily_digest.sql](../supabase/migrations/20270104000100_daily_digest.sql). Confirm the shop name, address, contact link and payment details in Settings before accepting new bookings. The sample address has no directions link.
 
 New bookings use `LB-` references. Earlier references still work in owner recovery and retain their original calendar IDs. Keep the existing database schema, role and scheduled expiry job.
 

@@ -42,6 +42,34 @@ export function Operations() {
             </p>
             <Doctor />
             <Updates />
+            <section className="panel stack smallgap">
+              <h3>{words('Daily email summary')}</h3>
+              <small>
+                {words(
+                  'Yesterday’s totals go to your verified owner email after midnight. No customer details.',
+                )}
+              </small>
+              {!d.email && (
+                <small>
+                  {words('Delivery is off. Check the email sender and maintenance schedule.')}
+                </small>
+              )}
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={d.summary}
+                  disabled={retry.busy}
+                  onChange={(e) => {
+                    const enabled = e.target.checked
+                    void retry.run(async () => {
+                      await api('daily-digest', { enabled })
+                      await l.refresh()
+                    })
+                  }}
+                />
+                {words('Send my daily summary')}
+              </label>
+            </section>
             <Cleanup />
             <h3>{words('Server errors · Last 7 days')}</h3>
             {!d.incidents.length ? (
