@@ -411,3 +411,20 @@ test('readiness distinguishes a hosted check, skipped demo and unresolved risks'
     4,
   )
 })
+
+import { openingChecks } from '../lib/opening-checks'
+import type { Dashboard as ShopView } from '../lib/model'
+test('opening recommendations are ranked and restricted to owners', () => {
+  const day = {
+    role: 'owner',
+    briefing: { roster: [], low: 1 },
+    shop: { reservations: true },
+    chairs: [{ active: true }],
+    notices: { cases: 1 },
+  } as unknown as ShopView
+  assert.deepEqual(
+    openingChecks(day).map((item) => item.href),
+    ['/staff/team', '/staff/requests', '/staff/inventory'],
+  )
+  assert.deepEqual(openingChecks({ ...day, role: 'barber' }), [])
+})
