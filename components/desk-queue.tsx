@@ -5,22 +5,27 @@ import { CheckoutLink } from './shop-floor'
 
 export function DeskQueue({
   rows,
+  unpaid,
   day,
   open,
   refresh,
 }: {
   rows: Visit[]
+  unpaid: string[]
   day: string
   open: (id: string) => void
   refresh: () => Promise<void>
 }) {
   const words = useWords()
   const action = useAction()
-  const confirmed = rows.filter((v) => v.state === 'confirmed')
+  const pending = new Set(unpaid)
+  const confirmed = rows.filter(
+    (v) => v.state === 'confirmed' && (v.attendance !== 'completed' || pending.has(v.id)),
+  )
   return (
     <div className="stack">
       {action.feedback}
-      {!confirmed.length && <p>{words('No confirmed visits today.')}</p>}
+      {!confirmed.length && <p>{words('No arrivals, active visits or bills waiting.')}</p>}
       {confirmed.map((v) => (
         <div key={v.id} className="row flex-wrap gap-2">
           <button className="floor-visit text-left" onClick={() => open(v.id)}>

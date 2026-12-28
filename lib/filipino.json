@@ -1426,11 +1426,16 @@
   "Checkout hold reserves the slot during payment. Review alert sets the time allowed for staff to check proof.": "Hawak ang oras habang nagbabayad. Ang abiso sa pagsusuri ang batayan ng oras para tingnan ang patunay.",
   "Change cutoff limits edits before a visit. Existing bookings keep their original cutoff.": "May takdang oras ang pagbabago bago ang pagbisita. Hindi magbabago ang limitasyon ng naunang booking.",
   "Express desk": "Mabilisang serbisyo",
-  "No confirmed visits today.": "Walang kumpirmadong pagbisita ngayon.",
+  "No arrivals, active visits or bills waiting.": "Walang hinihintay na bisita, serbisyo o bayarin.",
   "My chair": "Upuan ko",
   "remaining today": "na natitira ngayon",
   "Open service controls": "Buksan ang mga kontrol sa serbisyo",
   "No more confirmed visits today.": "Wala nang kumpirmadong pagbisita ngayon.",
   "Reconnect and check stock before trying again. The change may already be saved.": "Kumonekta ulit at suriin ang stock bago ulitin. Maaaring naitala na ang pagbabago.",
-  "Check latest stock": "Tingnan ang kasalukuyang stock"
+  "Check latest stock": "Tingnan ang kasalukuyang stock",
+  "Cash counts to review today": "Mga bilang ng pera na susuriin ngayon",
+  "Check with the owner before closing.": "Magtanong sa may-ari bago magsara.",
+  "Compare the counted cash with the shift total. Leave a handover note about the difference.": "Ihambing ang binilang sa kabuuan ng shift. Mag-iwan ng tala tungkol sa diperensya.",
+  "Count the cash in each drawer before closing the shift.": "Bilangin ang pera sa bawat kaha bago tapusin ang shift.",
+  "Open the item below and return here to check progress.": "Buksan ang nakalista sa ibaba at bumalik dito para makita ang progreso."
 }

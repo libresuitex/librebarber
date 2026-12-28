@@ -540,7 +540,13 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
             </button>
           </div>
           {desk ? (
-            <DeskQueue rows={d.visits} day={day} open={open} refresh={refresh} />
+            <DeskQueue
+              rows={d.visits}
+              unpaid={d.closing?.unpaid ?? []}
+              day={day}
+              open={open}
+              refresh={refresh}
+            />
           ) : (
             <>
               <div className="row">
