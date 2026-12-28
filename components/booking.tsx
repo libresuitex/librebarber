@@ -1,5 +1,6 @@
 'use client'
 import { useDataSaver } from './data-saver'
+import { Suggest } from './suggest'
 import { useWords } from '@/components/words'
 import { haircutStyles } from '@/content/styles'
 import { bookingProof } from '@/lib/booking-proof'
@@ -987,6 +988,19 @@ function Wizard({ c }: { c: Catalog }) {
                 : 'No barber currently offers this service. Choose another haircut or contact the shop.'}{' '}
               {s.eligibility}.
             </p>
+            {!!team.length && (
+              <Suggest
+                key={service + ':' + barber}
+                service={service}
+                barber={barber}
+                user={c.user}
+                choose={(time) => {
+                  onDay(dayOf(time))
+                  pick(time)
+                  go(2)
+                }}
+              />
+            )}
             <div className="service-next">
               <span>
                 {s.duration} min · {money(s.price)}

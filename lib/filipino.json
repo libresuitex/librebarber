@@ -1351,5 +1351,12 @@
   "Compare the counted cash with the report. Resolve differences before handing over.": "Ihambing ang nabilang na pera sa ulat. Ayusin ang pagkakaiba bago ipasa ang kaha.",
   "Follow the tour with your real tools. For sample transactions, use the practice shift.": "Totoong tala ang gamit dito. Para sa pagsasanay, gamitin ang practice shift.",
   "Allow tab storage to start the tour.": "Payagan ang pag-save sa tab para makapagsimula.",
-  "Help center": "Gabay at tulong"
+  "Help center": "Gabay at tulong",
+  "Suggest times this week": "Magmungkahi ng oras ngayong linggo",
+  "Preferred time": "Gustong oras",
+  "Before noon": "Bago magtanghali",
+  "Noon or later": "Tanghali o mas huli",
+  "Near my usual time for this cut": "Malapit sa dati kong oras para sa gupit na ito",
+  "One option per day for the next seven days. Choose a time to review it.": "Isang opsyon bawat araw sa susunod na pitong araw. Pumili ng oras para suriin.",
+  "No match. Try another preference or browse all times.": "Walang tugma. Baguhin ang gusto mo o tingnan ang lahat ng oras."
 }

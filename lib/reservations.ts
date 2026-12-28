@@ -1,3 +1,4 @@
+import { recommendations } from './booking-assistant'
 import { bookingProof } from './booking-proof'
 import { consumeSupplies } from './stock'
 import { z } from 'zod'
@@ -526,6 +527,10 @@ export async function reserve(action: string, b: Input, who: Identity) {
       check(!b.entry, 'That opening is no longer available.', 409)
       return {}
     }
+    if (action === 'suggest')
+      return {
+        matches: await recommendations(t, p, findService(p, b.service), barberId(b.barber), uid, b),
+      }
     if (action === 'barberpreview') {
       const service = findService(p, b.service)
       return {
