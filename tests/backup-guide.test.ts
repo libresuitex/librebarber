@@ -8,8 +8,8 @@ import { once } from 'node:events'
 import postgres from 'postgres'
 import { provision } from './fixture'
 
-test('scheduled backup and guided recovery into an empty shop', async (t) => {
-  const f = await provision(true)
+test('guided restore and upgrade preserve custom settings, prices and bookings', async (t) => {
+  const f = await provision()
   const src = postgres(f.env.DATABASE_URL, { max: 1 })
   const url = new URL(f.env.DATABASE_URL)
   const target = url.pathname.slice(1) + '_guide'
@@ -23,6 +23,8 @@ test('scheduled backup and guided recovery into an empty shop', async (t) => {
     }
   })
   await f.assertIsolated(src)
+  await src`update uc.shop set address='Custom Street'`
+  await src`update uc.services set price=25000`
   const folder = await mkdtemp(join(tmpdir(), 'shop-guide-'))
   t.after(() => rm(folder, { recursive: true, force: true }))
   await cp('supabase/migrations', join(folder, 'supabase/migrations'), { recursive: true })
@@ -61,4 +63,33 @@ test('scheduled backup and guided recovery into an empty shop', async (t) => {
   assert.equal(status, 0)
   assert.match(result, /Verified restored counts 4 staff/)
   assert.equal(result.includes(url.password), false)
+  // Rehearse the next release only on the recovered copy.
+  await writeFile(join(folder, '.env.install'), 'MIGRATION_DATABASE_URL=' + url.href, { mode: 0o600 })
+  const run = (script: string, ...args: string[]) =>
+    execFileSync(process.execPath, [resolve('scripts/' + script + '.mjs'), ...args], {
+      cwd: folder,
+      timeout: 30000,
+      encoding: 'utf8',
+      stdio: 'pipe',
+    })
+  const change = join(folder, 'supabase/migrations/99999999999999_practice.sql')
+  await writeFile(change, 'alter table uc.shop add column practice boolean default false;')
+  assert.match(run('upgrade-check', snapshot), /Pending migrations: 1/)
+  assert.match(run('migrate'), /Applied migrations 1/)
+  assert.match(run('migrate'), /Applied migrations 0/)
+  await writeFile(change, "update uc.shop set address='changed';")
+  assert.throws(() => run('migrate'), /Changed or missing migration/)
+  const restored = postgres(url.href, { max: 1 })
+  try {
+    const bookings = await src`select id,starts_at,price,state from uc.bookings order by id`
+    assert.ok(bookings.length > 0)
+    assert.deepEqual(
+      await restored`select id,starts_at,price,state from uc.bookings order by id`,
+      bookings,
+    )
+    assert.equal((await restored`select address from uc.shop`)[0].address, 'Custom Street')
+    assert.equal((await restored`select min(price) as price from uc.services`)[0].price, 25000)
+  } finally {
+    await restored.end()
+  }
 })

@@ -309,7 +309,7 @@ export function Staff({ section }: { section: Section }) {
           <>
             <Feedback error={l.error} retry={l.refresh} />
             {d.role === 'owner' && <DayTour key={d.uid} uid={d.uid} section={section} />}
-            {section === 'settings' && d.role === 'owner' && <Operations />}
+            {section === 'settings' && d.role === 'owner' && <Operations key={d.uid} uid={d.uid} />}
             {section === 'customers' ? (
               <Customers />
             ) : section === 'inventory' ? (

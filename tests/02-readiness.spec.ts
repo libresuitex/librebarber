@@ -66,4 +66,63 @@ test('owner can inspect health and demo never calls a live provider', async ({ p
   await p.getByText('Walk through recovery').click()
   await p.getByRole('button', { name: 'Next step', exact: true }).click()
   await expect(p.getByText(/Prepare an empty database/)).toBeVisible()
+  await p.setViewportSize({ width: 375, height: 740 })
+  const panel = p.getByRole('region', { name: 'Update manager' })
+  await panel.getByText('How updates work').click()
+  await expect(panel.getByText(/You choose when to publish/)).toBeVisible()
+  const click = (name: string) => panel.getByRole('button', { name, exact: true }).click()
+  const release = {
+    status: 'available',
+    tag: 'v999.0.0',
+    target: 'a'.repeat(40),
+    notes: '<img src=x> Booking improvements',
+    onMain: true,
+    pending: [] as string[] | null,
+  }
+  let refresh = false
+  await p.route('**/api/updates', (route) => {
+    refresh = route.request().postDataJSON().refresh
+    return route.fulfill({ json: release })
+  })
+  await p.reload()
+  await p.getByText('System health', { exact: false }).first().click()
+  await panel.getByText(/What changed/).click()
+  await expect(panel.locator('img')).toHaveCount(0)
+  await expect(panel.getByText(/Booking improvements/)).toBeVisible()
+  async function backup() {
+    await click('Plan my update')
+    await expect(panel.getByRole('button', { name: 'Continue' })).toBeDisabled()
+    await panel.getByRole('checkbox').check()
+    await click('Continue')
+  }
+  await backup()
+  await click('Netlify with an unchanged GitHub fork')
+  expect(refresh).toBe(true)
+  await expect(panel.getByText(release.target)).toBeVisible()
+  expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await click('I need help')
+  await expect(panel.getByText('Download update plan')).toHaveAttribute(
+    'download',
+    'LibreBarber-v999.0.0.txt',
+  )
+  await click('Start over')
+  release.onMain = false
+  await backup()
+  await expect(panel.getByText('Ask your hosting helper')).toBeVisible()
+  await click('Start over')
+  release.onMain = true
+  release.pending = ['99999999999999_test.sql']
+  await backup()
+  await expect(panel.getByText('Download update plan')).toHaveAttribute(
+    'href',
+    /99999999999999_test.sql/,
+  )
+  await click('Start over')
+  release.target = 'b'.repeat(40)
+  await backup()
+  await expect(panel.getByText(/Check the release again/)).toBeVisible()
+  release.pending = null
+  await click('Check again')
+  await expect(panel.getByText(/Could not verify/)).toBeVisible()
+  await expect(panel.getByText('Plan my update')).toHaveCount(0)
 })

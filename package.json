@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write app components lib tests scripts *.json *.mjs *.ts README.md",
     "format:check": "prettier --check app components lib tests scripts *.json *.mjs *.ts README.md",
-    "check:source": "node scripts/check-source.mjs",
+    "check:source": "node scripts/release-info.mjs --check && node scripts/check-source.mjs",
     "db:local": "node scripts/local.mjs",
     "db:stop": "node scripts/local.mjs stop",
     "seed": "node --env-file=.env.local scripts/seed.mjs",

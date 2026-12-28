@@ -6,6 +6,11 @@
 
 The project has no published release yet. Use a commit SHA to identify the code you tested.
 
+### Guided shop updates
+
+- Owners can [review stable releases](docs/updates.md), check the backup status and download an update plan. Custom code and database changes have a separate review path.
+- Development builds can detect the first stable release with the same version number. Missing or inconsistent migration history blocks the guided update.
+
 ### Release preparation · Phase 20
 
 - Added a [release checklist](docs/release.md) for a fresh install, upgrades, rollback and independent trial evidence. There is no published 1.0 release.

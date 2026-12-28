@@ -79,7 +79,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ action
         await financialOwner(t, who.uid)
         return p.shop.demo
       })
-      return json(demo ? { status: 'demo' } : await checkRelease())
+      return json(demo ? { status: 'demo' } : await checkRelease(fetch, b.refresh === true))
     }
     if (action === 'installation') return json(await installation(who.uid))
     if (action === 'staff-access') return json(await staffAccess(who.uid, b))

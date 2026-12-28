@@ -65,6 +65,7 @@ Staff [verify the deposit](docs/media/review.webp) before Alex gets a receipt. A
 
 ### What’s new
 
+- **[Update manager](docs/updates.md)** · Open **Settings → System health → Update manager** to review stable releases, plan a backup and choose when to update.
 - **Owner checks** · Open **Settings → System health → Installation doctor** to check the connection and find fixes. [Verify an upgrade or restore](docs/self-hosting.md) before moving a shop.
 - **Smarter scheduling** · See times that fit between appointments, wait estimates that include breaks and the next waitlist match after a cancellation. Customers can opt in to haircut reminders.
 - **Easier access** · Choose Filipino for your shop, use arrow keys for booking dates and times, or turn on **Data saver** in the footer to skip optional photos.

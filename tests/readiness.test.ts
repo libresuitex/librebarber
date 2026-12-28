@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { provision } from './fixture'
 import { dayOf } from '../lib/model'
-import { newer, checkRelease } from '../lib/updates'
+import info from '../lib/release-info.json'
+import { newer, checkRelease, migrationPlan } from '../lib/updates'
 import { starters } from '../lib/starters'
 import { repair } from '../lib/repair'
 import { translate } from '../components/words'
@@ -53,7 +54,11 @@ test('stable releases compare numerically and do not mistake outages for updates
   assert.equal((await checkRelease(async () => new Response(null, { status: 404 }))).status, 'none')
   assert.equal((await checkRelease(async () => new Response(null, { status: 503 }))).status, 'offline')
   assert.equal(
-    (await checkRelease(async () => Response.json({ tag_name: 'v999.0.0' }))).status,
+    (
+      await checkRelease(async () =>
+        Response.json({ tag_name: 'v999.0.0', draft: false, prerelease: false }),
+      )
+    ).status,
     'available',
   )
 })
@@ -108,4 +113,46 @@ test('completed visits drive repeat peaks and one opted-in delivery across concu
   await returnPreference(customer, { enabled: true })
   await deliver()
   assert.equal(sent.length, 1)
+})
+test('updates compare immutable release files, reject changed history and never suggest syncing ahead', async () => {
+  const tag = 'v999.0.0',
+    target = 'a'.repeat(40)
+  const extra = { name: '99999999999999_example.sql', checksum: 'b'.repeat(64) }
+  const files = { version: '999.0.0', stable: true, migrations: [...info.migrations, extra] }
+  assert.deepEqual(migrationPlan({ ...files, migrations: info.migrations }, tag), [])
+  for (const invalid of [
+    null,
+    {},
+    { ...files, stable: false },
+    { ...files, version: '2.0.0' },
+    { ...files, migrations: [...files.migrations, extra] },
+    {
+      ...files,
+      migrations: [{ ...info.migrations[0], checksum: extra.checksum }, ...files.migrations.slice(1)],
+    },
+  ])
+    assert.equal(migrationPlan(invalid, tag), null)
+  const run = (main: string, prerelease = false, missing = false, version = '999.0.0') =>
+    checkRelease(async (input, init) => {
+      assert.equal(init?.cache, 'no-store')
+      const url = String(input)
+      if (url.endsWith('/latest'))
+        return Response.json({ tag_name: 'v' + version, prerelease, draft: false, body: 'New features' })
+      if (url.includes('/commits/')) return Response.json({ sha: url.endsWith('/main') ? main : target })
+      assert.ok(url.endsWith('/' + target + '/lib/release-info.json'))
+      return Response.json(missing ? {} : { ...files, version })
+    }, true)
+  assert.deepEqual(await run('c'.repeat(40)), {
+    status: 'available',
+    target,
+    tag,
+    onMain: false,
+    pending: [extra.name],
+    notes: 'New features',
+  })
+  assert.equal((await run(target, true)).status, 'offline')
+  const incomplete = await run(target, false, true)
+  assert.ok(incomplete.status === 'available' && incomplete.pending === null)
+  const same = await run(target, false, false, info.version)
+  assert.equal(same.status, info.stable ? 'current' : 'available')
 })

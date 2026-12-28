@@ -8,7 +8,7 @@ import { api, useAction, useLoad, LoadState } from './ui'
 import type { operations } from '@/lib/operations'
 import { clock, dateLabel } from '@/lib/model'
 
-export function Operations() {
+export function Operations({ uid }: { uid: string }) {
   const words = useWords()
 
   const [open, toggle] = useState(false)
@@ -42,7 +42,7 @@ export function Operations() {
               {words('Database connected · Checked at')} {clock(d.checked)}
             </p>
             <Doctor health={d} />
-            <Updates />
+            <Updates uid={uid} warning={d.warning} saved={d.saved} />
             <RecoveryPlan />
             <section className="panel stack smallgap">
               <h3>{words('Daily email summary')}</h3>

@@ -28,3 +28,10 @@ Stop on any unresolved booking, privacy, payment or recovery failure. Record fix
 No new database migrations in Phases 18 through 20. Older installations must follow the [upgrade instructions](self-hosting.md) and apply prior migrations. Save a verified backup, original application commit and private host configuration first. Keep live switches off while testing. Do not run the fresh installer against an existing shop.
 
 If validation fails, pause intake. Revert the application to the last compatible commit. For database changes, restore into an empty isolated destination, reconcile activity since the snapshot and verify recovery before switching traffic. Keep the original database intact.
+
+## Update manager metadata
+
+- After changing migrations or the development version, run `node scripts/release-info.mjs --development`. Commit `lib/release-info.json` with those changes. Never rewrite applied migrations.
+- For an approved stable release, match the package and lockfile versions, run `node scripts/release-info.mjs --stable` and commit the metadata before final testing. Run `npm run check:source`. This generates no tag or release.
+- Use an immutable tag such as `v1.0.0` on that tested commit. Include changes, fixes, migration instructions and rollback compatibility in the release notes. Confirm the public release points at the tested commit. Return the next development build to development metadata.
+- Test the [owner guide](updates.md) from the previous version. The manager reads GitHub’s latest published stable release, checks the tag commit and compares migration names and checksums. It only suggests fork sync when main matches that commit and there are no new database files.
