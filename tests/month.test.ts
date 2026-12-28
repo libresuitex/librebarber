@@ -138,6 +138,13 @@ test('90 trading days: peak races, cancellations, payment disputes, dropped repl
     visits += count
     previous = revenue
   }
+  const { dashboard } = await import('../lib/admin')
+  const summary = (await dashboard('calendar', { day: today }, owner)).briefing!
+  assert.equal(summary.week.current.cuts, 16)
+  assert.equal(summary.week.previous.cuts, 16)
+  assert.equal(summary.week.current.value, 192000)
+  assert.equal(summary.insights.sales?.week, 186000)
+  assert.equal(summary.week.minutes.flat().length, 28)
   assert.equal(visits, 210)
   assert.equal(total, 2430000)
   assert.equal((await db`select id from uc.sales`).length, 210)

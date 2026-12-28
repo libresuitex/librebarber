@@ -40,6 +40,13 @@ export function Briefing({ d }: { d: Dashboard }) {
         {b.week && (
           <details className="panel">
             <summary>Last seven full days</summary>
+            {sales && (
+              <div className="info">
+                <strong>Checkout sales · {money(sales.week, d.shop.profile.currency)}</strong>
+                <p>Previous week · {money(sales.prior, d.shop.profile.currency)}</p>
+                <small>Excludes deposits, tips and reversed sales.</small>
+              </div>
+            )}
             <p>
               {b.week.current.cuts} cuts · {money(b.week.current.value, d.shop.profile.currency)} in
               booked service prices · {b.week.guests} distinct customer accounts
