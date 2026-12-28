@@ -1,3 +1,4 @@
+import { loyaltyTrend } from './retention'
 import { forecast } from './forecast'
 import { inventoryReady } from './stock'
 import { registerReport, installed } from './register-report'
@@ -288,6 +289,7 @@ and b.starts_at<${from} and b.state='confirmed' and b.attendance='completed'))::
           )[0]
         : null
     return {
+      loyalty: await loyaltyTrend(t, dayOf(Date.now(), shop.zone), shop.zone),
       forecast: await forecast(t, dayOf(Date.now(), shop.zone), shop.zone),
       movements,
       start,

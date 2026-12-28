@@ -1397,5 +1397,12 @@
   "Average minutes on recent matching weekdays": "Karaniwang minuto sa mga nakaraang kaparehong araw",
   "Consider adding coverage in minutes": "Pag-isipang dagdagan ang oras ng trabaho sa minuto",
   "Review overloaded shifts before adding visits.": "Suriin ang mga buong shift bago tumanggap pa.",
-  "Planned minutes cover expected demand. Check individual time slots.": "Sapat ang kabuuang oras. Tingnan ang bawat iskedyul."
+  "Planned minutes cover expected demand. Check individual time slots.": "Sapat ang kabuuang oras. Tingnan ang bawat iskedyul.",
+  "Customer retention · last 28 full days": "Mga bumalik na customer · nakaraang 28 buong araw",
+  "Active accounts": "Mga aktibong account",
+  "Previous 28 days": "Naunang 28 araw",
+  "Returned from previous period": "Bumalik mula sa naunang panahon",
+  "Returned less often": "Mas madalang bumalik",
+  "Did not return": "Hindi bumalik",
+  "Completed visits on linked accounts only. Guest visits are excluded.": "Mga natapos na pagbisita lang na may account. Hindi kasama ang mga bisita na walang account."
 }

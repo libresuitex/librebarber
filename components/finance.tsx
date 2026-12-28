@@ -140,6 +140,24 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
         {words('· Completed cuts by appointment date. Sales include deposits.')}
       </p>
       <details className="panel stack smallgap">
+        <summary>{words('Customer retention · last 28 full days')}</summary>
+        <p>
+          {words('Active accounts')} · {r.loyalty.current} · {words('Previous 28 days')} ·{' '}
+          {r.loyalty.prior}
+        </p>
+        <p>
+          {words('Returned from previous period')} · {r.loyalty.retained}{' '}
+          {r.loyalty.rate === null ? '' : '(' + r.loyalty.rate + '%)'}
+        </p>
+        <p>
+          {words('Returned less often')} · {r.loyalty.declining}
+        </p>
+        <p>
+          {words('Did not return')} · {r.loyalty.prior - r.loyalty.retained}
+        </p>
+        <small>{words('Completed visits on linked accounts only. Guest visits are excluded.')}</small>
+      </details>
+      <details className="panel stack smallgap">
         <summary>
           {words('Upcoming service revenue')} · {r.forecast.start} – {r.forecast.end}
         </summary>
