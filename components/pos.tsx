@@ -2,7 +2,8 @@
 import { useWords } from '@/components/words'
 import { Empty } from './empty'
 import { Barcode } from './barcode'
-import { useState } from 'react'
+import { recoverDraft } from '@/lib/counter-draft'
+import { useState, useEffect } from 'react'
 import type { Register } from '@/lib/pos'
 import { api, ApiError, useAction } from './ui'
 import { ticket, type Line, type Sale } from '@/lib/ticket'
@@ -176,6 +177,7 @@ export default function Pos({ today, uid }: { today: string; uid: string }) {
           <History key={search + page} d={l.data} page={page} turn={turn} refresh={l.refresh} />
         ) : l.data.drawer ? (
           <Counter
+            draftKey={storage + ':' + day + ':' + l.data.drawer}
             submit={submit}
             initial={day === requested ? initial : ''}
             key={day + l.data.drawer}
@@ -222,11 +224,13 @@ function Amount({
   )
 }
 function Counter({
+  draftKey,
   submit,
   initial,
   d,
   refresh,
 }: {
+  draftKey: string
   submit: (payment: Pending) => Promise<Sale>
   initial: string
   d: Register
@@ -278,7 +282,73 @@ function Counter({
     rotate(crypto.randomUUID())
     show(undefined)
   }
+  const [offline, markOffline] = useState(() => !navigator.onLine)
+  const [saved, markSaved] = useState(() => {
+    try {
+      return !!sessionStorage.getItem(draftKey)
+    } catch {
+      return false
+    }
+  })
+  const [missing, warn] = useState(false)
+  function clearDraft() {
+    try {
+      sessionStorage.removeItem(draftKey)
+    } catch {
+      /* storage blocked */
+    }
+    markSaved(false)
+  }
+  useEffect(() => {
+    const lost = () => markOffline(true)
+    const online = () => markOffline(false)
+    window.addEventListener('offline', lost)
+    window.addEventListener('online', online)
+    return () => {
+      window.removeEventListener('offline', lost)
+      window.removeEventListener('online', online)
+    }
+  }, [])
+  useEffect(() => {
+    if (saved || action.busy || !id) return
+    try {
+      if (!visit && !extras.length) {
+        sessionStorage.removeItem(draftKey)
+        return
+      }
+      sessionStorage.setItem(
+        draftKey,
+        JSON.stringify({
+          id,
+          expires: Date.now() + 30 * 60000,
+          price: visit?.price ?? 0,
+          credit: visit?.credit ?? 0,
+          currency: d.currency,
+          extras: extras.map(({ kind, id, price }) => ({ kind, id, price })),
+        }),
+      )
+    } catch {
+      warn(true)
+    }
+  }, [draftKey, d.currency, id, extras, visit, saved, action.busy])
+  function restore() {
+    try {
+      const draft = recoverDraft(sessionStorage.getItem(draftKey) || 'null', d)
+      if (draft) {
+        reset(draft.id)
+        setExtras(draft.lines)
+        markSaved(false)
+        action.say(words('Items restored. Review the total and enter payment details again.'))
+        return
+      }
+    } catch {
+      /* expired or inaccessible */
+    }
+    action.fail(words('Ticket changed or expired. Check the current visit, prices and stock.'))
+  }
   function pay() {
+    if (!navigator.onLine || saved) return
+    clearDraft()
     void action.run(async () => {
       const result = await submit({
         day: d.day,
@@ -304,6 +374,28 @@ function Counter({
     <div className="pos-grid">
       <section className="panel stack">
         <h2>{words('Start a sale')}</h2>
+        {offline && (
+          <p className="alert" role="status">
+            {words('Offline. Keep editing items. Reconnect before collecting payment.')}
+          </p>
+        )}
+        {missing && (
+          <p role="status">{words('Keep this tab open. The browser could not save your draft.')}</p>
+        )}
+        {saved && (
+          <section className="info stack smallgap">
+            <strong>{words('Unfinished ticket in this tab')}</strong>
+            <small>
+              {words('Restore items against current stock and prices. No payment will be submitted.')}
+            </small>
+            <button disabled={offline} className="link" onClick={restore}>
+              {words('Review saved ticket')}
+            </button>
+            <button className="link" onClick={clearDraft}>
+              {words('Discard saved ticket')}
+            </button>
+          </section>
+        )}
         {id && id !== 'retail' && !visit && (
           <p role="status">
             {words(
@@ -316,7 +408,10 @@ function Counter({
           <select
             disabled={action.busy}
             value={id === 'retail' ? id : (visit?.id ?? '')}
-            onChange={(e) => reset(e.target.value)}
+            onChange={(e) => {
+              if (!saved) clearDraft()
+              reset(e.target.value)
+            }}
           >
             <option value="">{words('Choose a visit')}</option>
             <option value="retail">{words('Product sale only')}</option>
@@ -505,6 +600,8 @@ function Counter({
               className="btn"
               disabled={
                 action.busy ||
+                offline ||
+                saved ||
                 bill.due < bill.tip ||
                 bill.cash < 0 ||
                 (bill.gcash > 0 && !verified) ||
