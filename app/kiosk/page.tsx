@@ -98,7 +98,7 @@ export default function Kiosk() {
       ) : !data || l.error ? (
         <LoadState {...l} />
       ) : (
-        <section>
+        <section className="kiosk-services">
           <h1 tabIndex={-1}>Choose a service</h1>
           {!data.offers.some((o) => o.time) && <p>No openings left today. Please ask at the desk.</p>}
           {data.offers

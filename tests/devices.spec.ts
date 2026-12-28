@@ -127,3 +127,49 @@ test('iPhone Safari offers Home Screen guidance, then standalone keeps booking r
   await expect(page.getByLabel('Your name')).toHaveValue('Sample')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391)
 })
+
+test('tablet kiosk has reachable touch targets after rotation without issuing a ticket', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'Tablet emulation')
+  let writes = 0
+  await page.route('**/api/kiosk', (route) => {
+    if (route.request().postDataJSON().key) writes++
+    return route.fulfill({
+      json: {
+        currency: 'PHP',
+        zone: 'Asia/Manila',
+        offers: Array.from({ length: 8 }, (_, i) => ({
+          id: String(i),
+          name: 'Haircut and a long style consultation ' + i,
+          time: '2030-01-02T04:00:00Z',
+          price: 10000,
+          duration: 30,
+        })),
+      },
+    })
+  })
+  await page.goto('/kiosk#sample-device')
+  const rows = page.locator('.kiosk-services .lobby-line')
+  await expect(rows).toHaveCount(8)
+  for (const [width, height] of [
+    [768, 1024],
+    [1024, 768],
+  ]) {
+    await page.setViewportSize({ width, height })
+    expect(
+      await rows.evaluateAll((nodes) =>
+        nodes.every(
+          (node) =>
+            node.getBoundingClientRect().height >= 48 &&
+            node.getBoundingClientRect().right <= innerWidth,
+        ),
+      ),
+    ).toBe(true)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    await rows.last().tap()
+    await expect(page.getByText('Join the queue')).toBeVisible()
+    await page.getByText('Start over').tap()
+  }
+  expect(writes).toBe(0)
+})
