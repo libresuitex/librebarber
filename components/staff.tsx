@@ -653,7 +653,7 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
             </>
           )}
         </section>
-        <div className="calendar-tools">
+        <div className="calendar-tools" id="booking-controls">
           {d.role === 'owner' ? (
             <OnlinePause
               key={String(d.shop.online_paused)}

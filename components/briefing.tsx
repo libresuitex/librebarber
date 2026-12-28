@@ -1,3 +1,4 @@
+import { Opening } from './opening'
 import { Forecast } from './forecast'
 import { useWords } from '@/components/words'
 import { ShiftPanel } from './shift-tools'
@@ -18,6 +19,7 @@ export function Briefing({ d }: { d: Dashboard }) {
       }
     >
       <div className="stack">
+        <Opening d={d} />
         <div className="operations-grid">
           {[
             ['Service value', money(b.value, d.shop.profile.currency)],

@@ -1,0 +1,21 @@
+import { openingChecks } from '@/lib/opening-checks'
+import type { Dashboard } from '@/lib/model'
+export function Opening({ d }: { d: Dashboard }) {
+  const checks = openingChecks(d)
+  const first = checks[0]
+  return (
+    <section aria-label="Opening checks" className="stack smallgap">
+      {first ? (
+        <div className="info">
+          <strong>{first.issue}</strong>
+          <p>{first.steps}</p>
+          <a className="link" href={first.href}>
+            {first.action}
+          </a>
+        </div>
+      ) : (
+        <p>No opening issues flagged. Confirm the team is here before opening.</p>
+      )}
+    </section>
+  )
+}
