@@ -36,6 +36,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npm run format:check
+      - run: npm run check:source
       - run: npm run typecheck
       - run: npm test
       - run: npm run db:local
@@ -44,8 +46,9 @@ jobs:
       - run: npm run test:stress
       - run: npm run test:recovery
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:browser
+      - run: npm run test:devices
       - name: Stop local PostgreSQL
         if: always() && steps.database.outcome == 'success'
         run: npm run db:stop
