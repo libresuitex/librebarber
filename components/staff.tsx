@@ -37,17 +37,22 @@ import {
   type Visit,
 } from '@/lib/model'
 import { Loading, api, Arrow, Copy, Dialog, Feedback, Logo, LoadState, useAction, useLoad } from './ui'
-import { Move } from './booking'
+
 import { ShiftTools } from './shift-tools'
 import { Briefing } from './briefing'
-import { Devices } from './devices'
 
 import { useScheduleSync } from './sync'
-import { Disruptions } from './disruptions'
+
 import { ClosingChecklist, DayCenter } from './day-center'
-import { Handover } from './handover'
+
 import { FirstDay, DayTour } from './first-day'
 import dynamic from 'next/dynamic'
+const Move = dynamic(() => import('./booking').then((m) => m.Move), { loading: Loading })
+const Devices = dynamic(() => import('./devices').then((m) => m.Devices), { loading: Loading })
+const Disruptions = dynamic(() => import('./disruptions').then((m) => m.Disruptions), {
+  loading: Loading,
+})
+const Handover = dynamic(() => import('./handover').then((m) => m.Handover), { loading: Loading })
 const Operations = dynamic(() => import('./operations').then((m) => m.Operations))
 import { CheckoutLink, ShopFloor } from './shop-floor'
 import { ServiceTimer } from './service-timer'

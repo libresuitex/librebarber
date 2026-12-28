@@ -105,11 +105,19 @@ export function useLoad<T>(
       if (!enabled || !navigator.onLine || document.visibilityState !== 'visible') return
       clearTimeout(scheduled)
       scheduled = setTimeout(() => {
-        if (!active.current && document.visibilityState === 'visible') void refresh()
+        if (navigator.onLine && !active.current && document.visibilityState === 'visible') void refresh()
       }, 80)
     }
-    const timer = poll && enabled ? setInterval(update, poll) : undefined
     if (!enabled) return
+    let timer: ReturnType<typeof setInterval> | undefined
+    function syncPolling() {
+      clearInterval(timer)
+      if (poll && navigator.onLine && !document.hidden) timer = setInterval(update, poll)
+    }
+    syncPolling()
+    window.addEventListener('offline', syncPolling)
+    window.addEventListener('online', syncPolling)
+    document.addEventListener('visibilitychange', syncPolling)
     window.addEventListener('focus', update)
     window.addEventListener('online', update)
     document.addEventListener('visibilitychange', update)
@@ -119,6 +127,9 @@ export function useLoad<T>(
       active.current = null
       clearTimeout(scheduled)
       clearInterval(timer)
+      window.removeEventListener('offline', syncPolling)
+      window.removeEventListener('online', syncPolling)
+      document.removeEventListener('visibilitychange', syncPolling)
       window.removeEventListener('focus', update)
       window.removeEventListener('online', update)
       document.removeEventListener('visibilitychange', update)

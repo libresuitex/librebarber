@@ -121,7 +121,7 @@ export function Home({ initial }: { initial?: Catalog }) {
                 unoptimized={!!b.hero}
                 alt={b.hero ? b.name : 'Portrait of a sculpted, swept-back haircut'}
                 fill
-                priority
+                preload
                 sizes="(max-width: 760px) 100vw, 48vw"
               />
               {!b.hero && (
