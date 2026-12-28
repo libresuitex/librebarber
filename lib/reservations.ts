@@ -1,3 +1,4 @@
+import { ticketEstimates } from './ticket-estimate'
 import { recommendations } from './booking-assistant'
 import { bookingProof } from './booking-proof'
 import { consumeSupplies } from './stock'
@@ -634,8 +635,9 @@ export async function reserve(action: string, b: Input, who: Identity) {
       const guest = rows.find(
         (v) => who.guest && v.guest_digest === digest(who.guest) && Date.parse(v.guest_expires) > p.now,
       )
+      const estimates = await ticketEstimates(t, p, rows)
       return {
-        visits: rows.map((v) => present(v, 'customer')),
+        visits: rows.map((v) => ({ ...present(v, 'customer'), estimatedStart: estimates.get(v.id) })),
         now: p.now,
         guestId: guest?.id,
         privateToken: guest ? who.guest : undefined,

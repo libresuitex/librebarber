@@ -71,7 +71,14 @@ test('one business day from opening through an interrupted payment, refund and h
   await reserve('verify', { id, ...details, matched: true }, { uid: owner })
   await db`update uc.bookings set starts_at=starts_at-interval '2 days',ends_at=ends_at-interval '2 days',blocked_until=blocked_until-interval '2 days' where id=${id}`
   assert.equal((await calendar()).briefing?.value, 12000)
-  for (const status of ['checked-in', 'in-service', 'completed'])
+  await reserve('attendance', { id, status: 'checked-in' }, { uid: lead })
+  const mine = (await reserve('mine', {}, { uid: null, guest: token })) as {
+    visits: { estimatedStart?: number }[]
+  }
+  assert.ok(mine.visits[0].estimatedStart)
+  const other = (await reserve('mine', {}, { uid: null, guest: 'unrelated' })) as { visits: unknown[] }
+  assert.equal(other.visits.length, 0)
+  for (const status of ['in-service', 'completed'])
     await reserve('attendance', { id, status }, { uid: lead })
   assert.equal((await calendar()).closing?.checkout, 1)
   // A manual tender closes the same bill. Reverting it should put the visit back in both queues.
