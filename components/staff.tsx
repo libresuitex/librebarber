@@ -956,6 +956,7 @@ function Opening({ id }: { id: string }) {
 function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
   const words = useWords()
 
+  const followUp = d.followUp?.find((row) => row.id === v.id)
   const [reason, set] = useState(''),
     [dialog, show] = useState(''),
     [note, text] = useState(v.note || ''),
@@ -985,6 +986,14 @@ function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
         {v.source} · {words(stateName(v))}
         {v.balance_method && ' · ' + v.balance_method}
       </p>
+      {followUp && (
+        <p className="info">
+          <strong>
+            {words('Confirm attendance')} · {followUp.missed}
+          </strong>{' '}
+          {words('missed visits in 90 days. Consider a courtesy reminder. The booking stays confirmed.')}
+        </p>
+      )}
       {v.state === 'cancelled' && d.role !== 'barber' && Date.parse(v.starts_at) > d.now && (
         <Opening id={v.id} />
       )}

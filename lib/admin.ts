@@ -130,6 +130,17 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
             .locked as boolean)
         : undefined
     const today = dayOf(p.now, p.shop.profile?.zone)
+    // Only linked accounts can match. Never infer identity from names or shared phones.
+    const followUp =
+      lead &&
+      action === 'calendar' &&
+      visits.some((v) => v.customer && v.state === 'confirmed' && v.attendance === 'scheduled')
+        ? await t<{ id: string; missed: number }[]>`select v.id,count(*)::int missed from bookings v
+         join bookings past on past.customer=v.customer and past.state='no-show'
+         and past.starts_at>=now()-interval '90 days' and past.starts_at<now()
+         where v.id in ${t(visits.map((v) => v.id))} and v.state='confirmed' and v.attendance='scheduled' and v.starts_at>now()
+         group by v.id having count(*)>=2`
+        : []
     const workload = action === 'calendar' ? barberWorkload(p, today, lead ? undefined : uid) : undefined
     const chairs = p.chairs.map((c) => ({
       ...c,
@@ -151,6 +162,7 @@ export async function dashboard(action: string, b: Input, uid: string | null) {
       role: r,
       cursor: action === 'calendar' || action === 'requests' ? await changes(uid, t) : undefined,
       chairs,
+      ...(lead && action === 'calendar' ? { followUp } : {}),
       visits: visits.map((v) => present(v, lead ? 'lead' : 'barber')),
       floor: floor?.map((v) => ({ ...v, ticket: ticketNumber(v.id) })),
       ...(action === 'calendar'

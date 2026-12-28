@@ -1364,5 +1364,7 @@
   "Estimates need ten outcomes in the last eight weeks.": "Kailangan ng sampung tala mula sa nakaraang walong linggo.",
   "Estimated service value": "Tantiyang halaga ng serbisyo",
   "online appointments completed in the last eight weeks. We apply that share to confirmed prices.": "online na booking ang natuloy sa walong linggo. Ginagamit ang bahaging ito sa presyo ng kumpirmadong booking.",
-  "Before discounts and refunds. Excludes walk-ins, retail and tips. Deposits are already part of the price.": "Bago ang diskuwento at pagsasauli ng bayad. Hindi kasama ang walk-in, produkto at tip. Kasama na sa presyo ang deposito."
+  "Before discounts and refunds. Excludes walk-ins, retail and tips. Deposits are already part of the price.": "Bago ang diskuwento at pagsasauli ng bayad. Hindi kasama ang walk-in, produkto at tip. Kasama na sa presyo ang deposito.",
+  "Confirm attendance": "Kumpirmahin ang pagdating",
+  "missed visits in 90 days. Consider a courtesy reminder. The booking stays confirmed.": "hindi natuloy na pagbisita sa 90 araw. Puwedeng magpaalala. Kumpirmado pa rin ang booking."
 }

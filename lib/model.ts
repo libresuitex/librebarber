@@ -152,6 +152,7 @@ export type Dashboard = Catalog & { regionLocked?: boolean } & Pick<
     events: { at: string; actor: string; action: string; detail: string; code: string }[]
     reportDay?: string
     unresolvedPayments?: number
+    followUp?: { id: string; missed: number }[]
     cursor?: string
     paused?: boolean
     absent?: string[]
