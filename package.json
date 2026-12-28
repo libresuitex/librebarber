@@ -18,7 +18,7 @@
     "db:stop": "node scripts/local.mjs stop",
     "seed": "node --env-file=.env.local scripts/seed.mjs",
     "owner": "node --env-file=.env.local scripts/owner.mjs",
-    "test": "tsx --test tests/unit.test.ts tests/rotation.test.mjs",
+    "test": "tsx --test tests/unit.test.ts tests/rotation.test.mjs tests/install.test.mjs",
     "test:db": "tsx --env-file=.env.local --test tests/database.test.ts tests/day.test.ts tests/pilot.test.ts tests/reliability.test.ts tests/backup-guide.test.ts tests/finance.test.ts tests/pos.test.ts tests/inventory.test.ts tests/customers.test.ts tests/refinement.test.ts tests/readiness.test.ts tests/real-world.test.ts tests/month.test.ts",
     "test:stress": "tsx --env-file=.env.local --test tests/stress.test.ts",
     "test:browser": "playwright test",

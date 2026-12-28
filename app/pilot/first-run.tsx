@@ -15,8 +15,17 @@ export function FirstRun() {
       {show && (
         <>
           <p>
-            Use a fresh test installation. Keep this worksheet open on a separate device so restarting
-            the test shop won’t erase your answers.
+            Ask the owner to start from the{' '}
+            <a
+              className="link"
+              href="https://github.com/LibreSuiteX/LibreBarber"
+              target="_blank"
+              rel="noreferrer"
+            >
+              project page
+            </a>{' '}
+            on a spare device. Use a fresh test shop and fictional details. Observe without giving hints.
+            Record any help they ask for here.
           </p>
           <Worksheet title={worksheets[0].name} steps={worksheets[0].steps} />
         </>
