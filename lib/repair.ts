@@ -1,4 +1,14 @@
 export function repair(issue: string) {
+  if (issue === 'Shop database update required.')
+    return 'Back up the shop. Apply pending migrations through 20270104000100_daily_digest.sql. Keep the existing database.'
+  if (issue.includes('SUPABASE_POOLER_HOST'))
+    return 'Copy only the host from the transaction pooler on port 6543. Leave out the port and password.'
+  if (issue.includes('APP_DATABASE_PASSWORD'))
+    return 'Use all 64 characters of app_password saved during setup. Keep the original login.'
+  if (issue.includes('wrong fields'))
+    return 'Put the publishable key in SUPABASE_ANON_KEY and the secret key in SUPABASE_SERVICE_ROLE_KEY.'
+  if (issue.includes('project differ'))
+    return 'Compare the project in the pooler username with SUPABASE_URL. Verify the intended shop before changing either.'
   if (/Row security|Browser roles|administrative privileges/i.test(issue))
     return 'Pause bookings. Ask the database operator to compare permissions with the tracked migrations. Remove unexpected grants and rerun these checks before reopening.'
   if (/origin|APP_ORIGIN/i.test(issue))

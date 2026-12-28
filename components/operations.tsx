@@ -57,8 +57,8 @@ export function Operations() {
               <label className="check">
                 <input
                   type="checkbox"
-                  checked={d.summary}
-                  disabled={retry.busy}
+                  checked={Boolean(d.summary)}
+                  disabled={retry.busy || !d.supportsSummary}
                   onChange={(e) => {
                     const enabled = e.target.checked
                     void retry.run(async () => {

@@ -1,3 +1,4 @@
+import { configurationIssues } from './configuration'
 import { check, db } from './db'
 import { databaseUrl } from './database-url'
 import { problems } from '../scripts/hosting.mjs'
@@ -51,12 +52,14 @@ export async function providerChecks(env: NodeJS.ProcessEnv, request = fetch) {
 }
 export async function accessWarnings() {
   const [state] = await db`select
+ to_regclass('uc.daily_digest') is null as behind,
  exists(select from pg_class c where c.relnamespace='uc'::regnamespace and c.relkind in ('r','p') and not c.relrowsecurity) as missing_rls,
  exists(select from pg_roles r where r.rolname in ('anon','authenticated') and
   (pg_has_role(r.oid,'urban_runtime','MEMBER') or
     (has_schema_privilege(r.oid,'uc','USAGE') and exists(select from pg_class c where c.relnamespace='uc'::regnamespace and c.relkind in ('r','p') and has_table_privilege(r.oid,c.oid,'SELECT, INSERT, UPDATE, DELETE'))))) as exposed,
  exists(select from pg_roles where rolname='urban_runtime' and (rolsuper or rolbypassrls or rolcreaterole or rolcreatedb)) as privileged`
   const issues: string[] = []
+  if (state.behind) issues.push('Shop database update required.')
   if (state.missing_rls) issues.push('Row security is disabled on a shop table.')
   if (state.exposed) issues.push('Browser roles have direct shop access.')
   if (state.privileged) issues.push('The runtime login has administrative privileges.')
@@ -69,7 +72,11 @@ export async function installation(uid: string | null) {
   check(s)
   if (s.demo) return { demo: true, issues: [] as string[] }
   const env = { ...process.env, DATABASE_URL: databaseUrl(process.env) }
-  const issues: string[] = [...problems(env), ...(await accessWarnings())]
+  const issues: string[] = [
+    ...configurationIssues(process.env),
+    ...problems(env),
+    ...(await accessWarnings()),
+  ]
   if (!s.restricted) issues.push('Switch the site to the urban_runtime database login.')
   return { demo: false, issues: [...issues, ...(await providerChecks(env))] }
 }
