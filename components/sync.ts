@@ -1,8 +1,10 @@
+import { useDataSaver } from './data-saver'
 import { useEffect, useState } from 'react'
 import { api, ApiError } from './ui'
 
 // Keep the normal periodic refresh for time-based transitions and missed signals.
 export function useScheduleSync(cursor: string | undefined, refresh: () => Promise<void>) {
+  const lean = useDataSaver()
   const [stale, mark] = useState(false)
   useEffect(() => {
     if (!cursor) return
@@ -32,12 +34,15 @@ export function useScheduleSync(cursor: string | undefined, refresh: () => Promi
         busy = false
       }
     }
-    const interval = setInterval(() => void tick(), 5000)
+    const sync = () => void tick()
+    window.addEventListener('online', sync)
+    const interval = setInterval(sync, lean ? 15000 : 5000)
     return () => {
       window.removeEventListener('offline', offline)
+      window.removeEventListener('online', sync)
       clearInterval(interval)
       controller.abort()
     }
-  }, [cursor, refresh])
+  }, [cursor, refresh, lean])
   return !!cursor && stale
 }

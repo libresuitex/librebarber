@@ -156,7 +156,7 @@ export function Staff({ section }: { section: Section }) {
         : date
           ? { day: date }
           : {},
-      30000,
+      lean ? 60000 : 30000,
       true,
       section === 'settings',
     )
