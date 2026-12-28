@@ -4,6 +4,8 @@
 
 [![Set up my barbershop](docs/media/start.svg)](https://libresuitex.github.io/LibreBarber-Docs/)
 
+**Starting with a new Supabase project?** [Create your own Netlify site](https://app.netlify.com/start/deploy?repository=https://github.com/libresuitex/librebarber&fullConfiguration=true). Review and confirm in Netlify, then open your new site at `/install`. This publishes an unconfigured copy. Only use this shortcut for a new shop.
+
 1. **On a computer**, have your business email ready. Open the [installation guide](https://libresuitex.github.io/LibreBarber-Docs/) and choose **Start online setup**.
 2. **Follow the pictures.** Nine steps show you how to create the accounts you need and put your booking site online.
 3. **Sign in as the owner.** The [welcome screen](docs/shop-setup.md#guided-setup) walks you through your hours, services and prices. Try a practice booking before you open to customers.
