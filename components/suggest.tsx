@@ -29,7 +29,11 @@ export function Suggest({
         <div className="stack smallgap">
           <label>
             {words('Preferred time')}
-            <select value={preference} onChange={(e) => set(e.target.value)}>
+            <select
+              aria-controls="suggestion-status"
+              value={preference}
+              onChange={(e) => set(e.target.value)}
+            >
               <option value="morning">{words('Before noon')}</option>
               <option value="afternoon">{words('Noon or later')}</option>
               {user && <option value="usual">{words('Near my usual time for this cut')}</option>}
@@ -38,6 +42,11 @@ export function Suggest({
           <small>
             {words('One option per day for the next seven days. Choose a time to review it.')}
           </small>
+          <span id="suggestion-status" role="status" aria-atomic="true" className="sr-only">
+            {l.data && !l.loading && !l.error && l.data.matches.length > 0
+              ? words('Available suggestions') + ' · ' + l.data.matches.length
+              : ''}
+          </span>
           {l.loading || l.error || !l.data ? (
             <LoadState {...l} />
           ) : l.data.matches.length ? (

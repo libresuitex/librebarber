@@ -739,3 +739,32 @@ body :is(a, button, input, summary, select, textarea, [tabindex]):focus-visible 
   min-height: 44px;
   text-decoration: underline;
 }
+
+.install-step:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+}
+.install-step :is(.btn, code, h2),
+.journey-shell :is(.btn, h2, p),
+.staffbody :is(summary, .operations-grid b) {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  min-width: 0;
+}
+.install-step .btn,
+.journey-shell .btn {
+  height: auto;
+  min-height: 44px;
+  padding-block: 0.75rem;
+}
+@media (max-width: 32rem) {
+  .journey-shell .journey-head,
+  .journey-shell .journey-nav {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .journey-shell select {
+    width: 100%;
+    min-width: 0;
+  }
+}

@@ -176,7 +176,7 @@ export function Feedback({
   const words = useWords()
 
   return (
-    <div aria-live="polite" className="feedback">
+    <div className="feedback">
       {error ? (
         <div role="alert" className="alert">
           {words(error)}{' '}
@@ -194,7 +194,9 @@ export function Feedback({
           )}
         </div>
       ) : notice ? (
-        <div className="success">{words(notice)}</div>
+        <div className="success" role="status">
+          {words(notice)}
+        </div>
       ) : null}
     </div>
   )
@@ -255,7 +257,7 @@ export function Header({ home = false }: { home?: boolean }) {
         menu.current?.focus()
       }
     }
-    const outside = (e: PointerEvent) => {
+    const outside = (e: PointerEvent | FocusEvent) => {
       if (e.target instanceof Node && !header.current?.contains(e.target)) toggle(false)
     }
     const wide = window.matchMedia('(min-width: 861px)')
@@ -264,10 +266,12 @@ export function Header({ home = false }: { home?: boolean }) {
     }
     document.addEventListener('keydown', close)
     document.addEventListener('pointerdown', outside)
+    document.addEventListener('focusin', outside)
     wide.addEventListener('change', resize)
     return () => {
       document.removeEventListener('keydown', close)
       document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('focusin', outside)
       wide.removeEventListener('change', resize)
     }
   }, [open])

@@ -13,7 +13,7 @@ export default function Page() {
       </p>
       <Progress>
         <>
-          <h2>1. Prepare Supabase</h2>
+          <h2 id="install-title-0">1. Prepare Supabase</h2>
           <a className="btn" href="/install/database" download>
             Download database setup
           </a>
@@ -34,7 +34,7 @@ export default function Page() {
           </ol>
         </>
         <>
-          <h2>2. Connect Netlify</h2>
+          <h2 id="install-title-1">2. Connect Netlify</h2>
           <a className="btn" download href="/install/settings">
             Download offline settings helper
           </a>
@@ -47,7 +47,7 @@ export default function Page() {
           </a>
         </>
         <>
-          <h2>3. Sign in as owner</h2>
+          <h2 id="install-title-2">3. Sign in as owner</h2>
           <p>
             Continue with{' '}
             <a className="link" href="https://libresuitex.github.io/LibreBarber-Docs/#online/7">

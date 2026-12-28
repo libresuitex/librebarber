@@ -34,7 +34,7 @@ export function Progress({ children }: { children: React.ReactNode[] }) {
   return (
     <>
       <div className="stack smallgap">
-        <label htmlFor="install-progress" role="status">
+        <label htmlFor="install-progress" aria-live="polite" aria-atomic="true">
           {count} of 3 complete · {local ? 'Saved on this browser' : 'Keep this tab open'}
         </label>
         <progress id="install-progress" value={count} max={3} className="w-full" />
@@ -49,7 +49,13 @@ export function Progress({ children }: { children: React.ReactNode[] }) {
         )}
       </div>
       {children.map((child, i) => (
-        <section key={labels[i]} id={'install-' + i} className="stack panel scroll-mt-8">
+        <section
+          key={labels[i]}
+          id={'install-' + i}
+          tabIndex={-1}
+          aria-labelledby={'install-title-' + i}
+          className="stack panel scroll-mt-8 install-step"
+        >
           {child}
           {i <= count && (
             <label className="check">
