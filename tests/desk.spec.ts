@@ -17,3 +17,13 @@ test('owner can focus on service without losing access to the closing checklist'
   await button.click()
   await expect(page.locator('.day-overview')).toBeVisible()
 })
+test('express mode prepares an editable ticket and never saves on open', async ({ page }) => {
+  await login(page)
+  const desk = page.getByRole('button', { name: 'Express desk' })
+  await desk.click()
+  await page.getByRole('button', { name: 'Add a walk-in' }).click()
+  const name = page.getByLabel('First name or nickname')
+  await expect(name).toHaveValue(/^Walk-in [A-F0-9]{4}$/)
+  await page.getByRole('combobox', { name: 'Source', exact: true }).selectOption('phone')
+  await expect(name).toHaveValue('')
+})

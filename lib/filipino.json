@@ -1424,5 +1424,7 @@
   "Start interval sets the spacing between options. A 15 minute interval offers 9:00, 9:15 and 9:30.": "Ang pagitan ng oras ang batayan ng pagpipilian. Sa 15 minuto, puwede ang 9:00, 9:15 at 9:30.",
   "Advance notice sets the earliest online booking. The booking window limits how far ahead customers can book.": "Ang paunang abiso ang nagtatakda ng pinakamaagang oras online. Ang saklaw ng booking ang limitasyon kung ilang araw nang maaga makakapagpareserba.",
   "Checkout hold reserves the slot during payment. Review alert sets the time allowed for staff to check proof.": "Hawak ang oras habang nagbabayad. Ang abiso sa pagsusuri ang batayan ng oras para tingnan ang patunay.",
-  "Change cutoff limits edits before a visit. Existing bookings keep their original cutoff.": "May takdang oras ang pagbabago bago ang pagbisita. Hindi magbabago ang limitasyon ng naunang booking."
+  "Change cutoff limits edits before a visit. Existing bookings keep their original cutoff.": "May takdang oras ang pagbabago bago ang pagbisita. Hindi magbabago ang limitasyon ng naunang booking.",
+  "Express desk": "Mabilisang serbisyo",
+  "No confirmed visits today.": "Walang kumpirmadong pagbisita ngayon."
 }
