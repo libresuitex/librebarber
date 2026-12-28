@@ -177,6 +177,19 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
         <small>{words('Completed visits on linked accounts only. Guest visits are excluded.')}</small>
       </details>
       <details className="panel stack smallgap">
+        <summary>{words('Compare with previous period')}</summary>
+        <small>
+          {r.previous.start} – {r.previous.end} ·{' '}
+          {words('Full previous period. The selected period may still be in progress.')}
+        </small>
+        <p>
+          {words('Net sales')} · {cash(r.previous.net)} → {cash(r.net)} ({cash(r.net - r.previous.net)})
+        </p>
+        <p>
+          {words('Completed cuts')} · {r.previous.count} → {r.count}
+        </p>
+      </details>
+      <details className="panel stack smallgap">
         <summary>
           {words('Upcoming service revenue')} · {r.forecast.start} – {r.forecast.end}
         </summary>

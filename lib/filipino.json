@@ -1414,5 +1414,7 @@
   "Estimate based on sales and supplies used over 28 full days. Incoming orders are excluded.": "Tantiya mula sa nabenta at nagamit sa 28 buong araw. Hindi kasama ang paparating na order.",
   "No recent use": "Walang kamakailang paggamit",
   "full days left": "buong araw pa",
-  "used or sold": "nagamit o nabenta"
+  "used or sold": "nagamit o nabenta",
+  "Compare with previous period": "Ihambing sa nakaraang panahon",
+  "Full previous period. The selected period may still be in progress.": "Buo ang naunang panahon. Maaaring hindi pa tapos ang napiling panahon."
 }
