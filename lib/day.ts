@@ -1,4 +1,4 @@
-import { coverage } from './coverage'
+import { coverageAdvice, outlook } from './coverage'
 import { insights } from './insights'
 import { installed } from './register-report'
 import { manualPayments } from './finance'
@@ -24,11 +24,13 @@ export async function morning(t: Tx, p: Plan, day: string, from: string, to: str
     : null
   const workload = barberWorkload(p, day)
   const roster = workload.filter((m) => m.capacity > 0).map((m) => m.name)
+  const week = await outlook(t, day, p.shop.profile.zone)
   return {
     ...counts,
+    week,
     low,
     roster,
-    coverage: await coverage(t, day, p.shop.profile.zone, workload),
+    coverage: coverageAdvice(workload, week.minutes[new Date(day).getUTCDay()]),
     insights: await insights(t, day, p.shop.profile.zone),
   }
 }

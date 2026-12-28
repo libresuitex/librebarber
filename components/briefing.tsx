@@ -33,6 +33,23 @@ export function Briefing({ d }: { d: Dashboard }) {
         <p>
           {words('Scheduled barbers ·')} {b.roster.join(', ') || 'None'}
         </p>
+        {b.week && (
+          <details className="panel">
+            <summary>Last seven full days</summary>
+            <p>
+              {b.week.current.cuts} cuts · {money(b.week.current.value, d.shop.profile.currency)} in
+              booked service prices · {b.week.guests} distinct customer accounts
+            </p>
+            <p>
+              Previous week · {b.week.previous.cuts} cuts ·{' '}
+              {money(b.week.previous.value, d.shop.profile.currency)}
+            </p>
+            <small>
+              Completed visits only. Prices exclude adjustments. Guest visits without accounts count
+              toward cuts only.
+            </small>
+          </details>
+        )}
         <section className="panel stack smallgap">
           <strong>{words('Staffing today')}</strong>
           <p>
