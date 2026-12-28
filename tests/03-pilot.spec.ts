@@ -112,3 +112,25 @@ test('installation observer can report a timed blocker and unfinished setup with
   expect(report.answers.slice(1).every((a: { result: string }) => a.result === 'Skipped')).toBe(true)
   expect(report.retest).toHaveLength(6)
 })
+test('practice gives feedback, resets and makes no shop writes', async ({ page }) => {
+  await page.goto('/pilot')
+  const writes: string[] = []
+  page.on('request', (r) => {
+    if (r.method() !== 'GET') writes.push(r.url())
+  })
+  await page.getByText('Practice difficult situations').click()
+  await page.getByText('Mark paid', { exact: true }).click()
+  await expect(page.getByText('Try again.', { exact: true })).toBeVisible()
+  for (const choice of [
+    'Keep the payment pending',
+    'Check the guest in and keep them waiting',
+    'Look up the receipt first',
+    'Record 800 and investigate the difference',
+  ]) {
+    await page.getByText(choice).click()
+    await page.getByRole('button', { name: /Next situation|Finish practice/ }).click()
+  }
+  await page.getByText('Practice again').click()
+  await expect(page.getByText(/Front desk · 1/)).toBeVisible()
+  expect(writes).toEqual([])
+})

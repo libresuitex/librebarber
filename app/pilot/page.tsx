@@ -1,3 +1,4 @@
+import { Drills } from './drills'
 import { worksheets } from '@/lib/pilot-steps'
 import { PilotReview } from './review'
 import { FirstRun } from './first-run'
@@ -14,7 +15,10 @@ export default function Page() {
       </p>
       <FirstRun />
       <div className="grid gap-6 items-start md:grid-cols-2">
-        <Practice />
+        <div className="stack">
+          <Practice />
+          <Drills />
+        </div>
         <Worksheet title={worksheets[1].name} steps={worksheets[1].steps} />
       </div>
       <a className="link" href="/device-check">
