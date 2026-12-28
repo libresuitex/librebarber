@@ -1,4 +1,5 @@
 'use client'
+import { PinnedTools } from './pinned-tools'
 import { useDataSaver } from './data-saver'
 import { useWords } from '@/components/words'
 
@@ -451,6 +452,7 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
     <div className={'workspace ' + (focus ? '' : 'wide')}>
       <section className="stack">
         {heading}
+        {d.role === 'owner' && <PinnedTools key={d.uid} uid={d.uid} />}
         {barber && day === d.today && (
           <section className="panel stack smallgap" aria-label={words('My chair')}>
             <div className="row flex-wrap">
