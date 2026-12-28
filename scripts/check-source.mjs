@@ -7,6 +7,13 @@ import { freshShop } from './fresh-shop.mjs'
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim()
 const files = new Set(git('ls-files', '-z').split('\0'))
 const problems = []
+const start = 'https://libresuitex.github.io/LibreBarber-Docs/#online/1'
+const readme = readFileSync('README.md', 'utf8')
+if (
+  !readme.includes('[![Set up my barbershop](docs/media/start.svg)](' + start + ')') ||
+  !readme.includes('[Open Step 1 of 9](' + start + ')')
+)
+  problems.push('The shop setup button and text link must open the first online guide step.')
 for (const file of files) {
   if (
     file !== '.env.example' &&

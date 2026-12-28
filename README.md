@@ -2,15 +2,11 @@
 
 **Barbershop owners, start here.** Take online bookings and manage walk-ins on one schedule. LibreBarber is free and open source. Hosting may cost extra.
 
-[![Set up my barbershop](docs/media/start.svg)](#start-a-new-shop)
+[![Set up my barbershop](docs/media/start.svg)](https://libresuitex.github.io/LibreBarber-Docs/#online/1)
 
-**Before taking real bookings** · This version is in testing. Try a fictional shift first and review the [release checklist](docs/release.md).
+[Open Step 1 of 9](https://libresuitex.github.io/LibreBarber-Docs/#online/1) · Use a computer. The guide walks you through GitHub, Supabase and Netlify, then helps you sign in as the owner.
 
-## Start a new shop
-
-1. **On a computer**, [create your Netlify site](https://app.netlify.com/start/deploy?repository=https://github.com/libresuitex/librebarber&fullConfiguration=true). Confirm the copy in Netlify. This publishes a site with bookings switched off.
-2. **Create an empty [Supabase project](https://supabase.com/dashboard)**. Open your new Netlify site and add `/install` to the address. Follow the instructions there to download the matching database script and offline settings helper.
-3. **[Continue at Step 7](https://libresuitex.github.io/LibreBarber-Docs/#online/7)** to set up sign-in and claim your shop. Skip the separate guide’s database setup. The [welcome screen](docs/shop-setup.md#guided-setup) helps you set prices and try a practice booking.
+**Testing a new shop?** Use fictional bookings and keep payments off. [Review the release checklist](docs/release.md).
 
 Already have shop data? [Back up and upgrade](docs/self-hosting.md) instead of using the new-shop installer.
 
@@ -150,7 +146,7 @@ These apps are in planning. We haven’t set release dates.
 
 ## Host your own shop
 
-For Netlify and Supabase, [follow the illustrated installation guide](https://libresuitex.github.io/LibreBarber-Docs/).
+For Netlify and Supabase, [follow the illustrated installation guide](https://libresuitex.github.io/LibreBarber-Docs/#online/1).
 
 [Start with Docker Compose](docs/self-hosting.md) or run Next.js on a Node.js host or Netlify. Compose includes **PostgreSQL**. You still need managed or self-hosted **Supabase** for sign-in and private QR files.
 
