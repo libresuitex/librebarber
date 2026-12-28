@@ -22,7 +22,9 @@ const config: NextConfig = {
             value:
               "default-src 'self'; img-src 'self' data: blob:; font-src 'self'; script-src 'self' 'unsafe-inline'" +
               (process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : '') +
-              "; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; frame-ancestors 'none'; form-action 'self'; base-uri 'self'",
+              "; style-src 'self' 'unsafe-inline'; object-src 'none'; connect-src 'self'" +
+              (process.env.NODE_ENV === 'development' ? ' ws: wss:' : '') +
+              "; frame-ancestors 'none'; form-action 'self'; base-uri 'self'",
           },
         ],
       },
