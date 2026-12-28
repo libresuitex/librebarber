@@ -403,7 +403,7 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
       <span className="visit-barber">{v.assigned || 'Unassigned'}</span>
       <span className="visit-chair">{d.chairs.find((c) => c.id === v.chair)?.name}</span>
       <span className={'badge visit-status ' + (v.state === 'confirmed' ? 'green' : '')}>
-        {stateName(v)}
+        {words(stateName(v))}
       </span>
       {v.state === 'confirmed' && lateMinutes(v.starts_at, v.attendance, d.now) > 0 && (
         <strong className="danger">
@@ -982,7 +982,7 @@ function VisitPanel({ v, d, refresh }: Props & { v: Visit }) {
         <br />
         {clock(v.starts_at)} – {clock(v.ends_at)} · {v.assigned}
         <br />
-        {v.source} · {stateName(v)}
+        {v.source} · {words(stateName(v))}
         {v.balance_method && ' · ' + v.balance_method}
       </p>
       {v.state === 'cancelled' && d.role !== 'barber' && Date.parse(v.starts_at) > d.now && (

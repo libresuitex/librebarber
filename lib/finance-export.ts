@@ -1,13 +1,18 @@
 import type { Report } from './finance'
 
-export function reportRows(r: Report) {
+const identity = (text: string) => text
+export function reportRows(r: Report, words = identity) {
   const rows: (string | number)[][] = []
   const line = (group: string, label: string, value: number | null, unit = r.currency) =>
     rows.push([
-      group,
-      label,
-      value === null ? 'Incomplete' : unit === r.currency ? value / 100 : value,
-      unit,
+      words(group),
+      ['Barber', 'Service', 'Tips', 'Commission est.', 'Missing rate', 'Start hour', 'By day'].includes(
+        group,
+      )
+        ? label
+        : words(label),
+      value === null ? words('Incomplete') : unit === r.currency ? value / 100 : value,
+      unit === r.currency ? unit : words(unit),
     ])
   line('Sales', 'Completed services', r.sales)
   line('Sales', 'Net sales', r.net)
@@ -64,11 +69,11 @@ export function reportRows(r: Report) {
   return rows
 }
 
-export async function downloadReport(r: Report, format: 'xlsx' | 'pdf') {
-  const rows = reportRows(r)
+export async function downloadReport(r: Report, format: 'xlsx' | 'pdf', words = identity) {
+  const rows = reportRows(r, words)
   const name = 'LibreBarber-' + r.start + '_' + r.end + '.' + format
-  const title = r.start + ' to ' + r.end + ' · ' + r.zone
-  const headings = ['Group', 'Item', 'Value', 'Unit']
+  const title = r.start + ' ' + words('to') + ' ' + r.end + ' · ' + r.zone
+  const headings = ['Group', 'Item', 'Value', 'Unit'].map(words)
   if (format === 'xlsx') {
     const { default: write } = await import('write-excel-file/browser')
     await write([[title], headings.map((value) => ({ value, fontWeight: 'bold' as const })), ...rows], {
@@ -88,7 +93,7 @@ export async function downloadReport(r: Report, format: 'xlsx' | 'pdf') {
     ctx.fillRect(0, 0, 1240, 1754)
     ctx.fillStyle = '#142342'
     ctx.font = 'bold 44px sans-serif'
-    ctx.fillText('LibreBarber  /  Owner report', 60, 90)
+    ctx.fillText('LibreBarber  /  ' + words('Owner report'), 60, 90)
     ctx.font = '26px sans-serif'
     ctx.fillText(title, 60, 144)
     ctx.fillText(String(1 + offset / 32), 1120, 144)

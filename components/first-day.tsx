@@ -88,10 +88,10 @@ export function FirstDay({ uid }: { uid: string }) {
         {blocked && <p role="alert">{words('Allow tab storage to start the tour.')}</p>}
         {step ? (
           <>
-            <strong>{step[0]}</strong>
-            <p>{step[1]}</p>
+            <strong>{words(step[0])}</strong>
+            <p>{words(step[1])}</p>
             <Link className="link" href={'/staff/' + step[2]}>
-              {step[3]}
+              {words(step[3])}
             </Link>
             <div className="flex gap-4">
               {index > 0 && <button onClick={() => move(index - 1)}>{words('Previous tip')}</button>}

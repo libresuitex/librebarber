@@ -223,7 +223,7 @@ export function History({ c, compact = false }: { c: Catalog; compact?: boolean 
                     {dateLabel(v.starts_at, true)} · {clock(v.starts_at)}
                   </span>
                 </span>
-                <strong className="text-sm">{stateName(v)}</strong>
+                <strong className="text-sm">{words(stateName(v))}</strong>
               </button>
               <Rebook v={v} />
             </div>
@@ -349,7 +349,7 @@ function Receipt({
       ? 'Hold expired'
       : request
         ? t('Awaiting approval')
-        : stateName(v)
+        : words(stateName(v))
   return (
     <article className="stack receipt">
       <div aria-live="polite" className={'receipt-head ' + (confirmed ? 'verified' : '')}>
@@ -361,7 +361,7 @@ function Receipt({
             : request
               ? 'No deposit　/　Slot open'
               : confirmed
-                ? stateName(v) + '　/　' + v.code
+                ? words(stateName(v)) + '　/　' + v.code
                 : v.code}
         </div>
       </div>

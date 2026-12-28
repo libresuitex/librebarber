@@ -1,4 +1,5 @@
 'use client'
+import { useWords } from '@/components/words'
 import { useState, useEffect } from 'react'
 export const issues = [
   [
@@ -75,6 +76,7 @@ export const issues = [
   ],
 ]
 export function Help() {
+  const words = useWords()
   const [selected, set] = useState('')
   useEffect(() => {
     if (location.hash === '#origin') set('Invalid request origin')
@@ -86,51 +88,69 @@ export function Help() {
       .trim()
       .toLowerCase()
       .split(/\s+/)
-      .every((term) => row.join(' ').toLowerCase().includes(term)),
+      .every((term) => [...row, ...row.map(words)].join(' ').toLowerCase().includes(term)),
   )
   const issue = issues.find(([label]) => label === selected)
   return (
-    <div className="stack">
-      <label>
-        Search help
-        <input
-          type="search"
-          value={query}
-          placeholder="Try deposit or walk-in"
-          onChange={(e) => {
-            search(e.target.value)
-            set('')
-          }}
-        />
-      </label>
-      {query.trim() && (
-        <div className="stack smallgap">
-          <p role="status">{matches.length ? 'Matching topics' : 'No matches. Try a shorter word.'}</p>
-          {matches.map(([label]) => (
-            <button type="button" key={label} className="link self-start" onClick={() => set(label)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
-      <label>
-        What happened?
-        <select value={selected} onChange={(e) => set(e.target.value)}>
-          <option value="">Choose a problem</option>
-          {issues.map(([label]) => (
-            <option key={label}>{label}</option>
-          ))}
-        </select>
-      </label>
-      <div aria-live="polite">
-        {issue && (
-          <ol className="panel stack list-decimal list-inside">
-            {issue.slice(1).map((step) => (
-              <li key={step}>{step}</li>
+    <main id="main" className="wrap narrow stack py-8">
+      <h1>{words('Shop troubleshooting')}</h1>
+      <p>{words('Choose the problem you see. Keep passwords and customer details private.')}</p>
+      <div className="stack">
+        <label>
+          {words('Search help')}
+          <input
+            type="search"
+            value={query}
+            placeholder={words('Try deposit or walk-in')}
+            onChange={(e) => {
+              search(e.target.value)
+              set('')
+            }}
+          />
+        </label>
+        {query.trim() && (
+          <div className="stack smallgap">
+            <p role="status">
+              {words(matches.length ? 'Matching topics' : 'No matches. Try a shorter word.')}
+            </p>
+            {matches.map(([label]) => (
+              <button
+                type="button"
+                key={words(label)}
+                className="link self-start"
+                onClick={() => set(label)}
+              >
+                {words(label)}
+              </button>
             ))}
-          </ol>
+          </div>
         )}
+        <label>
+          {words('What happened?')}
+          <select value={selected} onChange={(e) => set(e.target.value)}>
+            <option value="">{words('Choose a problem')}</option>
+            {issues.map(([label]) => (
+              <option key={words(label)}>{words(label)}</option>
+            ))}
+          </select>
+        </label>
+        <div aria-live="polite">
+          {issue && (
+            <ol className="panel stack list-decimal list-inside">
+              {issue.slice(1).map((step) => (
+                <li key={words(step)}>{words(step)}</li>
+              ))}
+            </ol>
+          )}
+        </div>
       </div>
-    </div>
+
+      <a className="link" href="https://libresuitex.github.io/LibreBarber-Docs/">
+        {words('Installation guide')}
+      </a>
+      <a className="link" href="/">
+        {words('Return to the shop')}
+      </a>
+    </main>
   )
 }

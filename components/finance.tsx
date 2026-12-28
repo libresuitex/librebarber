@@ -71,12 +71,12 @@ function Ranking({
 
   return (
     <section className="panel">
-      <h2>{title}</h2>
+      <h2>{words(title)}</h2>
       {!rows.length && <p>{words('Complete a visit to see results.')}</p>}
       {rows.map((v) => (
         <div key={v.id} className="metric">
           <span>
-            {v.label} · {v.count} {v.count === 1 ? 'cut' : 'cuts'}
+            {v.label} · {v.count} {v.count === 1 ? words('cut') : words('cuts')}
           </span>
           <b>{money(v.sales, currency)}</b>
         </div>
@@ -114,7 +114,7 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
         }}
       >
         <label>
-          {label}
+          {kind === 'rate' ? label : words(label)}
           <input
             type="number"
             required
@@ -176,7 +176,7 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
               <small>{words('Stock movements')}</small>
               <strong>{r.movements?.events ?? '—'}</strong>
               <small>
-                {r.movements ? r.movements.items + ' items affected' : 'Inventory unavailable'}
+                {r.movements ? r.movements.items + ' items affected' : words('Inventory unavailable')}
               </small>
             </div>
             <div>
@@ -200,11 +200,11 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
             onClick={() =>
               void action.run(async () => {
                 const { downloadReport } = await import('@/lib/finance-export')
-                await downloadReport(r, format)
+                await downloadReport(r, format, words)
               })
             }
           >
-            {format === 'pdf' ? 'Download PDF' : 'Download Excel'}
+            {format === 'pdf' ? words('Download PDF') : words('Download Excel')}
           </button>
         ))}
       </div>
@@ -349,8 +349,8 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
                 category: x.category,
               })
             ) : (
-              <div key={x.category} className="metric">
-                {x.category}
+              <div key={words(x.category)} className="metric">
+                {words(x.category)}
                 <b>{cash(x.total)}</b>
               </div>
             ),
@@ -410,8 +410,14 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
             )}
           <p>
             {r.drawer.difference === null
-              ? 'Daily count incomplete'
-              : 'Counted ' + cash(r.drawer.actual!) + ' · Difference ' + cash(r.drawer.difference)}
+              ? words('Daily count incomplete')
+              : words('Counted') +
+                ' ' +
+                cash(r.drawer.actual!) +
+                ' · ' +
+                words('Difference') +
+                ' ' +
+                cash(r.drawer.difference)}
           </p>
         </section>
         <section className="panel stack">
@@ -432,8 +438,13 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
             )}
           <p>
             {r.gcash.difference === null
-              ? 'Daily count incomplete'
-              : 'Entered ' + cash(r.gcash.actual!) + ' · Difference ' + cash(r.gcash.difference)}
+              ? words('Daily count incomplete')
+              : 'Entered ' +
+                cash(r.gcash.actual!) +
+                ' · ' +
+                words('Difference') +
+                ' ' +
+                cash(r.gcash.difference)}
           </p>
         </section>
         <section className="panel stack">
@@ -450,7 +461,9 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
                 value={Math.max(0, Math.min(r.net, r.target.total))}
               />
               <p>
-                {r.net >= r.target.total ? 'Target reached' : cash(r.target.total - r.net) + ' left'}
+                {r.net >= r.target.total
+                  ? words('Target reached')
+                  : cash(r.target.total - r.net) + ' left'}
               </p>
             </>
           ) : (
