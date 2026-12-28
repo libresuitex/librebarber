@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>LibreBarber · New shop settings</title>
+    <style>
+      body {
+        max-width: 34rem;
+        margin: 3rem auto;
+        padding: 0 1rem;
+        font: 1rem/1.5 system-ui;
+        background: #f7f8fc;
+        color: #132044;
+      }
+      label,
+      small,
+      input {
+        display: block;
+      }
+      label {
+        font-weight: 600;
+        margin: 1rem 0;
+      }
+      small {
+        font-weight: 400;
+      }
+      input,
+      button,
+      textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 0.75rem;
+        border: 1px solid #8791ae;
+        font-size: 1rem;
+        border-radius: 0.65rem;
+        margin-top: 0.4rem;
+      }
+      button {
+        cursor: pointer;
+        background: #2546ed;
+        color: white;
+        font-weight: 600;
+      }
+      textarea {
+        height: 14rem;
+      }
+    </style>
+  </head>
+  <body>
+    <strong>LibreBarber / Private setup</strong>
+    <h1>Connect your new shop</h1>
+    <p>
+      Open this file on your own computer. It works offline. Use it once for a new site. Never share this
+      screen.
+    </p>
+    <form autocomplete="off" hidden>
+      <label
+        >Netlify site address <small>Copy your public site address, starting with https://</small
+        ><input name="origin" type="url" required
+      /></label>
+      <label
+        >Supabase connection string
+        <small
+          >Connect → Direct → Transaction pooler → URI. Leave the password placeholder unchanged.</small
+        ><input name="pool" type="password" required
+      /></label>
+      <label
+        >App password <small>Copy app_password from the SQL result.</small
+        ><input type="password" name="password" required
+      /></label>
+      <label
+        >Publishable key <small>Supabase → Settings → API Keys</small
+        ><input type="password" name="publicKey" required
+      /></label>
+      <label
+        >Secret key <small>From the same project. Use the key starting with sb_secret_.</small
+        ><input type="password" name="secretKey" required
+      /></label>
+      <button>Create private settings</button>
+    </form>
+    <p role="alert"></p>
+    <section hidden>
+      <h2>Save your settings</h2>
+      <p>
+        Save OWNER_SETUP_CODE in a password manager. Select and copy all lines below. In Netlify, open
+        Environment variables → Add a variable → Import from a .env file. Paste for Production only. Keep
+        these values private. Save, then start a new deploy.
+      </p>
+      <textarea readonly spellcheck="false" aria-label="Private settings"></textarea>
+      <button type="button">Select all settings</button>
+      <button type="button">Clear everything</button>
+    </section>
+    <script>
+      const form = document.querySelector('form'),
+        msg = document.querySelector('[role=alert]'),
+        result = document.querySelector('section'),
+        box = document.querySelector('textarea')
+      const buttons = result.querySelectorAll('button')
+      buttons[0].onclick = () => box.select()
+      buttons[1].onclick = () => {
+        box.value = ''
+        result.hidden = true
+        form.reset()
+        form.hidden = false
+        form.elements.origin.focus()
+      }
+      if (location.protocol === 'file:') form.hidden = false
+      else msg.textContent = 'Download this file and open the saved copy on your computer.'
+      const token = () =>
+        Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) =>
+          b.toString(16).padStart(2, '0'),
+        ).join('')
+      form.onsubmit = (e) => {
+        e.preventDefault()
+        const get = (k) => form.elements.namedItem(k).value.trim()
+        const error = (s) => {
+          msg.textContent = s
+        }
+        let origin
+        try {
+          origin = new URL(get('origin'))
+        } catch {
+          return error('Check the site address.')
+        }
+        if (!/^https:\/\/[a-z0-9.-]+\/?$/i.test(get('origin')) || !origin.hostname.includes('.'))
+          return error('Use just the HTTPS site address, without a page name.')
+        const match =
+          /^postgres(?:ql)?:\/\/postgres\.([a-z0-9]{20}):(?:\[YOUR-PASSWORD\]|\[YOUR-DATABASE-PASSWORD\]|%5BYOUR-(?:DATABASE-)?PASSWORD%5D)@([a-z0-9-]+\.pooler\.supabase\.com):6543\/postgres(?:\?sslmode=require)?$/.exec(
+            get('pool'),
+          )
+        if (!match)
+          return error('Copy the original transaction URI on port 6543. Keep the password placeholder.')
+        if (!/^[a-f0-9]{64}$/.test(get('password')))
+          return error('Copy all 64 characters from app_password.')
+        if (!/^sb_publishable_[a-zA-Z0-9_-]{20,}$/.test(get('publicKey')))
+          return error('Check the publishable key.')
+        if (!/^sb_secret_[a-zA-Z0-9_-]{20,}$/.test(get('secretKey')))
+          return error('Check the secret key.')
+        const values = {
+          APP_MODE: 'production',
+          APP_ORIGIN: origin.origin,
+          SUPABASE_URL: 'https://' + match[1] + '.supabase.co',
+          SUPABASE_POOLER_HOST: match[2],
+          APP_DATABASE_PASSWORD: get('password'),
+          SUPABASE_ANON_KEY: get('publicKey'),
+          SUPABASE_SERVICE_ROLE_KEY: get('secretKey'),
+          SESSION_SECRET: token(),
+          OWNER_SETUP_CODE: token(),
+          MAINTENANCE_JOB_SECRET: token(),
+          ALLOW_LIVE_RESERVATIONS: 'false',
+          ALLOW_LIVE_GCASH: 'false',
+          REMINDERS_ENABLED: 'false',
+        }
+        box.value = Object.entries(values)
+          .map(([k, v]) => k + '=' + v)
+          .join('\n')
+        form.reset()
+        form.hidden = true
+        error('')
+        result.hidden = false
+        box.focus()
+      }
+      window.addEventListener('pagehide', () => {
+        form.reset()
+        box.value = ''
+        result.hidden = true
+      })
+    </script>
+  </body>
+</html>

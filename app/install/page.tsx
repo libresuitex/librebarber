@@ -33,6 +33,13 @@ export default function Page() {
       </section>
       <section className="stack panel">
         <h2>2. Connect Netlify</h2>
+        <a className="btn" download href="/install/settings">
+          Download offline settings helper
+        </a>
+        <p>
+          Open the downloaded file on your computer. Follow the five prompts to prepare your Netlify
+          settings. Prefer to enter them manually?
+        </p>
         <a className="link" href="https://libresuitex.github.io/LibreBarber-Docs/#online/6">
           Enter your server settings
         </a>
