@@ -23,7 +23,20 @@ test('inventory on mobile, scanner input and private workbook', async ({ page: p
   await p.getByText('Receive stock or record a loss').click()
   await p.getByLabel('Quantity (pcs)').fill('3')
   await p.getByLabel('Total cost for this batch').fill('270')
+  let writes = 0
+  await p.route('**/api/inventory', async (route) => {
+    if (route.request().postDataJSON().command !== 'receive') return route.continue()
+    writes++
+    const result = await route.fetch()
+    expect(result.ok()).toBe(true)
+    await route.abort('failed')
+  })
   await button('Add stock').click()
+  await expect(button('Add stock')).toHaveCount(0)
+  await button('Check latest stock').click()
+  await expect(p.getByText('3 pcs', { exact: true })).toBeVisible()
+  expect(writes).toBe(1)
+  await p.unroute('**/api/inventory')
   await expect(p.getByText('3 pcs', { exact: true })).toBeVisible()
   expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await button('Reports').click()
