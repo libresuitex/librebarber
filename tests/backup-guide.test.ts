@@ -10,21 +10,24 @@ import { provision } from './fixture'
 
 test('scheduled backup and guided recovery into an empty shop', async (t) => {
   const f = await provision(true)
-  t.after(f.drop)
+  const src = postgres(f.env.DATABASE_URL, { max: 1 })
+  const url = new URL(f.env.DATABASE_URL)
+  const target = url.pathname.slice(1) + '_guide'
+  let created = false
+  t.after(async () => {
+    try {
+      if (created) await src.unsafe('drop database ' + target + ' with (force)')
+    } finally {
+      await src.end()
+      await f.drop()
+    }
+  })
+  await f.assertIsolated(src)
   const folder = await mkdtemp(join(tmpdir(), 'shop-guide-'))
   t.after(() => rm(folder, { recursive: true, force: true }))
   await cp('supabase/migrations', join(folder, 'supabase/migrations'), { recursive: true })
-  const url = new URL(f.env.DATABASE_URL)
-  const src = postgres(process.env.DATABASE_URL!, { max: 1 })
-  const target = url.pathname.slice(1) + '_guide'
   await src.unsafe('create database ' + target)
-  t.after(async () => {
-    try {
-      await src.unsafe('drop database ' + target + ' with (force)')
-    } finally {
-      await src.end()
-    }
-  })
+  created = true
   await writeFile(join(folder, '.env.install'), 'MIGRATION_DATABASE_URL=' + url.href, { mode: 0o600 })
   execFileSync(process.execPath, [resolve('scripts/run-backups.mjs'), '--once'], {
     cwd: folder,
