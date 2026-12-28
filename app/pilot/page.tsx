@@ -1,3 +1,4 @@
+import { Timing } from './timing'
 import { Drills } from './drills'
 import { worksheets } from '@/lib/pilot-steps'
 import { PilotReview } from './review'
@@ -14,6 +15,7 @@ export default function Page() {
         or skipped tasks after fixes. Nothing here changes bookings, stock or payments.
       </p>
       <FirstRun />
+      <Timing />
       <div className="grid gap-6 items-start md:grid-cols-2">
         <div className="stack">
           <Practice />
