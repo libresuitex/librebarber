@@ -2,15 +2,17 @@
 
 **Barbershop owners, start here.** Take online bookings and manage walk-ins on one schedule. LibreBarber is free and open source. Hosting may cost extra.
 
-[![Set up my barbershop](docs/media/start.svg)](https://libresuitex.github.io/LibreBarber-Docs/)
+[![Set up my barbershop](docs/media/start.svg)](#start-a-new-shop)
 
-**Starting with a new Supabase project?** [Create your own Netlify site](https://app.netlify.com/start/deploy?repository=https://github.com/libresuitex/librebarber&fullConfiguration=true). Review and confirm in Netlify, then open your new site at `/install`. This publishes an unconfigured copy. Only use this shortcut for a new shop.
+## Start a new shop
 
-1. **On a computer**, have your business email ready. Open the [installation guide](https://libresuitex.github.io/LibreBarber-Docs/) and choose **Start online setup**.
-2. **Follow the pictures.** Nine steps show you how to create the accounts you need and put your booking site online.
-3. **Sign in as the owner.** The [welcome screen](docs/shop-setup.md#guided-setup) walks you through your hours, services and prices. Try a practice booking before you open to customers.
+1. **On a computer**, [create your Netlify site](https://app.netlify.com/start/deploy?repository=https://github.com/libresuitex/librebarber&fullConfiguration=true). Confirm the copy in Netlify. This publishes a site with bookings switched off.
+2. **Create an empty [Supabase project](https://supabase.com/dashboard)**. Open your new Netlify site and add `/install` to the address. Follow the instructions there to download the matching database script and offline settings helper.
+3. **[Continue at Step 7](https://libresuitex.github.io/LibreBarber-Docs/#online/7)** to set up sign-in and claim your shop. Skip the separate guide’s database setup. The [welcome screen](docs/shop-setup.md#guided-setup) helps you set prices and try a practice booking.
 
-[Try the demo on your computer](#run-the-demo) · [Download the guide (PDF)](https://libresuitex.github.io/LibreBarber-Docs/LibreBarber-Manual.pdf) · [Get setup help](https://libresuitex.github.io/LibreBarber-Docs/#help)
+Already have shop data? [Back up and upgrade](docs/self-hosting.md) instead of using the new-shop installer.
+
+[Try the demo on your computer](#run-the-demo) · [Get setup help](https://libresuitex.github.io/LibreBarber-Docs/#help)
 
 <p align="center">
   <a href="docs/trailer.md">

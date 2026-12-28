@@ -35,3 +35,13 @@ Visible calendars and request lists check for changes every five seconds. If upd
 Open **Optional installation and setup check** on the pilot page to record a first-time setup separately. Use a test installation and fictional data. Download the setup and shift results before leaving the page.
 
 For automated device checks, build the app, start the local test database, install the Playwright browsers and run `npm run test:devices`. The suite exercises the worksheet and booking reconnection with Android, iPhone and tablet emulation plus desktop Firefox. It does not measure physical camera behavior, actual push delivery or independent owner usability.
+
+## Review the pilot
+
+1. Open `/pilot` and expand **Review pilot results**. Choose the setup, shift and device JSON files. They stay in this tab.
+2. Repeat any tasks the owner skipped, found difficult or could not finish. Use a physical phone or tablet for the device worksheet. Replace the relevant files after retesting.
+3. Confirm the observation only if you saw an independent owner complete setup and a shift without coaching. The review checks the worksheets, not the identity of the tester or device. It cannot authorize a release.
+
+## Test an interrupted checkout
+
+On a test shift, add an item. Disconnect before payment, reconnect, then reload the same tab and choose **Review saved ticket**. Check the items and enter payment details again. Drafts expire after 30 minutes. If a price or the available stock changed, rebuild the ticket. If payment was already submitted, check transaction history and the merchant account before taking money again.

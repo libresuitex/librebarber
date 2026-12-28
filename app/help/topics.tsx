@@ -145,7 +145,7 @@ export function Help() {
         </div>
       </div>
 
-      <a className="link" href="https://libresuitex.github.io/LibreBarber-Docs/">
+      <a className="link" href="/install">
         {words('Installation guide')}
       </a>
       <a className="link" href="/">

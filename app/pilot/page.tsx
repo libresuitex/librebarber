@@ -1,3 +1,5 @@
+import { worksheets } from '@/lib/pilot-steps'
+import { PilotReview } from './review'
 import { FirstRun } from './first-run'
 import { Worksheet } from '@/components/trial'
 import { Practice } from './practice'
@@ -13,22 +15,12 @@ export default function Page() {
       <FirstRun />
       <div className="grid gap-6 items-start md:grid-cols-2">
         <Practice />
-        <Worksheet
-          title="Shop owner pilot"
-          steps={[
-            'Start a shift with an empty drawer.',
-            'Book a sample guest for a regular haircut.',
-            'Check the guest in and start the haircut.',
-            'Finish the visit. Find the price with one jar of clay.',
-            'Take the exact amount in cash. Check the remaining stock.',
-            'Count the drawer and finish the shift. Check that it balances.',
-            'Repeat with a verified digital payment. Close the drawer with no cash.',
-          ]}
-        />
+        <Worksheet title={worksheets[1].name} steps={worksheets[1].steps} />
       </div>
       <a className="link" href="/device-check">
         Check the device separately
       </a>
+      <PilotReview />
     </main>
   )
 }

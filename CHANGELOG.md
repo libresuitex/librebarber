@@ -6,6 +6,15 @@
 
 These changes are on `main`. The project has no published release yet. Use a commit SHA to identify the code you tested.
 
+### First shift and owner reports · Phase 15
+
+- New shops can start from the Netlify link and open `/install`. Download the database script and generate settings offline. For an existing shop, back up and apply pending migrations through `20270104000100_daily_digest.sql` instead.
+- Start the guided tour from Calendar. Search help in English or Filipino. Filipino reports include translated exports.
+- Guests can choose suggested slots. Owners and shift leads see a private reminder after repeated missed appointments. Customers can still book.
+- Reports show barber performance and a seven-day estimate based on confirmed bookings. Owners can enable **Send my daily summary** in System health. Delivery requires a verified email, a configured sender, reminders and scheduled maintenance.
+- Checkout can recover item drafts in the same tab after an outage. Review prices and stock before taking payment. See the [pilot checklist](docs/shop-pilot.md#review-the-pilot).
+- Installation checks flag database access problems. Faster schedule previews and standalone staff tools have separate checks alongside a 150,000-visit stress test.
+
 ### Installation, scheduling and recovery · Phase 14
 
 - Owners can run installation checks, follow recovery steps and check for stable updates from System health. The three shop templates include staffing targets and booking terms for review.

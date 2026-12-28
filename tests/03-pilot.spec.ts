@@ -1,0 +1,77 @@
+import { expect, test } from '@playwright/test'
+import { pathToFileURL } from 'node:url'
+import { parseEnv } from 'node:util'
+import { databaseUrl } from '../lib/database-url'
+import { problems } from '../scripts/hosting.mjs'
+import { migrations } from '../scripts/migrations.mjs'
+
+test('new shop downloads match the build and generate private settings offline', async ({
+  page,
+  request,
+}, info) => {
+  await page.goto('/help')
+  await page.getByRole('link', { name: 'Installation guide' }).click()
+  await expect(page).toHaveURL(/\/install$/)
+  const sql = await request.get('/install/database')
+  expect(sql.ok()).toBeTruthy()
+  const body = await sql.text()
+  expect(body.trim()).toMatch(/select \* from pg_temp\.prepare_shop\(\);$/)
+  for (const { checksum } of migrations()) expect(body).toContain(checksum)
+  const saved = info.outputPath('settings.html')
+  const download = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'Download offline settings helper' }).click()
+  await (await download).saveAs(saved)
+  await page.goto(pathToFileURL(saved).href)
+  const requests: string[] = []
+  page.on('request', (r) => requests.push(r.url()))
+  const input = (name: string) => page.locator('input[name="' + name + '"]')
+  await input('origin').fill('https://shop.example.org/')
+  await input('pool').fill(
+    'postgresql://postgres.abcdefghijklmnopqrst:[YOUR-PASSWORD]@aws-0-example.pooler.supabase.com:5432/postgres',
+  )
+  await input('password').fill('a'.repeat(64))
+  await input('publicKey').fill('sb_publishable_' + 'b'.repeat(32))
+  await input('secretKey').fill('sb_secret_' + 'c'.repeat(32))
+  await page.getByText('Create private settings').click()
+  await expect(page.getByRole('alert')).toContainText('6543')
+  await input('pool').fill((await input('pool').inputValue()).replace('5432', '6543'))
+  await page.getByText('Create private settings').click()
+  const output = page.getByLabel('Private settings', { exact: true })
+  await expect(output).toBeVisible()
+  const env = parseEnv(await output.inputValue())
+  expect(problems({ ...env, DATABASE_URL: databaseUrl(env) })).toEqual([])
+  expect(new Set([env.SESSION_SECRET, env.MAINTENANCE_JOB_SECRET, env.OWNER_SETUP_CODE]).size).toBe(3)
+  expect(env.ALLOW_LIVE_GCASH).toBe('false')
+  expect(env.ALLOW_LIVE_RESERVATIONS).toBe('false')
+  await page.getByText('Clear everything').click()
+  await expect(output).toHaveValue('')
+  expect(requests).toEqual([])
+})
+test('search help, review suggestions and refuse simulated device evidence', async ({ page }) => {
+  await page.goto('/help')
+  await page.getByRole('searchbox').fill('barber absent')
+  await page.getByRole('button', { name: 'A barber is absent' }).click()
+  await expect(page.getByText(/Offer a replacement/)).toBeVisible()
+  await page.goto('/book')
+  await page.getByText('Suggest times this week').click()
+  const panel = page.locator('details').filter({ hasText: 'Suggest times this week' })
+  await panel.getByLabel('Preferred time').selectOption('afternoon')
+  await panel.getByRole('button').first().click()
+  await expect(page.getByRole('heading', { name: 'Pick a time' })).toBeVisible()
+  await expect(page.locator('button.time[aria-pressed=true]').first()).toBeVisible()
+  await page.goto('/pilot')
+  await page.getByText('Review pilot results').click()
+  await page.getByLabel('Device check · JSON').setInputFiles({
+    name: 'sample.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        title: 'Device check',
+        simulated: true,
+        device: 'Emulated browser',
+        answers: Array.from({ length: 8 }, (_, i) => ({ task: 'Check ' + i, result: 'Passed' })),
+      }),
+    ),
+  })
+  await expect(page.getByText('Use a physical phone or tablet.')).toBeVisible()
+})
