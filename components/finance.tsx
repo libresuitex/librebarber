@@ -139,6 +139,36 @@ function Summary({ r, refresh }: { r: Report; refresh: () => Promise<void> }) {
         {r.start !== r.end ? ' to ' + r.end : ''} · {r.zone}{' '}
         {words('· Completed cuts by appointment date. Sales include deposits.')}
       </p>
+      <details className="panel stack smallgap">
+        <summary>
+          {words('Upcoming service revenue')} · {r.forecast.start} – {r.forecast.end}
+        </summary>
+        <p>
+          {words('Confirmed online appointments')} · {r.forecast.booked} · {cash(r.forecast.value)}
+        </p>
+        {r.forecast.estimate === null ? (
+          <p>{words('Estimates need ten outcomes in the last eight weeks.')}</p>
+        ) : (
+          <>
+            <p>
+              <strong>
+                {words('Estimated service value')} · {cash(r.forecast.estimate)}
+              </strong>
+            </p>
+            <p>
+              {r.forecast.completed} / {r.forecast.sample}{' '}
+              {words(
+                'online appointments completed in the last eight weeks. We apply that share to confirmed prices.',
+              )}
+            </p>
+          </>
+        )}
+        <small>
+          {words(
+            'Before discounts and refunds. Excludes walk-ins, retail and tips. Deposits are already part of the price.',
+          )}
+        </small>
+      </details>
       {daily && <h2>{words('Day in review')}</h2>}
       <section className="figures">
         <div>

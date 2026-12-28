@@ -1358,5 +1358,11 @@
   "Noon or later": "Tanghali o mas huli",
   "Near my usual time for this cut": "Malapit sa dati kong oras para sa gupit na ito",
   "One option per day for the next seven days. Choose a time to review it.": "Isang opsyon bawat araw sa susunod na pitong araw. Pumili ng oras para suriin.",
-  "No match. Try another preference or browse all times.": "Walang tugma. Baguhin ang gusto mo o tingnan ang lahat ng oras."
+  "No match. Try another preference or browse all times.": "Walang tugma. Baguhin ang gusto mo o tingnan ang lahat ng oras.",
+  "Upcoming service revenue": "Inaasahang benta sa serbisyo",
+  "Confirmed online appointments": "Kumpirmadong online na booking",
+  "Estimates need ten outcomes in the last eight weeks.": "Kailangan ng sampung tala mula sa nakaraang walong linggo.",
+  "Estimated service value": "Tantiyang halaga ng serbisyo",
+  "online appointments completed in the last eight weeks. We apply that share to confirmed prices.": "online na booking ang natuloy sa walong linggo. Ginagamit ang bahaging ito sa presyo ng kumpirmadong booking.",
+  "Before discounts and refunds. Excludes walk-ins, retail and tips. Deposits are already part of the price.": "Bago ang diskuwento at pagsasauli ng bayad. Hindi kasama ang walk-in, produkto at tip. Kasama na sa presyo ang deposito."
 }

@@ -1,3 +1,4 @@
+import { forecast } from './forecast'
 import { inventoryReady } from './stock'
 import { registerReport, installed } from './register-report'
 import { z } from 'zod'
@@ -265,6 +266,7 @@ and b.starts_at<${from} and b.state='confirmed' and b.attendance='completed'))::
           )[0]
         : null
     return {
+      forecast: await forecast(t, dayOf(Date.now(), shop.zone), shop.zone),
       movements,
       start,
       register,
