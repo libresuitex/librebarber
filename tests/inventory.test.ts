@@ -2,9 +2,10 @@ import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { provision } from './fixture'
-const fixture = await provision()
+const fixture = await provision(true)
 Object.assign(process.env, fixture.env)
 const { db } = await import('../lib/db')
+await fixture.assertIsolated(db)
 const { inventory } = await import('../lib/inventory')
 const { pos } = await import('../lib/pos')
 const [admin] = await db`select id from uc.staff where owner`
@@ -191,6 +192,10 @@ test('completion deducts once and extras consume independently', async () => {
   assert.equal((await stock(supply.id)).quantity, 10)
   await correct(id)
   assert.equal((await stock(supply.id)).quantity, 15)
+  await db`update uc.stock_moves set created=created-interval '1 day' where product=${supply.id}`
+  const outlook = (await run()).outlook.find((x) => x.id === supply.id)
+  assert.equal(outlook?.used, 5)
+  assert.equal(outlook?.days, 84)
 })
 
 test('barcodes preserve leading zeroes and reject duplicate assignments', async () => {

@@ -4,7 +4,15 @@
 
 ## Unreleased
 
-These changes are on `main`. The project has no published release yet. Use a commit SHA to identify the code you tested.
+The project has no published release yet. Use a commit SHA to identify the code you tested.
+
+### Shop readiness and operations · Phase 16
+
+- Resume installation on the same browser. The owner setup checklist now includes hosting checks and instructions for correcting connection problems. The companion guide includes 40 migrations and two new screenshots.
+- In Calendar, compare scheduled barber minutes with demand on recent matching weekdays. Inventory estimates stock coverage from 28 full days of use and sales.
+- In Reports, compare the previous period, review returning customers and check missing payments, missed appointments and discounts of 25% or more. These are prompts for review. They never change a booking or charge.
+- Scheduled backups run a temporary PostgreSQL restore before rotating older copies. [Check the operator requirements](docs/reliability.md#scheduled-restore-checks). A separate recovery exercise combines a test owner login, private image and restored shop.
+- Keyboard navigation, text wrapping and loading of staff tools have improved. The database suite now includes a [30 day shop simulation](docs/shop-pilot.md#automated-month).
 
 ### First shift and owner reports · Phase 15
 

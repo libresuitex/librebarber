@@ -45,3 +45,7 @@ For automated device checks, build the app, start the local test database, insta
 ## Test an interrupted checkout
 
 On a test shift, add an item. Disconnect before payment, reconnect, then reload the same tab and choose **Review saved ticket**. Check the items and enter payment details again. Drafts expire after 30 minutes. If a price or the available stock changed, rebuild the ticket. If payment was already submitted, check transaction history and the merchant account before taking money again.
+
+## Automated month
+
+Run `npm run test:db` with the local demo database server running. The month exercise creates its own empty shop and checks the connected database name before opening a drawer. It runs 30 shifts, assigns their records to consecutive dates, and reconciles sales after simultaneous requests, disputed transfers, cancellations and lost payment replies. It uses fictional payments. This simulation does not establish that an independent owner can complete a shift.

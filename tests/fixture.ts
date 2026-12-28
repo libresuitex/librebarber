@@ -37,7 +37,12 @@ export async function provision(empty: boolean | 'fresh' = false) {
       await recoveryFixture(control, url, name)
       env.DATABASE_URL = url.href
     }
-    return { env, drop }
+    const assertIsolated = async (db: Pick<typeof control, 'unsafe'>) => {
+      const [row] = await db.unsafe('select current_database() as name')
+      if (row.name !== url.pathname.slice(1))
+        throw Error('Test pool is not connected to its disposable database.')
+    }
+    return { env, drop, assertIsolated }
   } catch (error) {
     await drop()
     throw error

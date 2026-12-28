@@ -8,6 +8,7 @@ import { recoverDraft } from '../lib/counter-draft'
 const fixture = await provision(true)
 Object.assign(process.env, fixture.env)
 const { db, transaction } = await import('../lib/db')
+await fixture.assertIsolated(db)
 const { dashboard, staffAccess } = await import('../lib/admin')
 const { forecast } = await import('../lib/forecast')
 const { finance } = await import('../lib/finance')
@@ -90,6 +91,15 @@ from (select n,${base}::timestamptz+n*interval '1 day' d from generate_series(-1
   assert.equal(row?.minutes, 26)
   assert.equal(row?.stars, 4)
   assert.equal(row?.returning, 1)
+  assert.equal(history.loyalty.rate, null)
+  await db`update uc.bookings set starts_at=starts_at-interval '28 days',ends_at=ends_at-interval '28 days',blocked_until=blocked_until-interval '28 days' where id in (select id from uc.bookings where attendance='completed' order by starts_at limit 5)`
+  assert.deepEqual((await finance(owner)).loyalty, {
+    prior: 1,
+    current: 1,
+    retained: 1,
+    declining: 1,
+    rate: 100,
+  })
   assert.equal((await dashboard('calendar', { day: tomorrow }, owner)).followUp?.[0]?.missed, 4)
   assert.equal((await dashboard('calendar', { day: tomorrow }, barber)).followUp, undefined)
 })
