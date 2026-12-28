@@ -8,7 +8,7 @@ import { privateStore, verifyImage } from './private-files.mjs'
 import { root, tables, transfer, version } from './snapshot.mjs'
 
 // Run before opening the destination to traffic. COPY into a sink, never write to the shop.
-export async function verifyRestore(sql, id, target, auth, store) {
+export async function verifyDatabase(sql, id, target) {
   if (!/^\d{13}-[a-f0-9-]{36}$/.test(id)) throw Error('Backup ID')
   const manifest = JSON.parse(await readFile(join(root, id, 'manifest.json'), 'utf8'))
   if (manifest.format !== 1 || JSON.stringify(manifest.migrations) !== JSON.stringify(version()))
@@ -37,7 +37,7 @@ export async function verifyRestore(sql, id, target, auth, store) {
     }
     const users =
       await t`select id, bool_or(owner) as owner from (select id,owner and active as owner from uc.staff union all select id,false from uc.customers) u group by id`
-    if (!users.some((u) => u.owner)) throw Error('Missing active owner')
+
     const images = await t`select qr from uc.shop union select qr from uc.bookings`
     const names = images.map((r) => r.qr).filter((n) => n && n !== 'simulation')
     if (
@@ -47,6 +47,11 @@ export async function verifyRestore(sql, id, target, auth, store) {
       throw Error('Image list')
     return { users, names, tables: order.length }
   })
+  return { result, manifest }
+}
+export async function verifyRestore(sql, id, target, auth, store) {
+  const { result, manifest } = await verifyDatabase(sql, id, target)
+  if (!result.users.some((u) => u.owner)) throw Error('Missing active owner')
   for (const user of result.users) {
     const { data, error } = await auth.getUserById(user.id)
     if (

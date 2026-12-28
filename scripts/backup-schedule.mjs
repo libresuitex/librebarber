@@ -2,6 +2,8 @@ import { readdir, readFile, writeFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { root } from './snapshot.mjs'
+import { backup } from './snapshot.mjs'
+import { rehearse } from './rehearsal.mjs'
 import { monitoredBackup } from './monitored-backup.mjs'
 export const backupId = /^\d{13}-[a-f0-9-]{36}$/
 export function scheduleOptions(env) {
@@ -43,7 +45,16 @@ export async function scheduled(sql, url, keep) {
   const [row] = await sql`select pg_try_advisory_lock(721445) as locked`
   if (!row.locked) return
   try {
-    const id = await monitoredBackup(sql)
+    const id = await monitoredBackup(sql, async (source) => {
+      const id = await backup(source)
+      const checked = await rehearse(id)
+      await writeFile(
+        join(root, id, 'verified.json'),
+        JSON.stringify({ ...checked, at: new Date().toISOString() }),
+        { flag: 'wx', mode: 0o600 },
+      )
+      return id
+    })
     await writeFile(join(root, id, 'scheduled'), group, { flag: 'wx', mode: 0o600 })
     await prune(root, group, keep, id)
   } finally {
