@@ -1,3 +1,4 @@
+import { RecoveryPlan } from './recovery-plan'
 import { useWords } from '@/components/words'
 import { Updates } from './updates'
 import { Doctor } from './doctor'
@@ -42,6 +43,7 @@ export function Operations() {
             </p>
             <Doctor />
             <Updates />
+            <RecoveryPlan />
             <section className="panel stack smallgap">
               <h3>{words('Daily email summary')}</h3>
               <small>
