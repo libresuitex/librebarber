@@ -16,6 +16,22 @@ export function Opening({ d }: { d: Dashboard }) {
       ) : (
         <p>No opening issues flagged. Confirm the team is here before opening.</p>
       )}
+      {checks.length > 1 && (
+        <details>
+          <summary>Other opening checks · {checks.length - 1}</summary>
+          <div className="stack mt-4">
+            {checks.slice(1).map((check) => (
+              <div key={check.issue}>
+                <strong>{check.issue}</strong>
+                <p>{check.steps}</p>
+                <a className="link" href={check.href}>
+                  {check.action}
+                </a>
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
     </section>
   )
 }
