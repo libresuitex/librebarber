@@ -1426,5 +1426,9 @@
   "Checkout hold reserves the slot during payment. Review alert sets the time allowed for staff to check proof.": "Hawak ang oras habang nagbabayad. Ang abiso sa pagsusuri ang batayan ng oras para tingnan ang patunay.",
   "Change cutoff limits edits before a visit. Existing bookings keep their original cutoff.": "May takdang oras ang pagbabago bago ang pagbisita. Hindi magbabago ang limitasyon ng naunang booking.",
   "Express desk": "Mabilisang serbisyo",
-  "No confirmed visits today.": "Walang kumpirmadong pagbisita ngayon."
+  "No confirmed visits today.": "Walang kumpirmadong pagbisita ngayon.",
+  "My chair": "Upuan ko",
+  "remaining today": "na natitira ngayon",
+  "Open service controls": "Buksan ang mga kontrol sa serbisyo",
+  "No more confirmed visits today.": "Wala nang kumpirmadong pagbisita ngayon."
 }

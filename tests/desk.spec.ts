@@ -27,3 +27,10 @@ test('express mode prepares an editable ticket and never saves on open', async (
   await page.getByRole('combobox', { name: 'Source', exact: true }).selectOption('phone')
   await expect(name).toHaveValue('')
 })
+test('personal chair is available to a barber without owner or desk controls', async ({ page }) => {
+  await login(page, 'luis@example.test')
+  await expect(page.getByRole('region', { name: 'My chair' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Express desk|Essentials only/ })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Next day' }).click()
+  await expect(page.getByRole('region', { name: 'My chair' })).toHaveCount(0)
+})

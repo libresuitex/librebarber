@@ -360,6 +360,16 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
     scoped = d.visits.filter((v) => !filter || v.barber === filter),
     visits = scoped.filter((v) => !noShowsOnly || v.state === 'no-show'),
     chosen = visits.find((v) => v.id === focus)
+  const own =
+    barber && day === d.today
+      ? visits.filter(
+          (v) => v.barber === d.uid && v.state === 'confirmed' && v.attendance !== 'completed',
+        )
+      : []
+  const current =
+    own.find((v) => v.attendance === 'in-service') ??
+    own.find((v) => v.attendance === 'checked-in') ??
+    own[0]
   function open(id: string) {
     select(id)
   }
@@ -441,6 +451,29 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
     <div className={'workspace ' + (focus ? '' : 'wide')}>
       <section className="stack">
         {heading}
+        {barber && day === d.today && (
+          <section className="panel stack smallgap" aria-label={words('My chair')}>
+            <div className="row flex-wrap">
+              <h2>{words('My chair')}</h2>
+              <strong>
+                {own.length} {words('remaining today')}
+              </strong>
+            </div>
+            {current ? (
+              <>
+                <p>
+                  {clock(current.starts_at)} · <b>{current.name}</b> · {current.title} ·{' '}
+                  {words(stateName(current))}
+                </p>
+                <button className="btn self-start" onClick={() => open(current.id)}>
+                  {words('Open service controls')}
+                </button>
+              </>
+            ) : (
+              <p>{words('No more confirmed visits today.')}</p>
+            )}
+          </section>
+        )}
         {d.role === 'owner' && (
           <div className="flex gap-3 flex-wrap items-center">
             <button
@@ -461,7 +494,7 @@ function Calendar({ d, day, setDay, refresh }: Props & { day: string; setDay: (s
             )}
           </div>
         )}
-        {!essentials && (
+        {!essentials && (!barber || day !== d.today) && (
           <DayOverview
             key={d.uid + d.role}
             visits={scoped}
